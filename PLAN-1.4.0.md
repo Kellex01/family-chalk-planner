@@ -42,3 +42,6 @@ and each feature comes with Spanish words, a test, the user guide and the change
   with their calendar's name. Also fixed: `/albums` (1.3.0) was served with the looser security rules, as the
   list of pages in `server/access/access.ts` had drifted; `test/smoke.test.ts` now checks every page in
   `APP_PAGES`. Tested: `chores-jars-meals.spec.ts` (a kid's own events, another kid's not; a tablet picks).
+- **2026-11-28: countdowns between activities** (4). `web/src/ui/TimerRing.tsx`: the ring, and the running
+  timers on a kid's tablet (Chores and My day). **+ Timer → Until a time** works out the minutes on the
+  screen, so the server's timers didn't change. Tested: `app-pages.spec.ts` (until a time, a kid's tablet).

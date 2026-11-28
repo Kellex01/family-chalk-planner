@@ -97,3 +97,12 @@
 .jaradd {
   margin: 8px 0 12px;
 }
+/* a timer's chalk ring beside the time left */
+.timer .trow {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+}
+.timer .trow > * {
+  flex: none;
+}

@@ -53,7 +53,8 @@
                                   quiet minutes are swipePages.ts' now.
 
  1.4.0     2026-11-28   joshua    Morning and bedtime routines above the
-                        claude    lists; a chore's picture.
+                        claude    lists; a chore's picture; on a kid's tablet,
+                                  the timers running now.
 ===============================================================================
 */
 
@@ -71,6 +72,7 @@ import { Btn } from '../ui/bits.tsx';
 import { Page } from '../ui/Page.tsx';
 import { ChoresEditor } from './ChoresEditor.tsx';
 import { Routines } from './Routines.tsx';
+import { RunningTimers } from '../ui/TimerRing.tsx';
 import { clipSrc } from '../board/clip.ts';
 import './chores.css';
 
@@ -232,6 +234,7 @@ export function Chores({ who }: { who: Who | null }) {
           <CountdownCard c={next} sleeps={sleeps} chain />
         </div>
       )}
+      {d?.mine && <RunningTimers />}
       {d && <Routines d={d} can={can} tick={tick} big={!!d.mine} />}
       {d && have.length > 0 && (
         <div className="chtabs" id="chTabs">

@@ -1736,5 +1736,8 @@ export const ES: Dict = {
   '{0}’s day': 'El día de {0}',
   'Nothing just for you today': 'Hoy no hay nada solo para ti',
   'Mark the kids in Chores (Change the list) to see their day.':
-    'Marca a los niños en Tareas (Cambiar la lista) para ver su día.'
+    'Marca a los niños en Tareas (Cambiar la lista) para ver su día.',
+  // timers until a time (1.4.0)
+  'For some minutes': 'Unos minutos',
+  'Until a time': 'Hasta una hora'
 };

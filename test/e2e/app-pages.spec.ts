@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | app-pages.spec.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Updated:   2026-11-28
 
@@ -74,6 +74,9 @@
 
  1.3.0    2026-11-28   joshua    📷 Albums.
                         claude
+
+ 1.4.0     2026-11-28   joshua    A timer until a time, with its ring, and big
+                        claude    on a kid's tablet.
 ===============================================================================
 */
 
@@ -118,6 +121,35 @@ test('reminders: one until it’s done, and one at a time every day', async ({ a
   await fam.locator('.check', { hasText: 'Library books' }).click();
   await expect(fam.locator('.check', { hasText: 'Library books' })).toHaveAttribute('aria-pressed', 'true');
   expect(fam.errors).toEqual([]);
+});
+
+test("a timer until a time (“until we leave”): a shrinking chalk ring, big on a kid's tablet", async ({
+  as,
+  board
+}) => {
+  const phone = await as('phone', { path: '/timers' });
+  await phone.getByRole('button', { name: '+ Timer' }).click();
+  await phone.getByLabel('What for').fill('We leave');
+  await phone.getByRole('radio', { name: 'Until a time' }).click();
+  // half an hour from now on this screen's clock
+  const at = await phone.evaluate(() => {
+    const d = new Date(Date.now() + 30 * 60e3);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  });
+  await phone.locator('#tUntil').fill(at);
+  await phone.getByRole('button', { name: 'Start' }).click();
+  const card = phone.locator('.timer', { hasText: 'We leave' });
+  await expect(card.locator('.tleft')).toHaveText(/^(30:00|29:\d\d)$/);
+  await expect(card.locator('.tring .left')).toHaveCSS('stroke-dasharray', /^\d/); // the ring, nearly whole
+  try {
+    const kid = await as('kid:kid1');
+    await expect(kid.locator('#runningTimers')).toContainText('We leave');
+    await expect(kid.locator('#runningTimers .tringt')).toHaveText(/^(30:00|29:\d\d)$/);
+    expect(kid.errors.concat(phone.errors)).toEqual([]);
+  } finally {
+    const t = (await (await board.admin.api('/api/timers')).json()).items.find(x => x.name === 'We leave');
+    await board.admin.post('/api/timers/item/delete', { id: t.id });
+  }
 });
 
 test('timers: shared by every screen; one that ends is marked done', async ({ as, board }) => {

@@ -36,6 +36,7 @@ import { RANK } from '../lib/who.ts';
 import type { Who } from '../lib/who.ts';
 import { Page } from '../ui/Page.tsx';
 import { Routines } from './Routines.tsx';
+import { RunningTimers } from '../ui/TimerRing.tsx';
 import type { Step } from './Routines.tsx';
 import './chores.css';
 
@@ -122,6 +123,7 @@ export function MyDay({ who }: { who: Who | null }) {
           <div className="mddate" translate="no">
             {date}
           </div>
+          <RunningTimers />
           {next && (
             <div className="chcd">
               <CountdownCard c={next} sleeps={sleeps} chain />

@@ -13,6 +13,8 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   routine, drops a piece in. Undoing it takes the piece back out.
 - **New: 🌟 My day**, a kid's day, extra large: today's events with their name (and the family's), their
   routines, and the next countdown in sleeps.
+- **New: countdowns between activities.** A timer can count to a clock time (“We leave” until 8:15), and every
+  timer shows as a ring of chalk that shrinks as the time runs out; a kid's tablet shows the running ones big.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 
 ## 1.3.0 — Screens that look after themselves, and more albums
