@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | smoke.test.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Updated:   2026-11-28
 
@@ -92,6 +92,9 @@
 
  1.3.0    2026-11-28   joshua    The Doodles set: unpacked, 29 pictures.
                         claude
+
+ 1.4.0     2026-11-28   joshua    Every page's security rules are checked.
+                        claude
 ===============================================================================
 */
 
@@ -113,6 +116,7 @@ let server,
   data,
   cookie = '';
 import { pairAdmin, client, watchLog } from './helpers.ts';
+import { APP_PAGES } from '../server/pages.ts';
 import { GIF, PNG } from './sample-pictures.ts';
 import * as mockAlbum from './mock-album.ts';
 import * as mockCaldav from './mock-caldav.ts';
@@ -377,7 +381,7 @@ test('fonts come from the board itself; board pages allow nothing from elsewhere
   assert.equal((await api('/fonts/kalam/files/kalam-latin-700-normal.woff2')).status, 200);
   assert.equal((await api('/fonts/kalam/files/..%2F..%2Fpackage.json')).status, 404);
   assert.equal((await api('/fonts/express/files/x.woff2')).status, 404);
-  for (const p of ['/', '/edit', '/chores', '/settings', '/meals', '/classic', '/classic/edit']) {
+  for (const p of ['/', '/edit', '/chores', ...APP_PAGES.map(p => '/' + p), '/classic', '/classic/edit']) {
     const r = await api(p),
       csp = r.headers.get('content-security-policy');
     assert.match(csp, /default-src 'self'/, p);

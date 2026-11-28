@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | languages.spec.ts
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      The board in Spanish: a screen picks its language (⚙️ Settings → This
@@ -19,6 +19,9 @@
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
  1.2.0    2026-11-21   joshua    New file.
+                        claude
+
+ 1.4.0     2026-11-28   joshua    🌟 My day in Spanish too.
                         claude
 ===============================================================================
 */
@@ -87,7 +90,7 @@ test('a tablet in Spanish: the app pages', async ({ as, board }) => {
   const t = await as('tablet');
   await setLang(t, 'es');
   await expect(t.locator('html')).toHaveAttribute('lang', 'es');
-  for (const page of ['/chores', '/meals', '/reminders', '/timers', '/pantry']) {
+  for (const page of ['/chores', '/myday', '/meals', '/reminders', '/timers', '/pantry']) {
     await t.goto(board.url + page);
     await expect(t.locator('html')).toHaveAttribute('lang', 'es');
     await t.waitForTimeout(300);

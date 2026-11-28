@@ -141,3 +141,26 @@
     transform: rotate(-8deg) scale(1.08);
   }
 }
+/* 🌟 My day: extra large */
+#myday .mddate {
+  font: 700 1.5em var(--hand);
+  color: var(--yellow);
+  margin: 0 0 12px;
+}
+.mdtoday ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mdtoday li {
+  font: 700 1.6em var(--hand);
+  line-height: 1.2;
+}
+.mdtoday .mdtime {
+  color: var(--yellow);
+  margin-right: 0.5em;
+  white-space: nowrap;
+}

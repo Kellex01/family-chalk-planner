@@ -1730,5 +1730,11 @@ export const ES: Dict = {
   '{#0} mornings in a row': '{0} mañanas seguidas',
   '{#0} bedtimes in a row': '{0} noches seguidas',
   'Fills by itself when they finish a chore or a routine': 'Se llena sola cuando termina una tarea o una rutina',
-  Nobody: 'Nadie'
+  Nobody: 'Nadie',
+  // 🌟 My day (1.4.0)
+  'My day': 'Mi día',
+  '{0}’s day': 'El día de {0}',
+  'Nothing just for you today': 'Hoy no hay nada solo para ti',
+  'Mark the kids in Chores (Change the list) to see their day.':
+    'Marca a los niños en Tareas (Cambiar la lista) para ver su día.'
 };

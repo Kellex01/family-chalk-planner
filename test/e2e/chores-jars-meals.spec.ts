@@ -36,7 +36,8 @@
                                   Never.
 
  1.4.0     2026-11-28   joshua    A morning routine on a kid's tablet fills
-                        claude    their jar; a chore into the bedtime routine.
+                        claude    their jar; a chore into the bedtime routine;
+                                  🌟 My day.
 ===============================================================================
 */
 
@@ -330,6 +331,42 @@ test('change the chores: a daily chore into the bedtime routine, at a time', asy
   );
   expect(c).toMatchObject({ routine: 'bedtime', at: '19:30' });
   await expect(page.locator('#routines .routine[data-routine="bedtime"]').first()).toContainText('Put away toys');
+});
+
+test("🌟 My day: a kid's own events today, big, and their routine; another kid's aren't there", async ({
+  as,
+  board
+}) => {
+  await exampleChores(board);
+  const date = (await (await board.admin.api('/api/today')).json()).today;
+  const hrefs: string[] = [];
+  for (const title of ['Theo’s soccer', 'Nora piano', 'Family movie night', 'Theodore visits'])
+    hrefs.push((await (await board.admin.post('/api/events', { title, date, allDay: true })).json()).href);
+  await board.admin.post('/api/chores/item', {
+    chore: { id: 'mdteeth', title: 'Brush teeth', who: ['kid1'], every: 'day', routine: 'bedtime' }
+  });
+  try {
+    const kid = await as('kid:kid1', { path: '/myday' });
+    await expect(kid.locator('#myday h2')).toHaveText('Theo’s day');
+    const today = kid.locator('#mdToday');
+    await expect(today).toContainText('Theo’s soccer');
+    await expect(today).toContainText('Family movie night');
+    await expect(today).not.toContainText('Nora piano');
+    await expect(today).not.toContainText('Theodore', { timeout: 100 }); // a name, not part of a longer one
+    await expect(kid.locator('#mdKids')).toHaveCount(0); // a kid's tablet is always theirs
+    await kid.locator('#routines .step', { hasText: 'Brush teeth' }).click();
+    await expect.poll(async () => (await doneOf(board, 'Brush teeth')) as number).toBe(1);
+    // a tablet: tap a kid's name
+    const tab = await as('tablet', { path: '/myday' });
+    await tab.locator('#mdKids button', { hasText: 'Nora' }).click();
+    await expect(tab.locator('#myday h2')).toHaveText('Nora’s day');
+    await expect(tab.locator('#mdToday')).toContainText('Nora piano');
+    await expect(tab.locator('#mdToday')).not.toContainText('soccer');
+    expect(kid.errors.concat(tab.errors)).toEqual([]);
+  } finally {
+    for (const href of hrefs) await board.admin.post('/api/events/delete', { ref: { href }, origDate: date });
+    await board.admin.post('/api/chores/item/delete', { id: 'mdteeth' });
+  }
 });
 
 test('the wall shows chores when swiped to, but can’t tick them', async ({ as, board }) => {

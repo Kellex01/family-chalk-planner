@@ -11,6 +11,9 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: pictures on chores**, from ⭐ Pictures, for kids who can't read yet: big in a routine on a kid's tablet.
 - **New: jars that fill themselves.** A jar can belong to someone: each chore they finish, and each whole
   routine, drops a piece in. Undoing it takes the piece back out.
+- **New: 🌟 My day**, a kid's day, extra large: today's events with their name (and the family's), their
+  routines, and the next countdown in sleeps.
+- **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 
 ## 1.3.0 — Screens that look after themselves, and more albums
 - **New: what each screen does overnight.** In the overnight hours a screen can show the slideshow (as before), the

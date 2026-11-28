@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Calendar | routes.ts
 ===============================================================================
- Version:   1.1.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-17
+ Updated:   2026-11-28
 
  Purpose:
      What the screens ask the calendar for: a month (with holidays and the
@@ -59,6 +59,9 @@
                                   What Apple's or Google's status page says,
                                   with the month's problem and in ⚙️'s
                                   calendar status.
+
+ 1.4.0     2026-11-28   joshua    Up next can give all of today's events with
+                        claude    their calendar's name, for a kid's 🌟 My day.
 ===============================================================================
 */
 
@@ -255,15 +258,24 @@ export function registerCalendarRoutes({
   // | Up next | //
   // ----------- //
   // "Up next": the next events from today on (two weeks ahead), for the     //
-  // bottom of the Notes column                                              //
-  app.get('/api/upnext', async (_req, res) => {
+  // bottom of the Notes column. ?today=1: all of today's, the ones already  //
+  // over too, with their calendar's name (a kid's 🌟 My day)                //
+  app.get('/api/upnext', async (req, res) => {
     try {
       const now = clock.zoned(new Date());
       const today = now.dateStr;
-      const nowMin = now.h * 60 + now.mi;
-      const until = addDays(today, 14);
+      const onlyToday = req.query.today === '1';
+      const nowMin = onlyToday ? -1 : now.h * 60 + now.mi;
+      const until = onlyToday ? today : addDays(today, 14);
       const col = colors();
-      const all: { date: string; title: string; time: string | null; sort: number; color: string | null }[] = [];
+      const all: {
+        date: string;
+        title: string;
+        time: string | null;
+        sort: number;
+        color: string | null;
+        cal?: string;
+      }[] = [];
       for (const ym of new Set([today.slice(0, 7), until.slice(0, 7)])) {
         for (const e of await source.eventsForMonth(ym)) {
           if (e.end < today || e.start > until) continue;
@@ -273,7 +285,8 @@ export function registerCalendarRoutes({
             title: e.title,
             time: e.allDay ? null : e.time,
             sort: e.allDay ? -1 : e.sort,
-            color: (e.ref && forEvent(col, e.ref)) || e.calColor || null
+            color: (e.ref && forEvent(col, e.ref)) || e.calColor || null,
+            ...(onlyToday && e.cal ? { cal: e.cal } : {})
           });
         }
       }
@@ -286,7 +299,7 @@ export function registerCalendarRoutes({
           seen.add(k);
           return true;
         })
-        .slice(0, 12);
+        .slice(0, onlyToday ? 40 : 12);
       res.json({ today, events: list });
     } catch (e) {
       res.json({ today: clock.today(), events: [], error: (e as Error).message });

@@ -38,3 +38,7 @@ and each feature comes with Spanish words, a test, the user guide and the change
   `server/chores.ts` gives a piece to the person's jar when a chore or whole routine is finished (and takes
   it back on undo); `web/src/pages/Routines.tsx` shows the steps. The jar editor picks whose jar it is.
   Tested: `test/lists.test.ts` (rewards, streaks), `chores-jars-meals.spec.ts` (a kid's routine, the editor).
+- **2026-11-28: 🌟 My day** (3). `web/src/pages/MyDay.tsx`; `/api/upnext?today=1` gives all of today's events
+  with their calendar's name. Also fixed: `/albums` (1.3.0) was served with the looser security rules, as the
+  list of pages in `server/access/access.ts` had drifted; `test/smoke.test.ts` now checks every page in
+  `APP_PAGES`. Tested: `chores-jars-meals.spec.ts` (a kid's own events, another kid's not; a tablet picks).
