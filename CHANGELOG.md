@@ -4,6 +4,14 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## 1.4.0 — Kids & family
+- **New: morning and bedtime routines.** A daily chore can be part of the morning or bedtime routine, at a time.
+  A routine shows as its steps in order, the next one marked, with how many days in a row it was finished
+  (“⭐ 5 mornings in a row”).
+- **New: pictures on chores**, from ⭐ Pictures, for kids who can't read yet: big in a routine on a kid's tablet.
+- **New: jars that fill themselves.** A jar can belong to someone: each chore they finish, and each whole
+  routine, drops a piece in. Undoing it takes the piece back out.
+
 ## 1.3.0 — Screens that look after themselves, and more albums
 - **New: what each screen does overnight.** In the overnight hours a screen can show the slideshow (as before), the
   calendar dimmed, a big dim **night clock**, a black screen, **turn the screen off**, or do nothing. A family screen

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | main.ts (the start)
 ===============================================================================
- Version:   1.2.8
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-24
+ Updated:   2026-11-28
 
  Purpose:
      Family Chalk Planner: a chalkboard-style family wall calendar. This
@@ -80,6 +80,9 @@
  1.2.8    2026-11-24   joshua    A limit on requests a minute, counted for
                         claude    each signed-in person, screen and Home
                                   Assistant person.
+
+ 1.4.0     2026-11-28   joshua    Finished chores and routines fill the
+                        claude    person's jar.
 ===============================================================================
 */
 
@@ -406,9 +409,10 @@ const months = month.setup({ app, db, kv, broadcast, chalk: clipart.CHALK, pictu
 art.setup({ app, db, month: months, broadcast });
 theme.setup({ app, kv, broadcast });
 meals.setup({ app, db, broadcast });
-jars.setup({ app, db, broadcast });
+const jarsOf = jars.setup({ app, db, broadcast });
 chores.setup({
   app,
+  reward: jarsOf.reward,
   broadcast,
   weekStart: cfg.weekStart,
   db,

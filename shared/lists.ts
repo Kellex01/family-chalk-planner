@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Shared types | lists.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      The household lists, as the server stores them and the screens show
@@ -18,6 +18,9 @@
  -------   ----------   -------   --------------------------------------------
  0.13.0    2026-11-07   joshua    Database migrations; chores, meals and jars
                         colby     in their own tables.
+                        claude
+
+ 1.4.0     2026-11-28   joshua    A jar can belong to someone.
                         claude
 ===============================================================================
 */
@@ -51,6 +54,7 @@ export interface Jar {
   count: number;
   items: JarPiece[]; // what's in it, in order
   goal: number;
+  who?: string; // whose it is (a person id): their finished chores and routines fill it
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

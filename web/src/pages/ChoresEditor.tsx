@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | ChoresEditor.tsx
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      Changing the chores (signed-in people): the people, and each chore's
@@ -26,12 +26,17 @@
 
  1.2.0    2026-11-21   joshua    "Discard your changes?" when it's closed
                         claude    with changes.
+
+ 1.4.0     2026-11-28   joshua    A daily chore can be part of the morning or
+                        claude    bedtime routine, at a time, and any chore
+                                  can have a picture.
 ===============================================================================
 */
 
-import { useState } from 'react';
-import type { Chore, ChoreList, ChoresView, Every, Person } from '../../../shared/chores.ts';
-import { post } from '../lib/api.ts';
+import { useEffect, useState } from 'react';
+import type { Chore, ChoreList, ChoresView, Every, Person, Routine } from '../../../shared/chores.ts';
+import { get, post } from '../lib/api.ts';
+import { clipSrc } from '../board/clip.ts';
 import { Btn, Segs } from '../ui/bits.tsx';
 import { Sheet, useChanged } from '../ui/Sheet.tsx';
 
@@ -44,7 +49,75 @@ const EVERY: [Every, string][] = [
   ['week', 'Every week'],
   ['month', 'Every month']
 ];
+const ROUTINE: ['' | Routine, string][] = [
+  ['', 'Any time'],
+  ['morning', '🌅 Morning'],
+  ['bedtime', '🌙 Bedtime']
+];
 const newId = (p: string) => p + Math.random().toString(36).slice(2, 10);
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------- //
+// | A picture for a chore | //
+// ------------------------- //
+// Searches ⭐ Pictures (starting from the chore's own words), for kids who  //
+// can't read yet                                                           //
+function PicturePick({ title, icon, onPick }: { title: string; icon?: string; onPick: (n?: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState(title.split(/\s+/).filter(w => w.length > 2)[0] || '');
+  const [found, setFound] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open || !q.trim()) return setFound([]);
+    const t = setTimeout(
+      () =>
+        get<{ found: { id: string }[] }>('api/clip/search?q=' + encodeURIComponent(q.trim())).then(
+          r => setFound(r.found.slice(0, 24).map(f => f.id)),
+          () => setFound([])
+        ),
+      200
+    );
+    return () => clearTimeout(t);
+  }, [open, q]);
+  if (!open)
+    return (
+      <div className="row chedpic">
+        {icon && <img alt="" src={clipSrc(icon)} />}
+        <Btn className="fixed" onClick={() => setOpen(true)}>
+          🖼 {icon ? 'Another picture' : 'A picture'}
+        </Btn>
+        {icon && (
+          <Btn className="fixed" aria-label="No picture" onClick={() => onPick(undefined)}>
+            ✕
+          </Btn>
+        )}
+      </div>
+    );
+  return (
+    <div className="chedpics">
+      <label className="field">
+        <span>Find a picture</span>
+        <input value={q} autoFocus onChange={e => setQ(e.target.value)} />
+      </label>
+      <div className="tiles">
+        {found.map(n => (
+          <button
+            key={n}
+            type="button"
+            className={'seg' + (n === icon ? ' on' : '')}
+            aria-label={n}
+            onClick={() => {
+              onPick(n);
+              setOpen(false);
+            }}
+          >
+            <img alt="" loading="lazy" src={clipSrc(n)} />
+          </button>
+        ))}
+      </div>
+      <Btn onClick={() => setOpen(false)}>Done</Btn>
+    </div>
+  );
+}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -68,7 +141,10 @@ export function ChoresEditor({
     who: c.who,
     every: c.every,
     times: c.times,
-    ...(c.each ? { each: true } : {})
+    ...(c.each ? { each: true } : {}),
+    ...(c.every === 'day' && c.routine ? { routine: c.routine } : {}),
+    ...(c.at ? { at: c.at } : {}),
+    ...(c.icon ? { icon: c.icon } : {})
   });
   const [people, setPeople] = useState<Person[]>(data.people);
   const [chores, setChores] = useState<Chore[]>(data.chores.map(strip));
@@ -230,6 +306,25 @@ export function ChoresEditor({
                   </button>
                 )}
               </div>
+              {tab === 'day' && (
+                <div className="row">
+                  <Segs
+                    label="Part of a routine"
+                    value={c.routine || ''}
+                    options={ROUTINE}
+                    onChange={v => change(c.id, { routine: v || undefined })}
+                  />
+                  <label className="field fixed" style={{ width: 130 }}>
+                    <span>At</span>
+                    <input
+                      type="time"
+                      value={c.at || ''}
+                      onChange={e => change(c.id, { at: e.target.value || undefined })}
+                    />
+                  </label>
+                </div>
+              )}
+              <PicturePick title={c.title} icon={c.icon} onPick={icon => change(c.id, { icon })} />
             </div>
           ))}
       </div>

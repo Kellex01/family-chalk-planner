@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | chores-jars-meals.spec.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Updated:   2026-11-28
 
@@ -34,6 +34,9 @@
                         claude    A page swiped to goes back after 2 quiet
                                   minutes, or stays when the screen says
                                   Never.
+
+ 1.4.0     2026-11-28   joshua    A morning routine on a kid's tablet fills
+                        claude    their jar; a chore into the bedtime routine.
 ===============================================================================
 */
 
@@ -268,6 +271,65 @@ test("a kid's tablet shows only their chores, and they can only tick their own",
       dad.id
     )
   ).toBe(403);
+});
+
+test("a kid's tablet: a morning routine in order, with pictures; finishing it fills their jar", async ({
+  as,
+  board
+}) => {
+  await exampleChores(board);
+  const pic = (await (await board.admin.api('/api/clip/search?q=tooth')).json()).found[0].id;
+  const add = (chore: Record<string, unknown>) => board.admin.post('/api/chores/item', { chore });
+  // listed out of order: the steps go by their times
+  await add({ id: 'rdress', title: 'Get dressed', who: ['kid1'], every: 'day', routine: 'morning', at: '07:10' });
+  await add({
+    id: 'rteeth',
+    title: 'Brush teeth',
+    who: ['kid1'],
+    every: 'day',
+    routine: 'morning',
+    at: '07:00',
+    icon: pic
+  });
+  await board.admin.post('/api/jars', {
+    jars: [{ id: 'theo', name: 'Theo', pieces: ['star'], count: 0, goal: 10, who: 'kid1' }]
+  });
+  try {
+    const kid = await as('kid:kid1');
+    const steps = kid.locator('#routines .routine[data-routine="morning"] .step');
+    await expect(steps).toHaveCount(2);
+    await expect(steps.nth(0)).toContainText('Brush teeth');
+    await expect(steps.nth(0)).toHaveClass(/next/);
+    await expect(steps.nth(0).locator('img.pic')).toBeVisible();
+    await expect(kid.locator('#chCols')).not.toContainText('Brush teeth'); // only in its routine
+    await steps.nth(0).click();
+    await expect(steps.nth(1)).toHaveClass(/next/);
+    await steps.nth(1).click();
+    await expect(kid.locator('.routine[data-routine="morning"] h3')).toContainText('all done ✓');
+    await expect
+      .poll(async () => (await (await board.admin.api('/api/jars')).json())[0].count, { message: 'a piece went in' })
+      .toBe(1);
+    expect(kid.errors).toEqual([]);
+  } finally {
+    for (const id of ['rdress', 'rteeth']) await board.admin.post('/api/chores/item/delete', { id });
+    await board.admin.post('/api/jars', { jars: [] });
+  }
+});
+
+test('change the chores: a daily chore into the bedtime routine, at a time', async ({ as, board }) => {
+  await exampleChores(board);
+  const page = await as('tablet', { path: '/chores' });
+  await page.locator('#chEdit').click();
+  const row = page.locator('#chedList .chedc', { has: page.locator('input[value="Put away toys and belongings"]') });
+  await row.getByRole('radio', { name: 'Bedtime' }).click();
+  await row.locator('input[type="time"]').fill('19:30');
+  await page.locator('#chedSave').click();
+  await expect(page.locator('#chedmodal')).toHaveCount(0);
+  const c = (await (await board.admin.api('/api/chores')).json()).chores.find(
+    x => x.title === 'Put away toys and belongings'
+  );
+  expect(c).toMatchObject({ routine: 'bedtime', at: '19:30' });
+  await expect(page.locator('#routines .routine[data-routine="bedtime"]').first()).toContainText('Put away toys');
 });
 
 test('the wall shows chores when swiped to, but can’t tick them', async ({ as, board }) => {

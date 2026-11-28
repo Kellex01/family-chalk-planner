@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | chores.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      Chores: the family's checklist, kept on the server so every screen
@@ -17,6 +17,12 @@
 
      Saved in the people, chores and chore_checks tables; the screens can
      change one chore at a time.
+
+     Routines: a daily chore can be a step of someone's morning or bedtime
+     routine, with a time and a picture. Each day a routine is finished is
+     kept (routine_days), for streaks. A finished chore, or a whole
+     routine, puts a piece in the person's jar when they have one; undoing
+     it takes the piece back out.
 
  Routes:
      GET    /api/chores
@@ -41,12 +47,17 @@
 
                                   Database migrations; chores, meals and jars
                                   in their own tables.
+
+ 1.4.0     2026-11-28   joshua    Routines, with a time and a picture for each
+                        claude    step; streaks; finished chores and routines
+                                  fill the person's jar.
 ===============================================================================
 */
 
 import type { Express, Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Chore, ChoreList, ChoreProgress, ChoresView, Every, Periods, Person } from '../shared/chores.ts';
+import { ROUTINES } from '../shared/chores.ts';
+import type { Chore, ChoreList, ChoreProgress, ChoresView, Every, Periods, Person, Routine } from '../shared/chores.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ---------- //
@@ -127,6 +138,8 @@ export const EXAMPLE: ChoreList = {
 // | Checking what a screen sends | //
 // -------------------------------- //
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v);
+const isTime = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const isPicture = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,64}$/.test(v); // server/clipart.ts NAME
 const text = (v: unknown, max: number) =>
   String(v ?? '')
     .replace(/[\r\n<>]/g, ' ')
@@ -162,7 +175,18 @@ export function clean(input: unknown): ChoreList & { errs: string[] } {
     }
     choreIds.add(c.id);
     const times = Math.min(Math.max(Math.round(Number(c.times)) || 1, 1), MAX.times);
-    chores.push({ id: c.id, title, who, every, times, ...(c.each && who.length > 1 ? { each: true } : {}) });
+    const routine = every === 'day' && ROUTINES.includes(c.routine as Routine) ? (c.routine as Routine) : undefined;
+    chores.push({
+      id: c.id,
+      title,
+      who,
+      every,
+      times,
+      ...(c.each && who.length > 1 ? { each: true } : {}),
+      ...(routine ? { routine } : {}),
+      ...(isTime(c.at) ? { at: c.at } : {}),
+      ...(isPicture(c.icon) ? { icon: c.icon } : {})
+    });
   }
   return { people, chores, errs };
 }
@@ -194,6 +218,21 @@ export interface ChoresDeps {
   weekStart: number;
   kidOf: (req: Request) => string | null; // on a kid's tablet: which kid
   who: (req: Request) => string | null; // a name for "done by"
+  reward?: (person: string, n: 1 | -1) => void; // a piece into (or out of) the person's jar, if they have one
+}
+
+// the day before 'YYYY-MM-DD'
+const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+
+// days in a row, counting back from today (or from yesterday: today isn't over yet)
+export function streak(days: Set<string>, today: string): number {
+  let d = days.has(today) ? today : dayBefore(today);
+  let n = 0;
+  while (days.has(d) && n < 3660) {
+    n++;
+    d = dayBefore(d);
+  }
+  return n;
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -203,17 +242,22 @@ export interface ChoresDeps {
 // The tables (server/migrations.ts): people, chores (who is a JSON list of  //
 // person ids), chore_checks (key = chore id, or "chore id:person id" for    //
 // "each" chores; only the current period counts)                            //
+const COLS = 'id, title, who, every, times, each, routine, at, icon';
 function store(db: DatabaseSync) {
   const q = {
     people: db.prepare('SELECT id, name, kid FROM people ORDER BY sort, rowid'),
-    chores: db.prepare('SELECT id, title, who, every, times, each FROM chores ORDER BY sort, rowid'),
-    chore: db.prepare('SELECT id, title, who, every, times, each FROM chores WHERE id = ?'),
+    chores: db.prepare(`SELECT ${COLS} FROM chores ORDER BY sort, rowid`),
+    chore: db.prepare(`SELECT ${COLS} FROM chores WHERE id = ?`),
     addChore: db.prepare(
-      `INSERT INTO chores (id, title, who, every, times, each, sort) VALUES (?, ?, ?, ?, ?, ?,
+      `INSERT INTO chores (${COLS}, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,
          COALESCE((SELECT MAX(sort) + 1 FROM chores), 0))
        ON CONFLICT(id) DO UPDATE SET title = excluded.title, who = excluded.who, every = excluded.every,
-         times = excluded.times, each = excluded.each`
+         times = excluded.times, each = excluded.each, routine = excluded.routine, at = excluded.at,
+         icon = excluded.icon`
     ),
+    days: db.prepare('SELECT person, routine, day FROM routine_days'),
+    addDay: db.prepare('INSERT OR IGNORE INTO routine_days (person, routine, day) VALUES (?, ?, ?)'),
+    delDay: db.prepare('DELETE FROM routine_days WHERE person = ? AND routine = ? AND day = ?'),
     delChore: db.prepare('DELETE FROM chores WHERE id = ?'),
     checks: db.prepare('SELECT key, period, n, by, at FROM chore_checks'),
     check: db.prepare('SELECT key, period, n, by, at FROM chore_checks WHERE key = ?'),
@@ -223,15 +267,40 @@ function store(db: DatabaseSync) {
     ),
     delChecksOf: db.prepare("DELETE FROM chore_checks WHERE key = ? OR key LIKE ? || ':%'")
   };
-  type ChoreRow = { id: string; title: string; who: string; every: Every; times: number; each: number };
+  type ChoreRow = {
+    id: string;
+    title: string;
+    who: string;
+    every: Every;
+    times: number;
+    each: number;
+    routine: Routine | null;
+    at: string | null;
+    icon: string | null;
+  };
   const toChore = (r: ChoreRow): Chore => ({
     id: r.id,
     title: r.title,
     who: JSON.parse(r.who),
     every: r.every,
     times: r.times,
-    ...(r.each ? { each: true } : {})
+    ...(r.each ? { each: true } : {}),
+    ...(r.routine ? { routine: r.routine } : {}),
+    ...(r.at ? { at: r.at } : {}),
+    ...(r.icon ? { icon: r.icon } : {})
   });
+  const row = (c: Chore) =>
+    [
+      c.id,
+      c.title,
+      JSON.stringify(c.who),
+      c.every,
+      c.times,
+      c.each ? 1 : 0,
+      c.routine ?? null,
+      c.at ?? null,
+      c.icon ?? null
+    ] as const;
   const tx = (fn: () => void) => {
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -278,19 +347,15 @@ function store(db: DatabaseSync) {
         db.exec('DELETE FROM people; DELETE FROM chores;');
         const addP = db.prepare('INSERT INTO people (id, name, kid, sort) VALUES (?, ?, ?, ?)');
         list.people.forEach((p, i) => addP.run(p.id, p.name, p.kid ? 1 : 0, i));
-        const addC = db.prepare(
-          'INSERT INTO chores (id, title, who, every, times, each, sort) VALUES (?, ?, ?, ?, ?, ?, ?)'
-        );
-        list.chores.forEach((c, i) =>
-          addC.run(c.id, c.title, JSON.stringify(c.who), c.every, c.times, c.each ? 1 : 0, i)
-        );
+        const addC = db.prepare(`INSERT INTO chores (${COLS}, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+        list.chores.forEach((c, i) => addC.run(...row(c), i));
         const keep = new Set(list.chores.map(c => c.id));
         for (const k of Object.keys(this.checks()))
           if (!keep.has(k.split(':')[0])) db.prepare('DELETE FROM chore_checks WHERE key = ?').run(k);
       });
     },
     // one chore, added or changed
-    saveChore: (c: Chore) => q.addChore.run(c.id, c.title, JSON.stringify(c.who), c.every, c.times, c.each ? 1 : 0),
+    saveChore: (c: Chore) => q.addChore.run(...row(c)),
     removeChore(id: string) {
       tx(() => {
         q.delChore.run(id);
@@ -308,15 +373,26 @@ function store(db: DatabaseSync) {
         for (const c of (q.chores.all() as ChoreRow[]).map(toChore)) {
           const who = c.who.filter(id => ids.has(id));
           if (!who.length) this.removeChoreInTx(c.id);
-          else if (who.length !== c.who.length)
-            q.addChore.run(c.id, c.title, JSON.stringify(who), c.every, c.times, c.each && who.length > 1 ? 1 : 0);
+          else if (who.length !== c.who.length) q.addChore.run(...row({ ...c, who, each: c.each && who.length > 1 }));
         }
       });
     },
     removeChoreInTx(id: string) {
       q.delChore.run(id);
       q.delChecksOf.run(id, id);
-    }
+    },
+    // the days each routine was finished: 'person:routine' -> days
+    days() {
+      const out = new Map<string, Set<string>>();
+      for (const r of q.days.all() as { person: string; routine: string; day: string }[]) {
+        const k = r.person + ':' + r.routine;
+        if (!out.has(k)) out.set(k, new Set());
+        out.get(k)!.add(r.day);
+      }
+      return out;
+    },
+    finished: (person: string, routine: Routine, day: string, yes: boolean) =>
+      (yes ? q.addDay : q.delDay).run(person, routine, day)
   };
 }
 
@@ -324,8 +400,29 @@ function store(db: DatabaseSync) {
 // -------------- //
 // | The routes | //
 // -------------- //
-export function setup({ app, db, broadcast, today, weekStart, kidOf, who }: ChoresDeps) {
+export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward }: ChoresDeps) {
   const st = store(db);
+
+  // ----------------------------- //
+  // | Finished, for whom, today | //
+  // ----------------------------- //
+  // Whether a chore is finished this period for a person (an "each" chore:  //
+  // their own; a shared one: by anyone), and a routine: every step of it    //
+  // that's theirs                                                           //
+  function finishedNow() {
+    const per = periods(today(), weekStart);
+    const done = st.checks();
+    const list = st.list().chores;
+    const chore = (c: Chore, person: string) => {
+      const r = done[c.each ? c.id + ':' + person : c.id];
+      return !!r && r.p === per[c.every] && r.n >= c.times;
+    };
+    const routine = (person: string, rt: Routine) => {
+      const steps = list.filter(c => c.routine === rt && c.who.includes(person));
+      return steps.length > 0 && steps.every(c => chore(c, person));
+    };
+    return { chore, routine };
+  }
 
   function view(): Omit<ChoresView, 'mine'> {
     const data = st.list();
@@ -335,9 +432,15 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who }: Chor
       const r = done[key];
       return r && r.p === per[c.every] ? r : null;
     };
+    const streaks: Record<string, number> = {};
+    for (const [k, days] of st.days()) {
+      const n = streak(days, per.day);
+      if (n) streaks[k] = n;
+    }
     return {
       people: data.people,
       periods: per,
+      streaks,
       chores: data.chores.map((c): ChoreProgress => {
         if (c.each) {
           const doneEach: Record<string, number> = {};
@@ -375,11 +478,24 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who }: Chor
     const period = periods(today(), weekStart)[c.every];
     const cur = st.check(key);
     const n = cur && cur.p === period ? cur.n : 0;
+    // who it's for: an "each" chore, its person; a shared one, the kid whose tablet it is, or its only person
+    const whose = c.each ? key.split(':')[1] : kid || (c.who.length === 1 ? c.who[0] : null);
+    const people = c.routine ? (c.each ? [whose!] : c.who) : whose ? [whose] : [];
+    const before = finishedNow();
+    const was = people.map(p => (c.routine ? before.routine(p, c.routine) : before.chore(c, p)));
     st.setCheck(key, {
       p: period,
       n: undo ? Math.max(0, n - 1) : Math.min(c.times, n + 1),
       by: who(req),
       at: Date.now()
+    });
+    // a chore, or a whole routine, just finished (or undone): a piece into (or out of) their jar
+    const after = finishedNow();
+    people.forEach((p, i) => {
+      const now = c.routine ? after.routine(p, c.routine) : after.chore(c, p);
+      if (now === was[i]) return;
+      if (c.routine) st.finished(p, c.routine, today(), now);
+      reward?.(p, now ? 1 : -1);
     });
     changed();
     res.json(view());

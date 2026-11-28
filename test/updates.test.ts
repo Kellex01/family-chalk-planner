@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | updates.test.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      The health check update.sh and Docker use, and "Update now" in the
@@ -18,6 +18,9 @@
  0.13.0    2026-11-07   joshua    Updates: database backup and restore, a real
                         claude    health check, Update now and nightly
                                   updates.
+
+ 1.4.0     2026-11-28   joshua    The database's version is whatever the
+                        claude    newest migration is.
 ===============================================================================
 */
 
@@ -25,6 +28,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
+import { SCHEMA_VERSION } from '../server/migrations.ts';
 import { client, makeAdmin, startServer } from './helpers.ts';
 import pkg from '../package.json' with { type: 'json' };
 
@@ -44,7 +48,7 @@ test.after(async () => {
 
 test('the health check: no sign-in needed; says the version and that the database is up to date', async () => {
   const h = await (await fetch(base + '/api/health')).json();
-  assert.deepEqual(h, { ok: true, version: 'v' + pkg.version, db: 1 });
+  assert.deepEqual(h, { ok: true, version: 'v' + pkg.version, db: SCHEMA_VERSION });
 });
 
 test('Update now: admins only; it leaves a request for the update service and shows how it went', async () => {

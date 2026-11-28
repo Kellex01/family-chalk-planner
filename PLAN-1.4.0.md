@@ -1,0 +1,40 @@
+# 1.4.0 plan — Kids & family
+
+The working plan for 1.4.0. The ideas are in [ROADMAP.md](ROADMAP.md) (Kids & family). Same rules as 1.3.0:
+nothing changes after an update unless someone turns it on, everything a screen sends is checked on the server,
+and each feature comes with Spanish words, a test, the user guide and the changelog.
+
+## Already there before 1.4.0
+- **"How many sleeps"**: a kid's tablet counts down in sleeps, big, with a paper chain (1.1.0).
+- **Birthdays**: a cake and a countdown to every one (0.16.0). Big-day mode builds on them.
+
+## What 1.4.0 holds, in order
+1. **Routines and picture chores.** A daily chore can belong to the *morning* or *bedtime* routine, have a time
+   ("7:15") and a picture from ⭐ Pictures. A kid's tablet shows a routine as steps in order, the next one big,
+   with its picture, so a kid who can't read yet can follow it. Kept in the chores table (new columns), so
+   ticking, resetting each day and the kid-only rule all work as they do for chores.
+2. **Jars that fill themselves.** A jar can belong to a person. Each chore they finish puts a piece in; a whole
+   routine finished puts one in too. Undoing takes it back out. **Streaks**: each day a routine is finished is
+   kept, and the kid's tablet shows "5 mornings in a row ⭐".
+3. **My day**: a kid's own page, extra large: today's events that are theirs (their name in the title, or a
+   calendar named for them), their routine, and the next countdown in sleeps.
+4. **Countdowns between activities**: a timer can count to a clock time ("until we leave at 8:15"), drawn as
+   a shrinking chalk ring; the kid's tablet shows the running ones.
+5. **Big-day mode**: on a birthday (and any event starred for it) the board shows a border, the name big,
+   confetti (not with reduced motion) and a "🎂 Today" card in Notes.
+6. **Chalk notes from a phone**: a phone writes or draws a note; the wall shows it, and it's wiped after a day.
+7. **Firefox and WebKit in CI** (moved from 1.3.1): GitHub's runners install them; this container can't.
+
+## Decisions
+- An event is a kid's when their name is a word in its title or its calendar is named for them. Calendars
+  have no owner of their own, so this is the honest way to know without asking for more setup.
+- A shared chore for several people puts its piece in the jar of whoever ticked it on their own tablet; on a
+  family screen, only when the chore is for one person (or "each their own").
+- Streaks count days the routine was *finished*; today not done yet doesn't break the streak until tomorrow.
+
+## Progress
+- **2026-11-28: routines and picture chores, jars that fill themselves, streaks** (1 and 2). Database step 2
+  (`server/migrations.ts`) adds the chores' routine, time and picture, a jar's owner and `routine_days`.
+  `server/chores.ts` gives a piece to the person's jar when a chore or whole routine is finished (and takes
+  it back on undo); `web/src/pages/Routines.tsx` shows the steps. The jar editor picks whose jar it is.
+  Tested: `test/lists.test.ts` (rewards, streaks), `chores-jars-meals.spec.ts` (a kid's routine, the editor).

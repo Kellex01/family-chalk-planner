@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Jars.tsx
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      Reward jars: a kid earns a piece, someone drops it in; the jar fills
@@ -33,10 +33,14 @@
 
  1.2.0    2026-11-21   joshua    "Discard your changes?" when it's closed
                         claude    with changes.
+
+ 1.4.0     2026-11-28   joshua    A jar can fill by itself when its person
+                        claude    finishes a chore or a routine.
 ===============================================================================
 */
 
 import { useState } from 'react';
+import type { ChoresView } from '../../../shared/chores.ts';
 import type { Jar, JarPiece } from '../../../shared/lists.ts';
 import { post } from '../lib/api.ts';
 import { useLive } from '../lib/live.ts';
@@ -191,6 +195,7 @@ function JarEditor({
 }) {
   const [j, setJ] = useState(jar);
   const changed = useChanged(j); // (✕ with changes: "Discard your changes?")
+  const people = useLive<ChoresView>('api/chores', ['chores']).data?.people || [];
   const toggle = (p: JarPiece) => {
     const has = j.pieces.includes(p);
     if (has && j.pieces.length === 1) return;
@@ -226,6 +231,24 @@ function JarEditor({
           </button>
         ))}
       </div>
+      {people.length > 0 && (
+        <>
+          <div className="sublbl">Fills by itself when they finish a chore or a routine</div>
+          <div className="segs" id="jWho">
+            {[{ id: '', name: 'Nobody' }, ...people].map(p => (
+              <button
+                type="button"
+                key={p.id}
+                className={'seg' + ((j.who || '') === p.id ? ' on' : '')}
+                aria-pressed={(j.who || '') === p.id}
+                onClick={() => setJ({ ...j, who: p.id || undefined })}
+              >
+                {p.id ? <span translate="no">{p.name}</span> : p.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="actions">
         {onRemove && (
           <Btn className="left" onClick={onRemove}>

@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | lists.test.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      The lists (chores, meals, jars) in their own tables: copied over from
@@ -18,6 +18,9 @@
  0.13.0    2026-11-07   joshua    Database migrations; chores, meals and jars
                         colby     in their own tables.
                         claude
+
+ 1.4.0     2026-11-28   joshua    Routines, jars that fill themselves,
+                        claude    streaks.
 ===============================================================================
 */
 
@@ -161,6 +164,67 @@ test('chores: one chore at a time; removing a person takes them off their chores
     v.chores.map(c => c.id),
     ['c1']
   );
+});
+
+test('routines: steps with a time and a picture; finishing a chore or a whole routine fills the jar; streaks', async () => {
+  await ed.post('/api/chores/people', {
+    people: [
+      { id: 'dad', name: 'Dad' },
+      { id: 'k1', name: 'Theo', kid: true }
+    ]
+  });
+  const jars = await (await ed.api('/api/jars')).json();
+  await ed.post('/api/jars', { jars: jars.map(j => ({ ...j, who: 'k1' })) });
+  const jar = async () => (await (await ed.api('/api/jars')).json())[0].count;
+  const before = await jar();
+  const add = (chore: Record<string, unknown>) => ed.post('/api/chores/item', { chore });
+  await add({
+    id: 'r1',
+    title: 'Brush teeth',
+    who: ['k1'],
+    every: 'day',
+    routine: 'morning',
+    at: '07:00',
+    icon: 'tooth'
+  });
+  await add({ id: 'r2', title: 'Get dressed', who: ['k1'], every: 'day', routine: 'morning', at: '07:10' });
+  await add({ id: 'f1', title: 'Feed the fish', who: ['k1'], every: 'day' });
+  let v = await (
+    await add({ id: 'w1', title: 'Tidy', who: ['k1'], every: 'week', routine: 'bedtime', at: '25:00', icon: '../x' })
+  ).json();
+  const r1 = v.chores.find(c => c.id === 'r1');
+  assert.deepEqual([r1.routine, r1.at, r1.icon], ['morning', '07:00', 'tooth']);
+  const w1 = v.chores.find(c => c.id === 'w1');
+  assert.deepEqual(
+    [w1.routine, w1.at, w1.icon],
+    [undefined, undefined, undefined],
+    'only daily chores are routine steps'
+  );
+
+  await ed.post('/api/chores/check', { id: 'f1' });
+  assert.equal(await jar(), before + 1, 'a finished chore puts a piece in');
+  await ed.post('/api/chores/check', { id: 'f1' });
+  assert.equal(await jar(), before + 1, 'ticking a finished one again changes nothing');
+  await ed.post('/api/chores/check', { id: 'f1', undo: true });
+  assert.equal(await jar(), before, 'undoing it takes the piece out');
+
+  await ed.post('/api/chores/check', { id: 'r1' });
+  assert.equal(await jar(), before, 'one step of a routine is not the routine');
+  v = await (await ed.post('/api/chores/check', { id: 'r2' })).json();
+  assert.equal(await jar(), before + 1, 'the whole routine puts a piece in');
+  assert.equal(v.streaks['k1:morning'], 1);
+  v = await (await ed.post('/api/chores/check', { id: 'r2', undo: true })).json();
+  assert.equal(await jar(), before);
+  assert.equal(v.streaks['k1:morning'], undefined);
+});
+
+test('a streak counts days in a row, from today or (today not done yet) from yesterday', async () => {
+  const { streak } = await import('../server/chores.ts');
+  const days = new Set(['2026-11-25', '2026-11-26', '2026-11-27']);
+  assert.equal(streak(days, '2026-11-27'), 3);
+  assert.equal(streak(days, '2026-11-28'), 3, 'today isn’t over yet');
+  assert.equal(streak(days, '2026-11-29'), 0, 'a day missed');
+  assert.equal(streak(new Set(['2026-02-28', '2026-03-01']), '2026-03-01'), 2, 'across the end of a month');
 });
 
 test('a database from a newer version is refused, with what to do', async () => {

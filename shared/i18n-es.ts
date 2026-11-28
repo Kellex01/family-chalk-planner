@@ -1716,5 +1716,19 @@ export const ES: Dict = {
   'Delete “{0}”?': '¿Borrar “{0}”?',
   'Just {0}': 'Solo {0}',
   'Remove {0}': 'Quitar {0}',
-  'Saved “{0}” to Stamps': '“{0}” se guardó en Dibujos'
+  'Saved “{0}” to Stamps': '“{0}” se guardó en Dibujos',
+  // routines and picture chores (1.4.0)
+  'Any time': 'A cualquier hora',
+  Morning: 'Mañana',
+  Bedtime: 'Hora de dormir',
+  'Part of a routine': 'Parte de una rutina',
+  At: 'A las',
+  'A picture': 'Una imagen',
+  'Another picture': 'Otra imagen',
+  'No picture': 'Sin imagen',
+  'Find a picture': 'Buscar una imagen',
+  '{#0} mornings in a row': '{0} mañanas seguidas',
+  '{#0} bedtimes in a row': '{0} noches seguidas',
+  'Fills by itself when they finish a chore or a routine': 'Se llena sola cuando termina una tarea o una rutina',
+  Nobody: 'Nadie'
 };

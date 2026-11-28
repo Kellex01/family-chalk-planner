@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | migrations.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      Numbered changes to the database, run once each at start-up, in
@@ -30,6 +30,10 @@
  0.13.0    2026-11-07   joshua    Database migrations; chores, meals and jars
                         colby     in their own tables.
                         claude
+
+ 1.4.0     2026-11-28   joshua    Routines, pictures and times on chores; a
+                        claude    jar can belong to someone; the days each
+                                  routine was finished (streaks).
 ===============================================================================
 */
 
@@ -129,6 +133,22 @@ export const STEPS: Step[] = [
           i
         )
       );
+    }
+  },
+  {
+    // Kids & family: a daily chore can be a step of a routine (morning or bedtime), at a time, with a
+    // picture; a jar can belong to someone (their finished chores fill it); and each day a routine was
+    // finished, for streaks. Nothing changes for a board until someone uses them.
+    name: 'routines, jars that fill themselves, streaks',
+    run(db) {
+      db.exec(`
+        ALTER TABLE chores ADD COLUMN routine TEXT;
+        ALTER TABLE chores ADD COLUMN at TEXT;
+        ALTER TABLE chores ADD COLUMN icon TEXT;
+        ALTER TABLE jars ADD COLUMN who TEXT;
+        CREATE TABLE routine_days (person TEXT NOT NULL, routine TEXT NOT NULL, day TEXT NOT NULL,
+          PRIMARY KEY (person, routine, day));
+      `);
     }
   }
 ];
