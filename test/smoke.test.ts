@@ -531,7 +531,7 @@ test('birthdays: no cake and no countdown unless asked; a starred one counts dow
   const add = await (await post('/api/events', { title: 'Amanda’s Bday', date: d, allDay: true })).json();
   const cd = async () => (await (await api('/api/countdowns')).json()) as { icon: string; title: string }[];
   const month = async () => await (await api('/api/month?ym=' + d.slice(0, 7))).json();
-  assert.deepEqual(await (await api('/api/birthdays')).json(), { cake: false, countdown: false });
+  assert.deepEqual(await (await api('/api/birthdays')).json(), { cake: false, countdown: false, bigday: false });
   assert.equal((await month()).cake, false);
   assert.ok(!(await cd()).some(c => /Amanda/.test(c.title)), 'no countdown without a star');
   // counting down to every birthday: a star, until the cake is on too

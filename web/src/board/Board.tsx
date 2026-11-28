@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Board.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
  Updated:   2026-11-28
@@ -149,6 +149,9 @@
                         claude    album picked for them. Screen care: a paired
                                   screen's board moves a pixel every 15
                                   minutes.
+
+ 1.4.0     2026-11-28   joshua    Big days: a border and confetti.
+                        claude
 ===============================================================================
 */
 
@@ -205,6 +208,7 @@ import { RANK } from '../lib/who.ts';
 import type { ArtItem as Item } from './Art.tsx';
 import { monthVals, themeCss } from './theme.ts';
 import type { Theme } from './theme.ts';
+import { Confetti, useBigDay } from './BigDay.tsx';
 import './board.css';
 import './edit.css';
 
@@ -927,6 +931,7 @@ export function Board({
   // over the grid's leftover days (the next or last month's) hides their    //
   // events without asking. Art that covers no writing never asks.           //
   const slateRef = useRef<HTMLDivElement>(null);
+  const bigDay = useBigDay(); // a birthday or a starred day: a border and confetti (BigDay.tsx)
   const hiddenOn = useRef(new Set<string>()); // days with writing hidden under art
   const justSaved = useRef<string[] | null>(null); // an event just saved: say if it's under art
   const behind = items.filter(x => x.cv === 'under');
@@ -1060,7 +1065,7 @@ export function Board({
         }}
       >
         <div
-          className="slate"
+          className={'slate' + (bigDay ? ' bigday' : '')}
           id="slate"
           ref={slateRef}
           data-surface={sf.id}
@@ -1071,6 +1076,7 @@ export function Board({
           }}
         >
           <style>{css}</style>
+          {bigDay && <Confetti day={bigDay} />}
           {m && (
             <Month
               data={m}

@@ -45,3 +45,9 @@ and each feature comes with Spanish words, a test, the user guide and the change
 - **2026-11-28: countdowns between activities** (4). `web/src/ui/TimerRing.tsx`: the ring, and the running
   timers on a kid's tablet (Chores and My day). **+ Timer → Until a time** works out the minutes on the
   screen, so the server's timers didn't change. Tested: `app-pages.spec.ts` (until a time, a kid's tablet).
+- **2026-11-28: big days** (5). `/api/bigday` (`server/calendar/routes.ts`, with `bigName()` for the name in a
+  birthday's title), `web/src/board/BigDay.tsx` (the border, confetti) and the Notes heading. A setting in
+  Birthdays, off by default. The person's photos are left for the photos work (ROADMAP 1.5.0 already lists
+  "big-day mode uses the person's Immich photos"). The Notes heading is the name, rather than a page of its
+  own, so the column keeps its room. Also fixed: removing a starred event left its countdown (and so a big
+  day) behind. Tested: `test/lists.test.ts`, `countdowns.spec.ts`.

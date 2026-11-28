@@ -15,6 +15,9 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   routines, and the next countdown in sleeps.
 - **New: countdowns between activities.** A timer can count to a clock time (“We leave” until 8:15), and every
   timer shows as a ring of chalk that shrinks as the time runs out; a kid's tablet shows the running ones big.
+- **New: big days.** ⚙️ Settings → Birthdays → Big days: on a birthday, or a day starred for a countdown, the
+  board gets a border, the name big in Notes, and a little confetti.
+- **Fixed:** removing an event that was starred for a countdown left its countdown behind.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 
 ## 1.3.0 — Screens that look after themselves, and more albums

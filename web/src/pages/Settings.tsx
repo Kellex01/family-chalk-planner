@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Settings.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
  Updated:   2026-11-28
@@ -76,6 +76,9 @@
 
  1.3.0    2026-11-28   joshua    Which album shows beside the month's name,
                         claude    in the slideshow, a month and a time.
+
+ 1.4.0     2026-11-28   joshua    Birthdays: big days.
+                        claude
 ===============================================================================
 */
 
@@ -529,12 +532,14 @@ function Holidays() {
 // ------------- //
 // | Birthdays | //
 // ------------- //
-// A cake on birthdays, and counting down to every one without starring it  //
+// A cake on birthdays, counting down to every one without starring it, and  //
+// big-day mode                                                              //
+type Bdays = { cake: boolean; countdown: boolean; bigday: boolean };
 function Birthdays() {
-  const b = useLive<{ cake: boolean; countdown: boolean }>('api/birthdays', ['calendar']);
+  const b = useLive<Bdays>('api/birthdays', ['calendar']);
   const sv = useSaved();
   if (!b.data) return null;
-  const set = (patch: Partial<{ cake: boolean; countdown: boolean }>) => {
+  const set = (patch: Partial<Bdays>) => {
     b.set({ ...b.data!, ...patch });
     sv.run(post('api/birthdays', patch));
   };
@@ -548,6 +553,18 @@ function Birthdays() {
         <input type="checkbox" checked={b.data.countdown} onChange={e => set({ countdown: e.target.checked })} />
         <span className="t">
           Count down to every birthday in Notes (otherwise only the ones starred ⭐ for a countdown)
+        </span>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          id="bigdayOn"
+          checked={b.data.bigday}
+          onChange={e => set({ bigday: e.target.checked })}
+        />
+        <span className="t">
+          Big days: on a birthday, or a day starred ⭐ for a countdown, the board gets a border, the name big in Notes
+          and a little confetti
         </span>
       </label>
       {sv.line}

@@ -1739,5 +1739,9 @@ export const ES: Dict = {
     'Marca a los niños en Tareas (Cambiar la lista) para ver su día.',
   // timers until a time (1.4.0)
   'For some minutes': 'Unos minutos',
-  'Until a time': 'Hasta una hora'
+  'Until a time': 'Hasta una hora',
+  // big days (1.4.0)
+  'Happy birthday!': '¡Feliz cumpleaños!',
+  'Big days: on a birthday, or a day starred ⭐ for a countdown, the board gets a border, the name big in Notes and a little confetti':
+    'Días especiales: en un cumpleaños, o un día marcado con ⭐ para una cuenta atrás, el tablero tiene un borde, el nombre en grande en Notas y un poco de confeti'
 };

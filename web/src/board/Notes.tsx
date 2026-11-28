@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Notes.tsx
 ===============================================================================
- Version:   1.2.7
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-23
+ Updated:   2026-11-28
 
  Purpose:
      The right-hand column: up to 3 pages, chosen in ⚙️ Settings (weather,
@@ -63,6 +63,9 @@
 
  1.2.7    2026-11-23   joshua    The photos read safely when the board's
                         claude    answer didn't come through whole.
+
+ 1.4.0     2026-11-28   joshua    Big days: the name big instead of Notes.
+                        claude
 ===============================================================================
 */
 
@@ -81,6 +84,7 @@ import { addDays } from './Month.tsx';
 import { frameFor, photoSrc, shuffleBag } from './photos.ts';
 import type { Photo, Photos } from './photos.ts';
 import { howLong, useCountdowns, useSleeps } from '../lib/countdowns.ts';
+import { useBigDay } from './BigDay.tsx';
 import { useLive } from '../lib/live.ts';
 import { fmtLeft, left, useTimers } from '../lib/timers.ts';
 import { fmtTime } from '../lib/today.ts';
@@ -523,6 +527,7 @@ export function Notes({
   dockRef?: (el: HTMLDivElement | null) => void; // the menu in the Notes column: its last row, for the buttons
 }) {
   const x = useLive<Extras>('api/extras', ['extras']).data;
+  const bigDay = useBigDay(); // a birthday or a starred day: its name instead of "Notes"
   // this screen's own column for this view (if it set one), else the board's
   const col = useNotesCol(view);
   // Split View: the pages picked for the week, less what's already under it; nobody picked any (or
@@ -550,7 +555,14 @@ export function Notes({
   return (
     <>
       <aside className="notes">
-        <h2 className="chalk">Notes</h2>
+        {bigDay ? (
+          <h2 className="chalk bigname" id="bigName">
+            {bigDay.icon} <span translate="no">{bigDay.name}</span>
+            {bigDay.birthday && <small>Happy birthday!</small>}
+          </h2>
+        ) : (
+          <h2 className="chalk">Notes</h2>
+        )}
         {x &&
           pages.map((p0, i) => {
             const switching = i === pages.length - 1 && sw.modes.length > 0;

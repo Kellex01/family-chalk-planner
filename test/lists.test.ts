@@ -20,7 +20,8 @@
                         claude
 
  1.4.0     2026-11-28   joshua    Routines, jars that fill themselves,
-                        claude    streaks.
+                        claude    streaks; big days, with a calendar to add
+                                  events to.
 ===============================================================================
 */
 
@@ -31,12 +32,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { client, makeAdmin, startServer } from './helpers.ts';
+import * as mockCaldav from './mock-caldav.ts';
 
 const PORT = 3988;
+const DAV = 3977;
 const base = `http://127.0.0.1:${PORT}`;
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fcp-lists-'));
 let board: Awaited<ReturnType<typeof startServer>>;
 let ed: ReturnType<typeof client>;
+let dav: Awaited<ReturnType<typeof mockCaldav.start>>;
 
 // a database as 0.12 left it: the lists as single values in kv
 function oldDatabase() {
@@ -70,13 +74,21 @@ function oldDatabase() {
 
 test.before(async () => {
   oldDatabase();
-  board = await startServer(PORT, {}, data);
+  dav = await mockCaldav.start(DAV);
+  const cal = {
+    CALDAV_URL: `http://127.0.0.1:${DAV}/`,
+    CALDAV_USER: 'u',
+    CALDAV_PASSWORD: 'p',
+    CALDAV_CALENDAR: 'Family'
+  };
+  board = await startServer(PORT, cal, data);
   assert.ok(board.up, board.output());
   const adm = await makeAdmin(base, data);
   ed = client(base, adm.cookie);
 });
 test.after(async () => {
   await board.stop();
+  await dav.close();
   fs.rmSync(data, { recursive: true, force: true });
 });
 
@@ -225,6 +237,31 @@ test('a streak counts days in a row, from today or (today not done yet) from yes
   assert.equal(streak(days, '2026-11-28'), 3, 'today isn’t over yet');
   assert.equal(streak(days, '2026-11-29'), 0, 'a day missed');
   assert.equal(streak(new Set(['2026-02-28', '2026-03-01']), '2026-03-01'), 2, 'across the end of a month');
+});
+
+test('big days: off unless asked; today’s birthday, its name big; a day starred for a countdown wins', async () => {
+  const today = (await (await ed.api('/api/today')).json()).today;
+  const bigday = async () => (await (await ed.api('/api/bigday')).json()).day;
+  const ev = await (await ed.post('/api/events', { title: 'Theo’s birthday 🎂', date: today, allDay: true })).json();
+  assert.equal(await bigday(), null, 'nothing changes until someone turns it on');
+  await ed.post('/api/birthdays', { bigday: true });
+  assert.deepEqual(await bigday(), { icon: '🎂', name: 'Theo', birthday: true });
+  const trip = await (await ed.post('/api/events', { title: 'Beach day', date: today, allDay: true })).json();
+  await ed.post('/api/countdowns', { ref: { href: trip.href }, title: 'Beach day', date: today, on: true, icon: '🏖️' });
+  assert.deepEqual(await bigday(), { icon: '🏖️', name: 'Beach day', birthday: false });
+  await ed.post('/api/events/delete', { ref: { href: trip.href }, origDate: today });
+  assert.equal((await bigday()).name, 'Theo', 'a removed event’s countdown goes with it');
+  assert.ok(!(await (await ed.api('/api/countdowns')).json()).some(c => c.title === 'Beach day'));
+  await ed.post('/api/birthdays', { bigday: false });
+  await ed.post('/api/events/delete', { ref: { href: ev.href }, origDate: today });
+});
+
+test('the name in a birthday’s title', async () => {
+  const { bigName } = await import('../server/calendar/routes.ts');
+  assert.equal(bigName('Theo’s Birthday party'), 'Theo');
+  assert.equal(bigName('Birthday - Nora 🎂'), 'Nora');
+  assert.equal(bigName('BDAY: Sam'), 'Sam');
+  assert.equal(bigName('Birthday'), 'Birthday', 'nothing else in it: the title');
 });
 
 test('a database from a newer version is refused, with what to do', async () => {
