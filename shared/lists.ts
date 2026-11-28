@@ -22,6 +22,8 @@
 
  1.4.0     2026-11-28   joshua    A jar can belong to someone.
                         claude
+
+                                  Chalk notes.
 ===============================================================================
 */
 
@@ -92,6 +94,15 @@ export interface Timer {
   endsAt?: number;
   left?: number;
   doneAt?: number;
+}
+// a chalk note from a phone (server/chalknotes.ts): words, a drawing (strokes of x, y on 1000 × 600), or both
+export interface ChalkNote {
+  id: string;
+  text: string;
+  strokes: number[][];
+  color: string;
+  by: string | null;
+  at: number;
 }
 export interface TimersView {
   items: Timer[];

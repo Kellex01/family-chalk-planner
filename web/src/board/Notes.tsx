@@ -66,6 +66,8 @@
 
  1.4.0     2026-11-28   joshua    Big days: the name big instead of Notes.
                         claude
+
+                                  The newest chalk note at the top.
 ===============================================================================
 */
 
@@ -85,6 +87,7 @@ import { frameFor, photoSrc, shuffleBag } from './photos.ts';
 import type { Photo, Photos } from './photos.ts';
 import { howLong, useCountdowns, useSleeps } from '../lib/countdowns.ts';
 import { useBigDay } from './BigDay.tsx';
+import { ChalkNotes } from '../ui/NoteArt.tsx';
 import { useLive } from '../lib/live.ts';
 import { fmtLeft, left, useTimers } from '../lib/timers.ts';
 import { fmtTime } from '../lib/today.ts';
@@ -563,6 +566,7 @@ export function Notes({
         ) : (
           <h2 className="chalk">Notes</h2>
         )}
+        <ChalkNotes />
         {x &&
           pages.map((p0, i) => {
             const switching = i === pages.length - 1 && sw.modes.length > 0;

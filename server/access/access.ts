@@ -125,6 +125,10 @@
  1.4.0     2026-11-28   joshua    📷 Albums and 🌟 My day get the same strict
                         claude    security rules as the other pages (Albums
                                   had the looser ones).
+
+                                  Chalk notes: family screens and signed-in
+                                  people send and wipe them; /note gets the
+                                  strict rules.
 ===============================================================================
 */
 
@@ -601,7 +605,8 @@ export function setup(
   // the new screens (React): no inline scripts at all
   const CSP_APP =
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
-  const APP_PATHS = /^\/(|edit|week|chores|myday|settings|meals|reminders|timers|pantry|jars|albums|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
+  const APP_PATHS =
+    /^\/(|edit|week|chores|myday|note|settings|meals|reminders|timers|pantry|jars|albums|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
   const CSP_OTHER = "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
   app.use((req, res, next) => {
     res.set({
@@ -720,6 +725,8 @@ export function setup(
     '/timers',
     '/timers/item',
     '/timers/item/delete',
+    '/chalknotes', // a chalk note from a phone, and wiping one
+    '/chalknotes/delete',
     '/pantry',
     '/pantry/item',
     '/pantry/item/delete',

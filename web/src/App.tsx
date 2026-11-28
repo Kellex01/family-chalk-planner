@@ -67,6 +67,8 @@
 
  1.4.0     2026-11-28   joshua    🌟 My day, downloaded when first opened.
                         claude
+
+                                  ✏️ Chalk note.
 ===============================================================================
 */
 
@@ -98,6 +100,7 @@ type Page = ComponentType<{ who: Who | null }>;
 const LATER = {
   chores: later(() => import('./pages/Chores.tsx').then(m => m.Chores)),
   myday: later(() => import('./pages/MyDay.tsx').then(m => m.MyDay)),
+  note: later(() => import('./pages/Note.tsx').then(m => m.Note)),
   jars: later(() => import('./pages/Jars.tsx').then(m => m.Jars)),
   meals: later(() => import('./pages/Meals.tsx').then(m => m.Meals)),
   pantry: later(() => import('./pages/Pantry.tsx').then(m => m.Pantry)),

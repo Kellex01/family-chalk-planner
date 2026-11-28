@@ -1743,5 +1743,17 @@ export const ES: Dict = {
   // big days (1.4.0)
   'Happy birthday!': '¡Feliz cumpleaños!',
   'Big days: on a birthday, or a day starred ⭐ for a countdown, the board gets a border, the name big in Notes and a little confetti':
-    'Días especiales: en un cumpleaños, o un día marcado con ⭐ para una cuenta atrás, el tablero tiene un borde, el nombre en grande en Notas y un poco de confeti'
+    'Días especiales: en un cumpleaños, o un día marcado con ⭐ para una cuenta atrás, el tablero tiene un borde, el nombre en grande en Notas y un poco de confeti',
+  // chalk notes from a phone (1.4.0)
+  'Chalk note': 'Nota de tiza',
+  'Write a few words': 'Escribe unas palabras',
+  'Back at 6': 'Vuelvo a las 6',
+  'Or draw': 'O dibuja',
+  'Draw here': 'Dibuja aquí',
+  'On the wall now. It’s wiped by itself in a day.': 'Ya está en la pizarra. Se borra sola en un día.',
+  'Send to the wall': 'Enviar a la pizarra',
+  'Wipe it': 'Borrarla',
+  'Write or draw something first': 'Primero escribe o dibuja algo',
+  'That drawing is too big': 'Ese dibujo es demasiado grande',
+  'That drawing couldn’t be read': 'No se pudo leer ese dibujo'
 };

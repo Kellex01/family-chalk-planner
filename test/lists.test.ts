@@ -22,6 +22,8 @@
  1.4.0     2026-11-28   joshua    Routines, jars that fill themselves,
                         claude    streaks; big days, with a calendar to add
                                   events to.
+
+                                  Chalk notes.
 ===============================================================================
 */
 
@@ -262,6 +264,33 @@ test('the name in a birthday’s title', async () => {
   assert.equal(bigName('Birthday - Nora 🎂'), 'Nora');
   assert.equal(bigName('BDAY: Sam'), 'Sam');
   assert.equal(bigName('Birthday'), 'Birthday', 'nothing else in it: the title');
+});
+
+test('chalk notes: words or a drawing; checked; up to 6; wiped by hand or a day later', async () => {
+  const notes = async () => (await (await ed.api('/api/chalknotes')).json()).notes;
+  const r = await ed.post('/api/chalknotes', { text: '  Back at 6 <3\n ', color: '#f6b3cb' });
+  assert.equal(r.status, 200);
+  let n = (await notes())[0];
+  assert.deepEqual([n.text, n.color, n.by], ['Back at 6  3', '#F6B3CB', 'Test Admin'], 'no tags or line breaks');
+  await ed.post('/api/chalknotes', { strokes: [[0, 0, 500, 300, 2000, -5]], color: 'red' });
+  n = (await notes())[0];
+  assert.deepEqual(n.strokes, [[0, 0, 500, 300, 1000, 0]], 'kept on the board');
+  assert.equal(n.color, '#EDEAE0', 'only the chalk colors');
+  assert.equal((await ed.post('/api/chalknotes', { text: ' ', strokes: [[1]] })).status, 400, 'nothing in it');
+  assert.equal((await ed.post('/api/chalknotes', { strokes: [[1, 'x']] })).status, 400);
+  const big = Array.from({ length: 80 }, () => Array.from({ length: 1200 }, (_, i) => i % 600));
+  assert.equal((await ed.post('/api/chalknotes', { strokes: big })).status, 400, 'too big a drawing');
+  for (let i = 0; i < 6; i++) await ed.post('/api/chalknotes', { text: 'note ' + i });
+  const six = await notes();
+  assert.equal(six.length, 6, 'the oldest go');
+  assert.equal(six[0].text, 'note 5', 'newest first');
+  await ed.post('/api/chalknotes/delete', { id: six[0].id });
+  assert.equal((await notes()).length, 5);
+  // one sent more than a day ago is gone
+  const db = new DatabaseSync(path.join(data, 'chalkboard.db'));
+  db.prepare('UPDATE chalk_notes SET at = ? WHERE text = ?').run(Date.now() - 25 * 3600e3, 'note 4');
+  db.close();
+  assert.ok(!(await notes()).some(x => x.text === 'note 4'));
 });
 
 test('a database from a newer version is refused, with what to do', async () => {

@@ -33,7 +33,7 @@
 
  1.4.0     2026-11-28   joshua    Routines, pictures and times on chores; a
                         claude    jar can belong to someone; the days each
-                                  routine was finished (streaks).
+                                  routine was finished (streaks); chalk notes.
 ===============================================================================
 */
 
@@ -148,6 +148,16 @@ export const STEPS: Step[] = [
         ALTER TABLE jars ADD COLUMN who TEXT;
         CREATE TABLE routine_days (person TEXT NOT NULL, routine TEXT NOT NULL, day TEXT NOT NULL,
           PRIMARY KEY (person, routine, day));
+      `);
+    }
+  },
+  {
+    // chalk notes from a phone, wiped a day after they're sent
+    name: 'chalk notes',
+    run(db) {
+      db.exec(`
+        CREATE TABLE chalk_notes (id TEXT PRIMARY KEY, text TEXT NOT NULL, strokes TEXT NOT NULL, color TEXT NOT NULL,
+          by TEXT, at INTEGER NOT NULL);
       `);
     }
   }

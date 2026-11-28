@@ -77,6 +77,8 @@
 
  1.4.0     2026-11-28   joshua    A timer until a time, with its ring, and big
                         claude    on a kid's tablet.
+
+                                  A chalk note from a phone, on the wall.
 ===============================================================================
 */
 
@@ -150,6 +152,40 @@ test("a timer until a time (“until we leave”): a shrinking chalk ring, big o
     const t = (await (await board.admin.api('/api/timers')).json()).items.find(x => x.name === 'We leave');
     await board.admin.post('/api/timers/item/delete', { id: t.id });
   }
+});
+
+test('a chalk note from a phone: words and a drawing, on the wall; wiped with ✕', async ({ as }) => {
+  const phone = await as('phone', { path: '/note' });
+  await phone.locator('#noteText').fill('Back at 6');
+  await phone.getByRole('radio', { name: 'Pink' }).click();
+  const pad = (await phone.locator('#notePad').boundingBox())!;
+  await phone.mouse.move(pad.x + 20, pad.y + 20);
+  await phone.mouse.down();
+  await phone.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2, { steps: 5 });
+  await phone.mouse.move(pad.x + pad.width - 20, pad.y + 20, { steps: 5 });
+  await phone.mouse.up();
+  await expect(phone.locator('#notePad path')).toHaveCount(1);
+  await phone.locator('#noteSend').click();
+  await expect(phone.locator('#noteList')).toContainText('Back at 6');
+  await expect(phone.locator('#noteText')).toHaveValue('');
+  const wall = await as('wall');
+  const note = wall.locator('#chalkNote');
+  await expect(note).toContainText('Back at 6');
+  await expect(note.locator('svg path')).toHaveCount(1);
+  await expect(note.locator('.noteart')).toHaveCSS('color', 'rgb(246, 179, 203)');
+  // the wall only shows them
+  expect(
+    await wall.evaluate(() =>
+      fetch('api/chalknotes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Chalk': '1' },
+        body: JSON.stringify({ text: 'hi' })
+      }).then(r => r.status)
+    )
+  ).toBe(403);
+  await phone.getByRole('button', { name: 'Wipe it' }).click();
+  await expect(note).toHaveCount(0);
+  expect(phone.errors.concat(wall.errors)).toEqual([]);
 });
 
 test('timers: shared by every screen; one that ends is marked done', async ({ as, board }) => {

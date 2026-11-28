@@ -72,6 +72,8 @@
 
  1.4.0     2026-11-28   joshua    /myday: a kid's 🌟 My day.
                         claude
+
+                                  /note: a chalk note from a phone.
 ===============================================================================
 */
 
@@ -143,6 +145,7 @@ type Kind =
   | 'week'
   | 'chores'
   | 'myday'
+  | 'note'
   | 'meals'
   | 'reminders'
   | 'timers'
@@ -159,7 +162,18 @@ const app = (name: string, path: string) => ({
   orientation: 'any'
 });
 // the screens (React). The board as it was before them stays at classic/ for a while, just in case.
-export const APP_PAGES = ['week', 'myday', 'meals', 'reminders', 'timers', 'pantry', 'jars', 'albums', 'settings'];
+export const APP_PAGES = [
+  'week',
+  'myday',
+  'note',
+  'meals',
+  'reminders',
+  'timers',
+  'pantry',
+  'jars',
+  'albums',
+  'settings'
+];
 const manifests = (title: string): Record<Kind, Record<string, string>> => ({
   week: app('Week', 'week'),
   meals: app('Meal plan', 'meals'),
@@ -169,6 +183,7 @@ const manifests = (title: string): Record<Kind, Record<string, string>> => ({
   jars: app('Reward jars', 'jars'),
   albums: app('Albums', 'albums'),
   myday: app('My day', 'myday'),
+  note: app('Chalk note', 'note'),
   settings: app('Settings', 'settings'),
   wall: {
     name: title,

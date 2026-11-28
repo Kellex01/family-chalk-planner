@@ -83,6 +83,8 @@
 
  1.4.0     2026-11-28   joshua    Finished chores and routines fill the
                         claude    person's jar.
+
+                                  Chalk notes from a phone.
 ===============================================================================
 */
 
@@ -116,6 +118,7 @@ import * as jars from './jars.ts';
 import * as chores from './chores.ts';
 import * as reminders from './reminders.ts';
 import * as timers from './timers.ts';
+import * as chalkNotes from './chalknotes.ts';
 import * as pantry from './pantry.ts';
 import * as media from './media.ts';
 import { makeHomeAssistant } from './homeassistant.ts';
@@ -430,6 +433,7 @@ haTodos.setup({ app, ha, lists: cfg.haTodoLists, broadcast });
 // Reminders, timers and the pantry (from Colby Way's board).                //
 reminders.setup({ app, db, clock, broadcast });
 timers.setup({ app, db, broadcast });
+chalkNotes.setup({ app, db, broadcast, who: req => who.whoOf(req) }); // chalk notes from a phone
 pantry.setup({ app, db, today: clock.today, broadcast });
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

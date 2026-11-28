@@ -93,8 +93,8 @@
  1.3.0    2026-11-28   joshua    The Doodles set: unpacked, 29 pictures.
                         claude
 
- 1.4.0     2026-11-28   joshua    Every page's security rules are checked.
-                        claude
+ 1.4.0     2026-11-28   joshua    Every page's security rules are checked;
+                        claude    big days are off unless asked.
 ===============================================================================
 */
 

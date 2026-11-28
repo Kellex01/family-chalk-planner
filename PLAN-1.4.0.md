@@ -51,3 +51,8 @@ and each feature comes with Spanish words, a test, the user guide and the change
   "big-day mode uses the person's Immich photos"). The Notes heading is the name, rather than a page of its
   own, so the column keeps its room. Also fixed: removing a starred event left its countdown (and so a big
   day) behind. Tested: `test/lists.test.ts`, `countdowns.spec.ts`.
+- **2026-11-28: chalk notes from a phone** (6). `server/chalknotes.ts` (database step 3: `chalk_notes`),
+  `web/src/pages/Note.tsx` (/note: write or draw), `web/src/ui/NoteArt.tsx` (the newest at the top of the Notes
+  column; it leaves by itself when its day is up). A drawing is kept as strokes, checked on the server (size,
+  points on the board, chalk colors only). Family screens and signed-in people send them; the wall and kids'
+  tablets only show them. Tested: `test/lists.test.ts`, `app-pages.spec.ts`.

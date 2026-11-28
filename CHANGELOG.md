@@ -17,6 +17,8 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   timer shows as a ring of chalk that shrinks as the time runs out; a kid's tablet shows the running ones big.
 - **New: big days.** ⚙️ Settings → Birthdays → Big days: on a birthday, or a day starred for a countdown, the
   board gets a border, the name big in Notes, and a little confetti.
+- **New: chalk notes from a phone.** ✏️ Chalk note: write a few words or draw with a finger, and it shows at the
+  top of the Notes column on the wall. Each is wiped by itself a day later.
 - **Fixed:** removing an event that was starred for a countdown left its countdown behind.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 

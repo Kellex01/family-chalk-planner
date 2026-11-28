@@ -23,6 +23,8 @@
 
  1.4.0     2026-11-28   joshua    🌟 My day in Spanish too.
                         claude
+
+                                  ✏️ Chalk note in Spanish too.
 ===============================================================================
 */
 
@@ -90,7 +92,7 @@ test('a tablet in Spanish: the app pages', async ({ as, board }) => {
   const t = await as('tablet');
   await setLang(t, 'es');
   await expect(t.locator('html')).toHaveAttribute('lang', 'es');
-  for (const page of ['/chores', '/myday', '/meals', '/reminders', '/timers', '/pantry']) {
+  for (const page of ['/chores', '/myday', '/note', '/meals', '/reminders', '/timers', '/pantry']) {
     await t.goto(board.url + page);
     await expect(t.locator('html')).toHaveAttribute('lang', 'es');
     await t.waitForTimeout(300);

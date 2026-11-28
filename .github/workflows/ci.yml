@@ -101,6 +101,36 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+  other-browsers:
+    # the build also targets Firefox and Safari (firefox100, safari15): the same browser tests in Firefox and
+    # WebKit, Safari's engine. New in 1.4.0, so not required yet: the first runs show what needs fixing first.
+    name: Screens in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }} || (sleep 30 && npx playwright install --with-deps ${{ matrix.browser }})
+      - run: npm run build
+      - run: npm run test:e2e
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-report-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
   homeassistant:
     name: The Home Assistant app against a real Home Assistant (logins, calendar, to-do list, sidebar, live updates)
     runs-on: ubuntu-latest
