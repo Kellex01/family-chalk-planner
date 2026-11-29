@@ -80,7 +80,7 @@
   font-size: 34px;
 }
 
-/* the paper chain: loops seen flat, with every other loop seen edge-on threaded through them */
+/* the festive garland: one on the string for each day left (lights, eggs, pumpkins, hearts, balloons, flags) */
 .chain {
   grid-column: 1 / -1;
   display: flex;
@@ -171,4 +171,15 @@
 .cdicons button.on {
   border-color: var(--yellow);
   background: rgba(242, 212, 121, 0.14);
+}
+.chain .wire {
+  fill: none;
+  stroke: #5b6b4a;
+  stroke-width: 2.5;
+}
+.chain.flags .wire,
+.chain.eggs .wire,
+.chain.hearts .wire,
+.chain.balloons .wire {
+  stroke: rgba(237, 234, 224, 0.7);
 }

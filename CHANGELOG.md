@@ -9,6 +9,7 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   A routine shows as its steps in order, the next one marked, with how many days in a row it was finished
   (“⭐ 5 mornings in a row”).
 - **New: pictures on chores**, from ⭐ Pictures, for kids who can't read yet: big in a routine on a kid's tablet.
+  The picker keeps to one style, Colorful or Chalk, so a routine's steps match.
 - **New: jars that fill themselves.** A jar can belong to someone: each chore they finish, and each whole
   routine, drops a piece in. Undoing it takes the piece back out.
 - **New: 🌟 My day**, a kid's day, extra large: today's events with their name (and the family's), their
@@ -19,6 +20,8 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   board gets a border, the name big in Notes, and a little confetti.
 - **New: chalk notes from a phone.** ✏️ Chalk note: write a few words or draw with a finger, and it shows at the
   top of the Notes column on the wall. Each is wiped by itself a day later.
+- **A festive garland** under a kid's countdown instead of the paper chain: lights for Christmas, eggs for Easter,
+  pumpkins for Halloween, hearts for Valentine's, balloons for a birthday, flags for anything else.
 - **Fixed:** removing an event that was starred for a countdown left its countdown behind.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 

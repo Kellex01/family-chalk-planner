@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Shared | i18n-es.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
  Updated:   2026-11-28
@@ -35,6 +35,10 @@
 
  1.3.0    2026-11-26   joshua    The month arrows' setting.
                         claude
+
+ 1.4.0     2026-11-28   joshua    The words for kids & family: routines, My
+                        claude    day, timers until a time, big days, chalk
+                                  notes, the garland.
 ===============================================================================
 */
 
@@ -107,7 +111,6 @@ export const ES: Dict = {
   'Offline - showing what it had': 'Sin conexión: se muestra lo que tenía',
   'It’s today!': '¡Es hoy!',
   'to go': 'para que llegue',
-  'A paper chain with {0} links, one for each day': 'Una cadena de papel con {0} eslabones, uno por cada día',
   '30 minutes': '30 minutos',
   '1 hour': '1 hora',
   '1½ hours': '1½ horas',
@@ -1755,5 +1758,9 @@ export const ES: Dict = {
   'Wipe it': 'Borrarla',
   'Write or draw something first': 'Primero escribe o dibuja algo',
   'That drawing is too big': 'Ese dibujo es demasiado grande',
-  'That drawing couldn’t be read': 'No se pudo leer ese dibujo'
+  'That drawing couldn’t be read': 'No se pudo leer ese dibujo',
+  Colorful: 'De colores',
+  'A garland with {#0} on it, one for each day': 'Una guirnalda con {0}, uno por cada día',
+  'Nothing in this style: try another word, or the other style':
+    'Nada en este estilo: prueba otra palabra, o el otro estilo'
 };

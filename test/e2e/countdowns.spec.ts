@@ -26,6 +26,8 @@
 
  1.4.0     2026-11-28   joshua    Big days: turned on in Settings, a birthday
                         claude    on the wall.
+
+                                  The garland suits the day.
 ===============================================================================
 */
 
@@ -68,6 +70,7 @@ test('a starred event: its picture, a badge on its day, the big card and the pap
   await expect(card).toContainText('Grandma visits');
   await expect(card.locator('.cdnum')).toContainText(`${n} ${n === 1 ? 'sleep' : 'sleeps'} to go`);
   await expect(card.locator('.chain .link')).toHaveCount(n);
+  await expect(card.locator('.chain')).toHaveAttribute('data-garland', 'flags'); // (lights for Christmas, eggs for Easter…)
   if (process.env.SHOTS) await kid.screenshot({ path: 'test-results/cd-kid.png' });
 
   // ------------------------------------------- //

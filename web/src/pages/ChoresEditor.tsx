@@ -30,6 +30,9 @@
  1.4.0     2026-11-28   joshua    A daily chore can be part of the morning or
                         claude    bedtime routine, at a time, and any chore
                                   can have a picture.
+
+                                  Pictures in one style (Colorful or Chalk),
+                                  so a routine's steps match.
 ===============================================================================
 */
 
@@ -55,6 +58,13 @@ const ROUTINE: ['' | Routine, string][] = [
   ['bedtime', '🌙 Bedtime']
 ];
 const newId = (p: string) => p + Math.random().toString(36).slice(2, 10);
+// one style for every chore's picture, so a routine's steps match: colorful (Fluent's flat emoji) or chalk
+// drawings in the board's chalk white
+const LOOKS: [string, string][] = [
+  ['', 'Colorful'],
+  ['gi', 'Chalk']
+];
+let lastLook = ''; // the style picked last, for the next chore
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------------------- //
@@ -65,19 +75,27 @@ const newId = (p: string) => p + Math.random().toString(36).slice(2, 10);
 function PicturePick({ title, icon, onPick }: { title: string; icon?: string; onPick: (n?: string) => void }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState(title.split(/\s+/).filter(w => w.length > 2)[0] || '');
+  const [look, setLook] = useState(lastLook);
   const [found, setFound] = useState<string[]>([]);
   useEffect(() => {
     if (!open || !q.trim()) return setFound([]);
     const t = setTimeout(
       () =>
-        get<{ found: { id: string }[] }>('api/clip/search?q=' + encodeURIComponent(q.trim())).then(
-          r => setFound(r.found.slice(0, 24).map(f => f.id)),
+        get<{ found: { looks: string[]; sets: string[] }[] }>('api/clip/search?q=' + encodeURIComponent(q.trim())).then(
+          // each subject in this style only (a subject without one in it isn't shown)
+          r =>
+            setFound(
+              r.found
+                .map(f => f.looks[f.sets.indexOf(look)])
+                .filter(Boolean)
+                .slice(0, 24)
+            ),
           () => setFound([])
         ),
       200
     );
     return () => clearTimeout(t);
-  }, [open, q]);
+  }, [open, q, look]);
   if (!open)
     return (
       <div className="row chedpic">
@@ -98,6 +116,18 @@ function PicturePick({ title, icon, onPick }: { title: string; icon?: string; on
         <span>Find a picture</span>
         <input value={q} autoFocus onChange={e => setQ(e.target.value)} />
       </label>
+      <Segs
+        label="Style"
+        value={look}
+        options={LOOKS}
+        onChange={v => {
+          setLook(v);
+          lastLook = v;
+        }}
+      />
+      {q.trim() && !found.length && (
+        <div className="dim">Nothing in this style: try another word, or the other style</div>
+      )}
       <div className="tiles">
         {found.map(n => (
           <button

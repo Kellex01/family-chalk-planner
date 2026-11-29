@@ -56,3 +56,11 @@ and each feature comes with Spanish words, a test, the user guide and the change
   column; it leaves by itself when its day is up). A drawing is kept as strokes, checked on the server (size,
   points on the board, chalk colors only). Family screens and signed-in people send them; the wall and kids'
   tablets only show them. Tested: `test/lists.test.ts`, `app-pages.spec.ts`.
+- **2026-11-29: after a first look** (Josh): the paper chain under a kid's countdown is a festive garland now
+  (lights for Christmas, eggs for Easter, pumpkins, hearts, balloons for a birthday, flags otherwise:
+  `garlandOf()` in `web/src/board/Countdown.tsx`), and the chore picture picker keeps to one style (Colorful:
+  Fluent's flat emoji, or Chalk: the chalk drawings), using the set of each look that `/api/clip/search` now
+  sends. Seen in screenshots; `countdowns.spec.ts` checks the garland's kind.
+- **Known:** in the whole browser suite, `screens.spec.ts` (the wall's tapped day) once found the overnight
+  slideshow over the wall, left on by an earlier test on the same board; it passes on its own (3 of 3) and CI
+  retries once. Worth isolating.
