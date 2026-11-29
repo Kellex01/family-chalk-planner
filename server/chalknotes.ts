@@ -65,7 +65,8 @@ export function cleanNote(raw: unknown): Omit<ChalkNote, 'id' | 'at' | 'by'> | s
     strokes.push(out);
   }
   if (!text && !strokes.length) return 'Write or draw something first';
-  const color = NOTE_COLORS.includes(String(b.color).toUpperCase()) ? String(b.color).toUpperCase() : NOTE_COLORS[0];
+  const asked = String(b.color).toUpperCase();
+  const color = NOTE_COLORS.includes(asked) ? asked : NOTE_COLORS[0];
   return { text, strokes, color };
 }
 

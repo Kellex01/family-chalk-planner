@@ -34,7 +34,11 @@ import './note.css';
 const DAY = 24 * 3600e3;
 
 // a stroke's points (x, y, x, y, …) as an SVG path
-export const pathOf = (s: number[]) => s.reduce((d, n, i) => d + (i % 2 ? ',' : i ? ' L' : 'M') + n, '');
+export function pathOf(s: number[]) {
+  const points: string[] = [];
+  for (let i = 0; i < s.length; i += 2) points.push(`${s[i]},${s[i + 1]}`);
+  return 'M' + points.join(' L');
+}
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------ //
@@ -71,7 +75,7 @@ export function ChalkNotes() {
   const next = Math.min(...notes.map(n => n.at + DAY));
   useEffect(() => {
     if (!Number.isFinite(next)) return;
-    const t = setTimeout(() => setNow(Date.now()), Math.min(Math.max(next - Date.now(), 1000), 2 ** 31 - 1));
+    const t = setTimeout(() => setNow(Date.now()), Math.max(next - Date.now(), 1000)); // (within a day)
     return () => clearTimeout(t);
   }, [next]);
   if (!notes.length) return null;

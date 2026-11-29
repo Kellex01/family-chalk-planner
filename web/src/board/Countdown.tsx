@@ -205,11 +205,9 @@ export function PaperChain({ days, c }: { days: number; c: Pick<Countdown, 'icon
       {rows.map((row, r) => {
         const w = row.length * STEP + 24;
         const xs = row.map((_, i) => i * STEP + 30);
-        const wire = xs.reduce(
-          (d, x, i) =>
-            d + (i ? ` Q${x - STEP / 2} ${yOf(i) + 8} ${x} ${yOf(i)}` : `M6 4 Q18 ${yOf(0) + 6} ${x} ${yOf(0)}`),
-          ''
-        );
+        // the string: from the top-left corner, dipping a little between each one, up to the top-right corner
+        let wire = `M6 4 Q18 ${yOf(0) + 6} ${xs[0]} ${yOf(0)}`;
+        for (let i = 1; i < xs.length; i++) wire += ` Q${xs[i] - STEP / 2} ${yOf(i) + 8} ${xs[i]} ${yOf(i)}`;
         return (
           <svg key={r} width={w} height={H} viewBox={`0 0 ${w} ${H}`}>
             <path className="wire" d={wire + ` Q${w - 10} ${yOf(row.length) + 6} ${w - 2} 4`} />

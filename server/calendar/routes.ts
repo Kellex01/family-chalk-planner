@@ -169,8 +169,8 @@ export interface CalendarRouteDeps {
 // ------------------------ //
 // | Whose birthday it is | //
 // ------------------------ //
-// The name in a birthday's title: "Theo's birthday" → "Theo", "Birthday -  //
-// Nora 🎂" → "Nora", "Grandma's 80th bday" → "Grandma's 80th"              //
+// The name in a birthday's title: "Theo's birthday" → "Theo", "Birthday -   //
+// Nora 🎂" → "Nora", "Grandma's 80th bday" → "Grandma's 80th"               //
 export function bigName(title: string) {
   const name = title
     .replace(/🎂/g, ' ')

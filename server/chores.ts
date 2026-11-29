@@ -478,9 +478,14 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
     const period = periods(today(), weekStart)[c.every];
     const cur = st.check(key);
     const n = cur && cur.p === period ? cur.n : 0;
-    // who it's for: an "each" chore, its person; a shared one, the kid whose tablet it is, or its only person
-    const whose = c.each ? key.split(':')[1] : kid || (c.who.length === 1 ? c.who[0] : null);
-    const people = c.routine ? (c.each ? [whose!] : c.who) : whose ? [whose] : [];
+    // whose it is: an "each" chore, its person; a shared one, the kid whose tablet ticked it, or its only person
+    let whose: string | null = null;
+    if (c.each) whose = key.split(':')[1];
+    else if (kid) whose = kid;
+    else if (c.who.length === 1) whose = c.who[0];
+    // a routine is finished (or not) for each of its people; a chore, for whose it is
+    let people: string[] = whose ? [whose] : [];
+    if (c.routine && !c.each) people = c.who;
     const before = finishedNow();
     const was = people.map(p => (c.routine ? before.routine(p, c.routine) : before.chore(c, p)));
     st.setCheck(key, {
