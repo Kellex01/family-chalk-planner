@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Art.tsx
 ===============================================================================
- Version:   1.2.6
+ Version:   1.3.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-07
- Updated:   2026-11-22
+ Updated:   2026-11-28
 
  Purpose:
      The art on a month: chalk and Posca lines, fills, words, clipart and
@@ -52,13 +52,24 @@
 
  1.2.6    2026-11-22   joshua    The art on a layer of its own over the
                         claude    calendar (layer), not painted in with it.
+
+ 1.2.8    2026-11-24   joshua    An animated emoji's still is asked for at
+                        claude    the size it's shown on this screen: sharp,
+                                  and light on a wall's memory.
+
+ 1.3.0    2026-11-28   joshua    A picture in its 🖍 Look (lib/pictureLook.ts),
+                        claude    or the board style's. Flight paths (d); loose
+                                  writing (n).
 ===============================================================================
 */
 
 import { fontShorthand } from '../../../shared/fonts.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { url } from '../lib/api.ts';
+import { useLook } from '../lib/pictureLook.ts';
+import { seeded } from '../lib/chalk.ts';
 import { readable } from './color.ts';
+import { trail } from './trail.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------------ //
@@ -73,7 +84,9 @@ export type ArtItem = {
   m?: boolean; // Posca (solid) instead of chalk
   e?: boolean; // eraser
   fc?: string; // fill of a closed line
+  d?: string; // a flight path: dashes, dots, dashes and dots, or hearts (trail.ts)
   s?: string; // words
+  n?: number; // how neat the words are: none neat, 1 loose, 2 looser (each letter tipped and bobbing)
   f?: number;
   z?: number;
   x?: number;
@@ -83,9 +96,45 @@ export type ArtItem = {
   still?: string;
   mode?: string;
   g?: string; // things added together (a stamp, a copy) move as one
+  lk?: string; // a picture's 🖍 Look (lib/pictureLook.ts; none: the board style's, 'none': as it is)
   r?: number; // a picture or words, turned (degrees, -179 to 180)
   cv?: 'hide' | 'under'; // over events: hide them, or sit behind the writing (none: not asked yet)
 };
+
+// a picture (clipart, an emoji, a GIF), in its 🖍 Look (lib/pictureLook.ts)
+function Picture({ it, src, look, res }: { it: ArtItem; src: string; look: string; res: number }) {
+  const shown = useLook(src, look, it.w || 0, it.h || 0, res);
+  return (
+    <img
+      alt=""
+      decoding="async"
+      src={shown}
+      style={{
+        left: (it.x || 0) - (it.w || 0) / 2,
+        top: (it.y || 0) - (it.h || 0) / 2,
+        width: it.w,
+        height: it.h,
+        transform: it.r ? `rotate(${it.r}deg)` : undefined
+      }}
+    />
+  );
+}
+
+// words written loosely: each letter tipped a little and up or down (dy is from the letter before)
+function loose(line: string, n: number, z: number, seed: number) {
+  const r = seeded(seed * 7 + line.length);
+  const k = n * 0.5;
+  let last = 0;
+  const rot: string[] = [];
+  const dy: string[] = [];
+  for (let i = 0; i < [...line].length; i++) {
+    const off = (r() - 0.5) * z * 0.12 * k;
+    rot.push(((r() - 0.5) * 16 * k).toFixed(1));
+    dy.push((off - last).toFixed(1));
+    last = off;
+  }
+  return { rotate: rot.join(' '), dy: dy.join(' ') };
+}
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // -------------------- //
@@ -193,6 +242,16 @@ function useGentle(items: ArtItem[], on: boolean) {
 // ------------------ //
 // Stored addresses are /api/...; shown relative to the board's address      //
 const src = (s?: string) => (s ? url(s) : '');
+// An animated emoji's still picture, asked for at the size it's shown on this screen (its longer side in
+// board pixels × res, the screen's pixels per board pixel): 256, 512, 1024 or 2048 across (server/clipart.ts).
+// Sharp on any screen, and a small emoji never holds a big picture in the screen's memory.
+const STILL = /^\/?api\/anim\/[0-9a-f_]{2,48}\/svg$/;
+const stillSrc = (s: string | undefined, w: number, h: number, res: number) => {
+  if (!s || !STILL.test(s)) return src(s);
+  const need = Math.max(w, h) * res;
+  const px = [256, 512, 1024].find(p => p >= need) || 2048;
+  return src(s) + '?px=' + px;
+};
 
 export function Art({
   items,
@@ -201,8 +260,12 @@ export function Art({
   gifsPlay,
   under = false,
   layer = false,
-  h = 642
+  h = 642,
+  look = '',
+  looks = true
 }: {
+  look?: string; // the board style's look for pictures (🎨 Board style → Chalk): each picture's own 🖍 Look first
+  looks?: boolean; // looks drawn at all (not on a low-power screen: as they are there)
   items: ArtItem[];
   bg: number;
   res: number;
@@ -268,7 +331,7 @@ export function Art({
                   style={{ font: fontCss(it.f, it.z) }}
                 >
                   {ls.map((l, i) => (
-                    <tspan key={i} x={it.x} y={y0 + i * lh}>
+                    <tspan key={i} x={it.x} y={y0 + i * lh} {...(it.n ? loose(l, it.n, it.z || 40, it.id + i) : {})}>
                       {l}
                     </tspan>
                   ))}
@@ -282,6 +345,25 @@ export function Art({
               );
             }
             if (!it.p || it.p.length < 2) return null;
+            if (it.d) {
+              // seeded by where it starts, so it looks the same while drawn and once saved
+              const t = trail(it.p, it.w || 4, it.d, Math.floor(it.p[0] / 8) * 31 + Math.floor(it.p[1] / 8) + 1);
+              return (
+                <g key={it.id} data-id={it.id} className="trail">
+                  {t.line && (
+                    <path
+                      d={t.line}
+                      fill="none"
+                      stroke={p}
+                      strokeWidth={it.w}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                  {t.fill && <path d={t.fill} fill={p} />}
+                </g>
+              );
+            }
             const d = strokePath(it.p);
             return (
               <g key={it.id} data-id={it.id}>
@@ -305,23 +387,19 @@ export function Art({
       <div className={'gifLayer' + (under ? ' under' : '') + (layer ? ' own' : '')}>
         {items
           .filter(it => it.k === 'g')
-          .map(it => (
-            <img
-              key={it.id}
-              alt=""
-              decoding="async"
-              src={src(
-                gifsPlay && (it.mode === 'loop' || (it.mode === 'gentle' && playing.has(it.id))) ? it.src : it.still
-              )}
-              style={{
-                left: (it.x || 0) - (it.w || 0) / 2,
-                top: (it.y || 0) - (it.h || 0) / 2,
-                width: it.w,
-                height: it.h,
-                transform: it.r ? `rotate(${it.r}deg)` : undefined
-              }}
-            />
-          ))}
+          .map(it => {
+            const moving = gifsPlay && (it.mode === 'loop' || (it.mode === 'gentle' && playing.has(it.id)));
+            return (
+              <Picture
+                key={it.id}
+                it={it}
+                src={moving ? src(it.src) : stillSrc(it.still, it.w || 0, it.h || 0, res)}
+                // (moving, a GIF is as it is: its look is for its still)
+                look={moving || !looks ? '' : it.lk === 'none' ? '' : it.lk || look}
+                res={res}
+              />
+            );
+          })}
       </div>
     </>
   );

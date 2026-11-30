@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | smoke.test.ts
 ===============================================================================
- Version:   1.2.0
+ Version:   1.3.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      End-to-end smoke test: real server + mock CalDAV + mock photo album,
@@ -83,6 +83,15 @@
                         claude    the − / + / Fit buttons; Split View; the
                                   menu in the Notes column; filling the
                                   screen, and the wooden frame.
+
+ 1.2.8    2026-11-24   joshua    Whole pictures from test/sample-pictures.ts
+                        claude    for uploads.
+
+                                  Its board's setup code comes from the
+                                  board's log (test/helpers.ts watchLog()).
+
+ 1.3.0    2026-11-28   joshua    The Doodles set: unpacked, 29 pictures.
+                        claude
 ===============================================================================
 */
 
@@ -103,7 +112,8 @@ let server,
   album,
   data,
   cookie = '';
-import { pairAdmin, client } from './helpers.ts';
+import { pairAdmin, client, watchLog } from './helpers.ts';
+import { GIF, PNG } from './sample-pictures.ts';
 import * as mockAlbum from './mock-album.ts';
 import * as mockCaldav from './mock-caldav.ts';
 const { api, post } = client(base, () => cookie);
@@ -132,6 +142,7 @@ test.before(async () => {
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
+  watchLog(data, server); // the setup code comes from its log, as a person reads it
   for (let i = 0; i < 50; i++) {
     try {
       if ((await fetch(base + '/api/whoami')).ok) break;
@@ -223,10 +234,10 @@ test('chalk drawings and holiday borders', async () => {
   }
   assert.deepEqual(
     styles.map(s => s.prefix),
-    ['se', 'no', 'om', 'tw', 'fx', 'eo', 'ip', 'mc', 'ic', 'oc', 'cp']
+    ['se', 'no', 'om', 'tw', 'fx', 'eo', 'ip', 'mc', 'ic', 'oc', 'cp', 'dd']
   );
   assert.ok(
-    styles.filter(s => !['cp', 'mc', 'ic'].includes(s.prefix)).every(s => s.count > 500),
+    styles.filter(s => !['cp', 'dd', 'mc', 'ic'].includes(s.prefix)).every(s => s.count > 500),
     'every style unpacked'
   );
   assert.ok(styles.find(s => s.prefix === 'mc')!.count > 400, 'weather');
@@ -240,6 +251,9 @@ test('chalk drawings and holiday borders', async () => {
   const garland = await (await api('/api/clip/cp-garland-lights.svg')).text();
   assert.match(garland, /width="256" height="\d+"/);
   assert.ok(Number(/height="(\d+)"/.exec(garland)![1]) < 100, 'long and thin');
+  // the chalk doodles
+  assert.equal(styles.find(s => s.prefix === 'dd')!.count, 29);
+  assert.equal((await api('/api/clip/dd-bee.svg')).status, 200);
   const noto = await (await api('/api/clip/list?style=no')).json();
   assert.ok(noto.includes('no-jack-o-lantern'));
   r = await api('/api/clip/no-jack-o-lantern.svg');
@@ -383,7 +397,7 @@ test('unused pictures are tidied up; ones in use are kept', async () => {
         await api('/api/media', {
           method: 'POST',
           headers: { 'Content-Type': 'image/gif' },
-          body: Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(30)])
+          body: GIF
         })
       ).json()
     ).src;
@@ -554,7 +568,7 @@ test('backgrounds: the new ones, and a photo of your own only with a photo the b
     await api('/api/media', {
       method: 'POST',
       headers: { 'Content-Type': 'image/png' },
-      body: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(40)])
+      body: PNG
     })
   ).json();
   const t = await (await post('/api/theme', { p: 'classic', s: 'photo', img: up.src })).json();
