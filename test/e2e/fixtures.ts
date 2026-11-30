@@ -42,6 +42,10 @@
 
  1.4.0     2026-11-28   joshua    In WebKit, requests cut short by going to
                         claude    another page aren't errors.
+
+                                  Firefox's phone has no isMobile (Firefox has
+                                  no phone mode, and with it its mouse sent no
+                                  pointer events).
 ===============================================================================
 */
 
