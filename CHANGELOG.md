@@ -25,7 +25,9 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: the screen off for real through FreeKiosk or Home Assistant.** Admin console → 📺 Screens → 📴 Screen off
   through: a FreeKiosk tablet's address (its REST API), or a Home Assistant switch (in the Home Assistant app).
   The board turns it off when the overnight hours start and on again when they end.
-- **Firefox and WebKit** (Safari's engine) run the browser tests in CI too.
+- **Firefox and WebKit** (Safari's engine) run the browser tests in CI too, and they all pass. What they found:
+  - **Fixed:** a swipe through the slideshow could crash the page in Safari's engine (it tried to drag the photo).
+  - **Fixed:** in Firefox, a long press on a menu tile didn't pin it (Firefox dragged the link instead).
 - **Fixed:** removing an event that was starred for a countdown left its countdown behind.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 

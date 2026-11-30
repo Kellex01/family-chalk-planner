@@ -238,7 +238,12 @@ const test = base.test.extend<{ as: OpenAs }, { board: Board }>({
       const phone = kind.startsWith('phone');
       const ctx = await browser.newContext({
         ...(phone
-          ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true }
+          ? {
+              viewport: { width: 390, height: 844 },
+              deviceScaleFactor: 2,
+              // (Firefox has no phone mode: with it set, the mouse sends no pointer events there)
+              isMobile: browser.browserType().name() !== 'firefox'
+            }
           : { viewport: { width: 1180, height: 820 } }),
         hasTouch: true,
         userAgent: ANDROID_UA,

@@ -77,3 +77,10 @@ and each feature comes with Spanish words, a test, the user guide and the change
   start in time once. WebKit: 135 passed, 2 failed (the slow-screen test, now Chromium-only, and the slideshow's
   swipe: the page closed mid-swipe, still to look at); Spanish was flaky because WebKit reports requests cut
   short by going to another page as errors, which the tests now leave out.
+- **2026-11-30: every browser test passes in Chromium, Firefox and WebKit.** With `cdn.playwright.dev` allowed
+  in this session's environment, Firefox and WebKit ran here too. The causes: the test phone's `isMobile`, which
+  Firefox doesn't have, stopped the mouse sending pointer events there (so drawing and the long press "failed");
+  the mock album's photo was an arithmetic-coded JPEG, which Firefox and Safari don't decode; and in WebKit a
+  swipe over the slideshow started dragging the photo, which crashed the page (a real bug for Safari:
+  `-webkit-user-drag: none` in `slides.css`). Firefox's link drag also cancelled a long press on a menu tile
+  (real: tiles aren't draggable now). The Firefox and WebKit job in CI is required now.

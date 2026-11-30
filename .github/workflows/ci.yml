@@ -103,10 +103,9 @@ jobs:
           retention-days: 7
   other-browsers:
     # the build also targets Firefox and Safari (firefox100, safari15): the same browser tests in Firefox and
-    # WebKit, Safari's engine. New in 1.4.0, so not required yet: the first runs show what needs fixing first.
+    # WebKit, Safari's engine
     name: Screens in ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
