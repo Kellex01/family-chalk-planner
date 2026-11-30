@@ -271,24 +271,34 @@ test('the Notes column: each screen its own on the month and the week; the wall�
 });
 
 test('each screen keeps its own menu on the board (the cork, or the ☰ button on either side)', async () => {
+  const dock = ['add', 'slides', 'week'];
   assert.deepEqual(await (await fam.api('/api/menustyle')).json(), {
     style: 'cork',
     draw: false,
-    dock: ['add', 'slides', 'week'],
+    dock,
+    quick: [],
     saved: true
   });
   let r = await fam.post('/api/menustyle', { style: 'right' });
-  assert.deepEqual(await r.json(), { style: 'right', draw: false, dock: ['add', 'slides', 'week'], saved: true });
-  // the ✏️ Draw button beside it, sent on its own
+  assert.deepEqual(await r.json(), { style: 'right', draw: false, dock, quick: [], saved: true });
+  // the ✏️ Draw button beside it, sent on its own (an older screen): it's one of the quick buttons
   r = await fam.post('/api/menustyle', { draw: true });
-  assert.deepEqual(await r.json(), { style: 'right', draw: true, dock: ['add', 'slides', 'week'], saved: true });
+  assert.deepEqual(await r.json(), { style: 'right', draw: true, dock, quick: ['draw'], saved: true });
   // the same screen asking again (a cleared browser has nothing but its pairing) gets it back
   assert.deepEqual(await (await fam.api('/api/menustyle')).json(), {
     style: 'right',
     draw: true,
-    dock: ['add', 'slides', 'week'],
+    dock,
+    quick: ['draw'],
     saved: true
   });
+  // quick buttons (Colby Way): up to 6 of the known ones, in the order picked
+  r = await fam.post('/api/menustyle', { quick: ['today', 'settings', 'fullscreen', 'draw'] });
+  assert.deepEqual((await r.json()).quick, ['today', 'settings', 'fullscreen', 'draw']);
+  assert.equal((await fam.post('/api/menustyle', { quick: ['today', 'nope'] })).status, 400);
+  assert.equal((await fam.post('/api/menustyle', { quick: Array(7).fill('today') })).status, 400);
+  r = await fam.post('/api/menustyle', { draw: false });
+  assert.deepEqual((await r.json()).quick, ['today', 'settings', 'fullscreen'], 'an older screen’s ✏️ off');
   // another screen (or person) has its own
   assert.equal((await (await ed.api('/api/menustyle')).json()).style, 'cork');
   assert.equal((await fam.post('/api/menustyle', { style: 'top' })).status, 400);
@@ -299,7 +309,8 @@ test('each screen keeps its own menu on the board (the cork, or the ☰ button o
   assert.deepEqual(await (await fam.api('/api/menustyle')).json(), {
     style: 'cork',
     draw: false,
-    dock: ['add', 'slides', 'week'],
+    dock,
+    quick: [],
     saved: true
   });
 });

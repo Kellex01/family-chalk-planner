@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Server | favorites.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-28
+ Updated:   2026-11-30
 
  Purpose:
      Favorites: the few things each person (and each family screen) uses
@@ -123,6 +123,11 @@
                                   screen does overnight. How soon a page goes
                                   back to the calendar; the console sets any
                                   screen's pinned pages (a wall's).
+
+ 1.4.0     2026-11-30   joshua    Quick buttons beside the ☰ (up to 6; an
+                        colby     older screen's ✏️ is one of them); 📍 today,
+                        claude    ⚙️ Settings and ⛶ full screen can go in the
+                                  Notes column too.
 ===============================================================================
 */
 
@@ -326,8 +331,20 @@ export function setup({
   }
   // what can go beside the ☰ (from Colby Way's board, and the corner's quick buttons)
   const DOCK = [
-    'add', 'slides', 'week', 'draw', 'today', 'chores', 'meals', 'reminders', 'timers', 'pantry', 'jars',
-    'settings', 'fullscreen', 'reload'
+    'add',
+    'slides',
+    'week',
+    'draw',
+    'today',
+    'chores',
+    'meals',
+    'reminders',
+    'timers',
+    'pantry',
+    'jars',
+    'settings',
+    'fullscreen',
+    'reload'
   ];
   const DOCK_DEFAULT = ['add', 'slides', 'week'];
   const QUICK_MAX = 6;
@@ -356,8 +373,13 @@ export function setup({
     // (an older screen sending just draw: true / false changes the ✏️ in the quick buttons)
     let quick = body.quick ?? now.quick;
     if (body.quick === undefined && typeof body.draw === 'boolean')
-      quick = body.draw ? [...new Set([...quick, 'draw'])].slice(0, QUICK_MAX) : quick.filter((q: string) => q !== 'draw');
-    if (!['cork', 'right', 'left', 'notes'].includes(style))
+      quick = body.draw
+        ? [...new Set([...quick, 'draw'])].slice(0, QUICK_MAX)
+        : quick.filter((q: string) => q !== 'draw');
+    if (
+      !['cork', 'right', 'left', 'notes'].includes(style) ||
+      (body.draw !== undefined && typeof body.draw !== 'boolean')
+    )
       return res.status(400).json({ error: 'Pick where the menu goes' });
     if (!Array.isArray(dock) || dock.length > 3 || dock.some((d: unknown) => !DOCK.includes(d as string)))
       return res.status(400).json({ error: 'Pick up to 3 buttons' });

@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Strip.tsx
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-21
+ Updated:   2026-11-30
 
  Purpose:
      The cork under the board when it's being changed: on a family
@@ -39,6 +39,10 @@
  1.2.0    2026-11-21   colby     The menu in the Notes column (Colby Way's
                         joshua    dock): the ☰ and the buttons this screen
                         claude    picked, in the column's last row.
+
+ 1.4.0     2026-11-30   joshua    Quick buttons beside the ☰ in a corner: a
+                        colby     row of up to 4, then two rows of 3.
+                        claude
 ===============================================================================
 */
 
@@ -50,6 +54,7 @@ import { CorkNav, MenuFab, useBarZoom, useShell } from '../ui/Shell.tsx';
 import { DOCK_BTNS } from '../lib/menuStyle.ts';
 import type { DockBtn } from '../lib/menuStyle.ts';
 import { navigate } from '../lib/nav.ts';
+import { showSettings } from '../pages/Settings.tsx';
 
 // what the Notes column's buttons do on the calendar (the pages' ones just go there)
 export interface DockActions {
@@ -203,47 +208,48 @@ function SideStrip({
   const inDock = !!(dock && picked) && !drawing;
   // one quick button (in the Notes column's row, or beside the ☰ in the corner)
   const btn = (b: DockBtn) => {
-        const [, icon, name] = DOCK_BTNS.find(([x]) => x === b)!;
-        const label = b === 'draw' ? drawLabel : name;
-        const page = PAGE_BTNS.includes(b);
-        const run =
-          b === 'add'
-            ? actions.add
-            : b === 'slides'
-              ? actions.slides
-              : b === 'week'
-                ? actions.week
-                : b === 'draw'
-                  ? onDraw
-                  : b === 'reload'
-                    ? () => location.reload()
-                    : b === 'today'
-                      ? actions.today
-                      : b === 'settings'
-                        ? () => navigate('settings')
-                        : b === 'fullscreen'
-                          ? () => {
-                              if (document.fullscreenElement) void document.exitFullscreen();
-                              else void document.documentElement.requestFullscreen?.();
-                            }
-                          : page
-                            ? () => navigate(b)
-                            : undefined;
-        if (!run) return null; // (no photos yet: no ▶)
-        const week = b === 'week' && actions.weekly;
-        return (
-          <button
-            key={b}
-            type="button"
-            className="menufab inrow"
-            id={'dock-' + b}
-            aria-label={b === 'week' ? (week ? 'The month' : 'The week') : label}
-            title={b === 'week' ? (week ? 'The month' : 'The week') : label}
-            onClick={run}
-          >
-            <span aria-hidden="true">{b === 'week' && week ? '📅' : icon}</span>
-          </button>
-        );
+    const [, icon, name] = DOCK_BTNS.find(([x]) => x === b)!;
+    const label = b === 'draw' ? drawLabel : name;
+    const page = PAGE_BTNS.includes(b);
+    const run =
+      b === 'add'
+        ? actions.add
+        : b === 'slides'
+          ? actions.slides
+          : b === 'week'
+            ? actions.week
+            : b === 'draw'
+              ? onDraw
+              : b === 'reload'
+                ? () => location.reload()
+                : b === 'today'
+                  ? actions.today
+                  : b === 'settings'
+                    ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
+                    : b === 'fullscreen'
+                      ? () => {
+                          // (a browser that says no, or has no full screen: nothing happens)
+                          if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+                          else void document.documentElement.requestFullscreen?.().catch(() => {});
+                        }
+                      : page
+                        ? () => navigate(b)
+                        : undefined;
+    if (!run) return null; // (no photos yet: no ▶)
+    const week = b === 'week' && actions.weekly;
+    return (
+      <button
+        key={b}
+        type="button"
+        className="menufab inrow"
+        id={'dock-' + b}
+        aria-label={b === 'week' ? (week ? 'The month' : 'The week') : label}
+        title={b === 'week' ? (week ? 'The month' : 'The week') : label}
+        onClick={run}
+      >
+        <span aria-hidden="true">{b === 'week' && week ? '📅' : icon}</span>
+      </button>
+    );
   };
   const dockRow = inDock && (
     <div className="dockrow">

@@ -5,7 +5,7 @@
  Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-11-30
 
  Purpose:
      The board: the month, the art on it, and the right-hand column, on
@@ -154,6 +154,10 @@
                         claude
 
                                   Says when the night ends, with a screen off.
+
+ 1.4.0     2026-11-30   joshua    📍 Back to today.
+                        colby
+                        claude
 ===============================================================================
 */
 

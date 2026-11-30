@@ -1,11 +1,11 @@
-﻿/*
+/*
 ===============================================================================
  Family Chalk Planner | Screens | Board | Month.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-26
+ Updated:   2026-11-30
 
  Purpose:
      The month: its name, the weekdays, and a box per day with its events,
@@ -78,6 +78,10 @@
 
  1.3.0    2026-11-26   joshua    The month arrows can fade when nobody's
                         claude    touching the screen. The grid by hand.
+
+ 1.4.0     2026-11-30   joshua    The border follows a taller board.
+                        colby
+                        claude
 ===============================================================================
 */
 

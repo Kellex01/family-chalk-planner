@@ -328,8 +328,9 @@ async function menuStyle(page: Page, v: 'cork' | 'right' | 'left' | 'draw') {
   if (!(await page.locator('#menuPanel').count()))
     await ((await page.locator('#menuFab').count()) ? page.locator('#menuFab') : page.locator('#menuBtn')).click();
   await page.locator('#thisScreenBtn').click();
-  await page.locator('#menuStyle-' + v).click();
-  if (v === 'draw') await base.expect(page.locator('#menuStyle-draw')).toBeChecked();
+  // ('draw': the ✏️ among the quick buttons beside the ☰)
+  await page.locator(v === 'draw' ? '#quickPick-draw' : '#menuStyle-' + v).click();
+  if (v === 'draw') await base.expect(page.locator('#quickPick-draw')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#settingsCard .shead .closex').click();
   await base.expect(page.locator('#settingsCard')).toHaveCount(0);
 }

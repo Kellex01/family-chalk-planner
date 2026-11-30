@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | UI | Shell.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-11-30
 
  Purpose:
      The bar that stays at the bottom while the pages change. A family
@@ -68,6 +68,10 @@
 
  1.3.0    2026-11-28   joshua    A pinned 📷 Albums only with more than one
                         claude    album.
+
+ 1.4.0     2026-11-30   joshua    The screen's quick buttons.
+                        colby
+                        claude
 ===============================================================================
 */
 
@@ -122,7 +126,7 @@ export interface CorkAt {
 interface ShellState {
   kind: ShellKind;
   side: 'left' | 'right' | null; // the ☰ button and its drawer instead of the cork: which side (else null)
-  quick: DockBtn[] | null; // and these quick buttons beside it (up to 4, this screen's pick)
+  quick: DockBtn[] | null; // and these quick buttons beside it (up to 6, this screen's pick)
   dock: DockBtn[] | null; // or the ☰ (on the right) and these buttons in the Notes column's last row
   who: Who | null;
   here: string;

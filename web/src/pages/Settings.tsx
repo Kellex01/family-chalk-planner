@@ -5,7 +5,7 @@
  Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-11-30
 
  Purpose:
      ⚙️ Settings on the board. Admins also get the calendar (Google
@@ -78,6 +78,10 @@
                         claude    in the slideshow, a month and a time.
 
  1.4.0     2026-11-28   joshua    Birthdays: big days.
+                        claude
+
+ 1.4.0     2026-11-30   joshua    This screen: the quick buttons beside the ☰.
+                        colby
                         claude
 ===============================================================================
 */
@@ -1114,8 +1118,7 @@ function ThisScreen() {
           {(pref.style === 'right' || pref.style === 'left') && (
             <>
               <p className="dim small">
-                Up to {QUICK_MAX} quick buttons beside the ☰ (on the calendar): up to 4 in a row (smaller as there are
-                more), then two rows of 3. Tap to add or take one away; a seventh takes the place of the first.
+                {`Up to ${QUICK_MAX} quick buttons beside the ☰ (on the calendar): up to 4 in a row (smaller as there are more), then two rows of 3. Tap to add or take one away; a seventh takes the place of the first.`}
               </p>
               <div className="segs" role="group" aria-label="The quick buttons beside the ☰">
                 {DOCK_BTNS.map(([b, icon, label]) => {

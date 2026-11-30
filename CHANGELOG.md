@@ -22,6 +22,10 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   top of the Notes column on the wall. Each is wiped by itself a day later.
 - **A festive garland** under a kid's countdown instead of the paper chain: lights for Christmas, eggs for Easter,
   pumpkins for Halloween, hearts for Valentine's, balloons for a birthday, flags for anything else.
+- **New: quick buttons beside the ☰** (by Colby Way). With the ☰ in a corner, a screen can have up to 6 quick
+  buttons beside it (⚙️ Settings → This screen): ✏️ Decorate, 📍 Back to today, ⚙️ Settings, ⛶ Full screen, a page,
+  ↻ Reload and more. 📍, ⚙️ and ⛶ can go in the Notes column's row too.
+- **Fixed:** a holiday border now goes all the way round a taller board (by Colby Way).
 - **New: the screen off for real through FreeKiosk or Home Assistant.** Admin console → 📺 Screens → 📴 Screen off
   through: a FreeKiosk tablet's address (its REST API), or a Home Assistant switch (in the Home Assistant app).
   The board turns it off when the overnight hours start and on again when they end.

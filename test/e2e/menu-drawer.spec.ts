@@ -69,9 +69,9 @@ test('a family screen can swap the cork for the ☰ button on either side', asyn
   await expect(panel.locator('a[href="chores"]')).toBeVisible();
   if (process.env.SHOTS) await fam.screenshot({ path: 'test-results/menu-right-open.png' });
 
-  // ------------------------------------------------ //
+  // --------------------------------------------------- //
   // | Decorating: the tools pop over, the board stays | //
-  // ------------------------------------------------ //
+  // --------------------------------------------------- //
   const before = (await fam.locator('#board').boundingBox())!;
   await panel.locator('#drawBtn').click();
   await expect(fam.locator('#menuPanel')).toHaveCount(0);
@@ -89,29 +89,52 @@ test('a family screen can swap the cork for the ☰ button on either side', asyn
   await expect(fam.locator('#drawPop')).toHaveCount(0);
   await expect(fam.locator('#menuFab')).toBeVisible();
 
-  // ---------------------------------- //
+  // ----------------------------------- //
   // | ✏️ beside the ☰, if it's wanted | //
-  // ---------------------------------- //
-  await expect(fam.locator('#drawFab')).toHaveCount(0); // off unless the screen asks for it
+  // ----------------------------------- //
+  await expect(fam.locator('#dock-draw')).toHaveCount(0); // off unless the screen asks for it
   await menuStyle(fam, 'draw');
-  await expect(fam.locator('#drawFab')).toBeVisible();
-  await fam.locator('#drawFab').click();
+  await expect(fam.locator('#dock-draw')).toBeVisible();
+  await fam.locator('#dock-draw').click();
   await expect(pop).toBeVisible();
   await fam.locator('#doneFab').click();
-  await expect(fam.locator('#drawFab')).toBeVisible();
+  await expect(fam.locator('#dock-draw')).toBeVisible();
 
-  // ------------------------------- //
+  // ------------------------------------------------- //
+  // | More quick buttons beside the ☰ (Colby Way's) | //
+  // ------------------------------------------------- //
+  // 📍 back to this month, ⚙️ Settings, ⛶ full screen; with 4, one row of 4
+  await fam.evaluate(() =>
+    fetch('api/menustyle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Chalk': '1' },
+      body: JSON.stringify({ quick: ['draw', 'today', 'settings', 'fullscreen'] })
+    })
+  );
+  await expect(fam.locator('.quickgrid .menufab')).toHaveCount(4);
+  await expect(fam.locator('.quickgrid')).toHaveCSS('--cols', '4');
+  const month = await fam.locator('#monthName').textContent();
+  await fam.locator('#next').click();
+  await expect(fam.locator('#monthName')).not.toHaveText(month!);
+  await fam.locator('#dock-today').click();
+  await expect(fam.locator('#monthName')).toHaveText(month!);
+  await fam.locator('#dock-fullscreen').click(); // (headless: a "no" from the browser is no error)
+  await fam.locator('#dock-settings').click();
+  await expect(fam.locator('#settingsCard')).toBeVisible();
+  await fam.locator('#settingsCard .shead .closex').click();
+
+  // -------------------------------- //
   // | A page: the button there too | //
-  // ------------------------------- //
+  // -------------------------------- //
   await fam.locator('#menuFab').click();
   await fam.locator('#menuPanel a[href="chores"]').click();
   await expect(fam).toHaveURL(/\/chores$/);
   await expect(fam.locator('.corkbar')).toHaveCount(0);
   await expect(fam.locator('#menuFab')).toHaveClass(/right/);
 
-  // ------------------------------ //
+  // --------------------------------- //
   // | The left, then the cork again | //
-  // ------------------------------ //
+  // --------------------------------- //
   await menuStyle(fam, 'left');
   await expect(fam.locator('#menuFab')).toHaveClass(/left/);
   await fam.locator('#menuFab').click();
@@ -173,9 +196,9 @@ test('a phone keeps its tab bar (no menu choice there)', async ({ as }) => {
   await expect(phone.locator('#menuStyle-right')).toHaveCount(0);
 });
 
-// --------------------------------------------- //
+// ------------------------------------------- //
 // | A 16:9 screen: the board keeps its size | //
-// --------------------------------------------- //
+// ------------------------------------------- //
 // Overlap of two boxes on the screen (0: they don't touch)
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *

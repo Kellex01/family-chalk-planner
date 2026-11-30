@@ -1779,6 +1779,13 @@ export const ES: Dict = {
   'Pick Home Assistant or FreeKiosk': 'Elige Home Assistant o FreeKiosk',
   'FreeKiosk didn’t accept the key': 'FreeKiosk no aceptó la clave',
   'FreeKiosk’s control commands are turned off': 'Los comandos de control de FreeKiosk están desactivados',
+  // the quick buttons beside the ☰ (Colby Way, 1.4.0)
+  'Back to today': 'Volver a hoy',
+  'Full screen': 'Pantalla completa',
+  'The quick buttons beside the ☰': 'Los botones rápidos junto al ☰',
+  'Up to {#0} quick buttons beside the ☰ (on the calendar): up to 4 in a row (smaller as there are more), then two rows of 3. Tap to add or take one away; a seventh takes the place of the first.':
+    'Hasta {0} botones rápidos junto al ☰ (en el calendario): hasta 4 en una fila (más pequeños cuantos más hay), luego dos filas de 3. Toca para añadir o quitar uno; un séptimo ocupa el lugar del primero.',
+  'Pick up to 6 quick buttons': 'Elige hasta 6 botones rápidos',
   'Nothing in this style: try another word, or the other style':
     'Nada en este estilo: prueba otra palabra, o el otro estilo'
 };

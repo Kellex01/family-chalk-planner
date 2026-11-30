@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Helpers | menuStyle.ts
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-12
- Updated:   2026-11-21
+ Updated:   2026-11-30
 
  Purpose:
      How this screen gets to its pages and tools: the cork along the bottom
@@ -35,6 +35,10 @@
  1.2.0    2026-11-21   joshua    The menu in the Notes column: the ☰ and up
                         colby     to 3 buttons this screen picks (Colby Way's
                         claude    dock).
+
+ 1.4.0     2026-11-30   joshua    Quick buttons beside the ☰, up to 6; 📍 Back
+                        colby     to today, ⚙️ Settings, ⛶ Full screen.
+                        claude
 ===============================================================================
 */
 
@@ -52,8 +56,20 @@ export const MENU_STYLES: [MenuStyle, string][] = [
 ];
 // what can go beside the ☰ in the Notes column
 export type DockBtn =
-  | 'add' | 'slides' | 'week' | 'draw' | 'today' | 'chores' | 'meals' | 'reminders' | 'timers' | 'pantry'
-  | 'jars' | 'settings' | 'fullscreen' | 'reload';
+  | 'add'
+  | 'slides'
+  | 'week'
+  | 'draw'
+  | 'today'
+  | 'chores'
+  | 'meals'
+  | 'reminders'
+  | 'timers'
+  | 'pantry'
+  | 'jars'
+  | 'settings'
+  | 'fullscreen'
+  | 'reload';
 export const DOCK_BTNS: [DockBtn, string, string][] = [
   ['add', '＋', 'Add event'],
   ['slides', '▶️', 'Slideshow'],
@@ -119,9 +135,10 @@ function keepHint(p: MenuPref) {
 // The board's answer once it's here (and when it changes: the admin, or    //
 // this screen, saving it); until then the browser's copy.                  //
 export function useMenuPref(): MenuPref {
-  const live = useLive<{ style: string; draw: boolean; dock: string[]; quick?: string[]; saved: boolean }>('api/menustyle', [
-    'menustyle'
-  ]);
+  const live = useLive<{ style: string; draw: boolean; dock: string[]; quick?: string[]; saved: boolean }>(
+    'api/menustyle',
+    ['menustyle']
+  );
   if (!live.data) return hint();
   const p = clean(live.data);
   const h = hint();

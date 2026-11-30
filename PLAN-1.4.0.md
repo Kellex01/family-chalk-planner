@@ -94,3 +94,9 @@ and each feature comes with Spanish words, a test, the user guide and the change
   phone's list lets old notes go too; routine steps show "1 of 3"; today's events keep each calendar's own; only
   pinnable menu tiles don't drag; CHROMIUM_PATH only for Chromium; the roadmap says what's left for screen off.
   Left as it is: taking back a piece that a full jar (200) never got: a jar's goal is at most 100.
+- **2026-11-30: Colby Way's v1-Cleanup, merged in (his commits keep his name).** Quick buttons beside the ☰ in a
+  corner (up to 6, replacing the single ✏️ checkbox; a screen that had ✏️ keeps it), 📍 Back to today, ⚙️ Settings
+  and ⛶ Full screen for those and the Notes column's row, and the holiday border on a taller board. Touched up
+  here: Prettier, a byte-order mark at the start of Month.tsx, ⛶ when the browser says no, ⚙️ opening the Settings
+  card as the menu does, the server still refusing a `draw` that isn't true or false, Spanish, headers. Tested:
+  `household.test.ts` (the quick buttons), `menu-drawer.spec.ts` (📍 back to this month, ⚙️, ⛶, the row of 4).
