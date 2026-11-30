@@ -152,6 +152,8 @@
 
  1.4.0     2026-11-28   joshua    Big days: a border and confetti.
                         claude
+
+                                  Says when the night ends, with a screen off.
 ===============================================================================
 */
 
@@ -697,9 +699,9 @@ export function Board({
   }, [shows, paired]);
   useEffect(() => {
     if (slides.cover !== 'off') return;
-    letScreenSleep(true);
+    letScreenSleep(true, slides.until);
     return () => letScreenSleep(false);
-  }, [slides.cover]);
+  }, [slides.cover, slides.until]);
   const [day, setDay] = useState<string | null>(null);
   const closeDay = useCallback(() => setDay(null), []);
   // ----------------------- //

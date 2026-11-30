@@ -1761,6 +1761,24 @@ export const ES: Dict = {
   'That drawing couldn’t be read': 'No se pudo leer ese dibujo',
   Colorful: 'De colores',
   'A garland with {#0} on it, one for each day': 'Una guirnalda con {0}, uno por cada día',
+  // a screen off through Home Assistant or FreeKiosk (1.4.0)
+  '📴 Screen off through:': '📴 Apagar la pantalla con:',
+  'Screen off through, on {0}': 'Apagar la pantalla con, en {0}',
+  'The screen itself (Fully Kiosk, or its own sleep)': 'La propia pantalla (Fully Kiosk, o su propio reposo)',
+  'Home Assistant entity for {0}': 'Entidad de Home Assistant para {0}',
+  'FreeKiosk address for {0}': 'Dirección de FreeKiosk para {0}',
+  'FreeKiosk API key for {0}': 'Clave de la API de FreeKiosk para {0}',
+  'Key saved (type to change)': 'Clave guardada (escribe para cambiarla)',
+  'API key (if it has one)': 'Clave de la API (si tiene)',
+  'Home Assistant can turn screens off only when the board is the Home Assistant app':
+    'Home Assistant solo puede apagar pantallas cuando el tablero es la app de Home Assistant',
+  'Type the entity, like switch.kitchen_tablet_screen': 'Escribe la entidad, como switch.kitchen_tablet_screen',
+  'Type the tablet’s address on your home network, like 192.168.1.40 (FreeKiosk shows it)':
+    'Escribe la dirección de la tableta en tu red de casa, como 192.168.1.40 (FreeKiosk la muestra)',
+  'That key doesn’t look right': 'Esa clave no parece correcta',
+  'Pick Home Assistant or FreeKiosk': 'Elige Home Assistant o FreeKiosk',
+  'FreeKiosk didn’t accept the key': 'FreeKiosk no aceptó la clave',
+  'FreeKiosk’s control commands are turned off': 'Los comandos de control de FreeKiosk están desactivados',
   'Nothing in this style: try another word, or the other style':
     'Nada en este estilo: prueba otra palabra, o el otro estilo'
 };

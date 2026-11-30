@@ -129,6 +129,9 @@
                                   Chalk notes: family screens and signed-in
                                   people send and wipe them; /note gets the
                                   strict rules.
+
+                                  A paired screen may ask for its own screen
+                                  off and on (/api/screen/power).
 ===============================================================================
 */
 
@@ -781,8 +784,8 @@ export function setup(
         ? RANK.view
         : FAMILY_POSTS.has(req.path)
           ? RANK.family
-          : req.path === '/screen-error' || req.path === '/screen-status'
-            ? RANK.view
+          : req.path === '/screen-error' || req.path === '/screen-status' || req.path === '/screen/power'
+            ? RANK.view // (a screen's own: what it reports, and its screen off and on: server/screenpower.ts)
             : RANK.editor;
     const have = rankOf(req);
     if (have >= need) return next();

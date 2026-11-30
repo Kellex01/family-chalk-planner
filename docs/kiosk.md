@@ -39,6 +39,15 @@ works with Home Assistant. It's what our own wall runs.
    Assistant by itself, with its screen on/off, brightness, screensaver and a **reload** button, so an automation
    can turn the wall off at night or reload the board. Leave its camera and screenshot features off unless you need
    them: on a plain MQTT connection anyone who can read the broker can see them.
+6. **Off overnight:** set the screen's overnight choice to **Turn the screen off** (admin console → 📺 Screens →
+   🌙 Overnight), then pick how on the line under it, **📴 Screen off through**:
+   - **FreeKiosk**: in FreeKiosk, **Advanced → Enable REST API** (and an API key, if you like), then type the
+     tablet's address on your home network (`192.168.1.40`, or with its port if it isn't 8080) and the key.
+   - **Home Assistant** (when the board is the Home Assistant app): the screen's switch from step 5, such as
+     `switch.kitchen_tablet_screen`.
+
+   The board turns the screen off when the overnight hours start and on again when they end, even if the tablet
+   has paused the page meanwhile. Without Device Owner or Device Admin, FreeKiosk can only dim the screen to black.
 
 FreeKiosk shows the board in Android's own web view, so keep **Android System WebView** up to date in the Play Store
 (Play Store → Manage apps & device → Updates): an old one is the most common reason a wall screen is slow.

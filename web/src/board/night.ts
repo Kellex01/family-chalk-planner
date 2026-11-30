@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | night.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-26
  Updated:   2026-11-28
@@ -27,6 +27,9 @@
 
  1.3.0    2026-11-28   joshua    nightAlbum: the album the time showing now
                         claude    asks for.
+
+ 1.4.0     2026-11-28   joshua    When the overnight hours end.
+                        claude
 ===============================================================================
 */
 
@@ -56,6 +59,14 @@ function inWindow(w: NightWindow, d: Date) {
 export function nightNow(cfg: NightCfg | undefined, d = new Date()) {
   if (!cfg?.night) return false;
   return inWindow(cfg, d) || (cfg.more || []).some(w => inWindow(w, d));
+}
+
+// when the overnight hours going on now end (to the minute; windows that meet count as one), within a day
+export function nightEnds(cfg: NightCfg | undefined, d = new Date()) {
+  const at = new Date(d);
+  at.setSeconds(0, 0);
+  for (let i = 0; i < 24 * 60 && nightNow(cfg, at); i++) at.setMinutes(at.getMinutes() + 1);
+  return at.getTime();
 }
 
 // the album the overnight time showing now asks for (none: the slideshow's usual)

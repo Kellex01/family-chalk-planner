@@ -85,6 +85,9 @@
                         claude    person's jar.
 
                                   Chalk notes from a phone.
+
+                                  A screen's overnight screen off through Home
+                                  Assistant or FreeKiosk.
 ===============================================================================
 */
 
@@ -119,6 +122,7 @@ import * as chores from './chores.ts';
 import * as reminders from './reminders.ts';
 import * as timers from './timers.ts';
 import * as chalkNotes from './chalknotes.ts';
+import * as screenPower from './screenpower.ts';
 import * as pantry from './pantry.ts';
 import * as media from './media.ts';
 import { makeHomeAssistant } from './homeassistant.ts';
@@ -434,6 +438,15 @@ haTodos.setup({ app, ha, lists: cfg.haTodoLists, broadcast });
 reminders.setup({ app, db, clock, broadcast });
 timers.setup({ app, db, broadcast });
 chalkNotes.setup({ app, db, broadcast, who: req => who.whoOf(req) }); // chalk notes from a phone
+// a screen's overnight "turn the screen off", through Home Assistant or FreeKiosk
+screenPower.setup({
+  app,
+  kv,
+  ha,
+  deviceOf: req => who.deviceOf(req),
+  seal: boardSettings.seal,
+  reveal: boardSettings.reveal
+});
 pantry.setup({ app, db, today: clock.today, broadcast });
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

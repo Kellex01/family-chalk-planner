@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | fixtures.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Updated:   2026-11-28
 
@@ -39,6 +39,9 @@
 
  1.3.0    2026-11-28   joshua    A second album, Our trip.
                         claude
+
+ 1.4.0     2026-11-28   joshua    In WebKit, requests cut short by going to
+                        claude    another page aren't errors.
 ===============================================================================
 */
 
@@ -249,7 +252,11 @@ const test = base.test.extend<{ as: OpenAs }, { board: Board }>({
         await ctx.addCookies(toCookies(await board.pairScreen(kind === 'wall' ? 'view' : kind), board.url));
       const page = (await ctx.newPage()) as BoardPage;
       page.errors = [];
-      page.on('pageerror', e => page.errors.push(e.message));
+      // (WebKit reports the requests a page had on their way when the test goes to another page as "… due to
+      // access control checks"; the screens only ask the board itself, so it's never a real block)
+      page.on('pageerror', e => {
+        if (!/due to access control checks/.test(e.message)) page.errors.push(e.message);
+      });
       page.on('dialog', d => d.accept()); // "Are you sure?" -> yes
       if (opts.time) await page.clock.setFixedTime(opts.time); // the screen's clock (the board's own "today" comes from the server)
       const path =

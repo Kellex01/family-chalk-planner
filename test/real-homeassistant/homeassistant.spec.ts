@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | real-homeassistant | homeassistant.spec.ts
 ===============================================================================
- Version:   1.0.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-11-14
+ Updated:   2026-11-28
 
  Purpose:
      The board as the Home Assistant app, against a real Home Assistant
@@ -26,6 +26,9 @@
  -------   ----------   -------   --------------------------------------------
  1.0.0     2026-11-14   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    A screen's overnight screen off switches a
+                        claude    real entity off and on again.
 ===============================================================================
 */
 
@@ -206,6 +209,30 @@ test('live updates reach the board through the panel', async () => {
   });
   await until('event: chores');
   ctl.abort();
+});
+
+test('a screen’s overnight “turn the screen off” switches a real entity off, and on again', async () => {
+  const r = await fetch(base + '/api/pair/start', { method: 'POST', headers: { 'X-Chalk': '1' } });
+  const pairCookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  const { code } = await r.json();
+  expect((await alex('/api/devices/approve', { code, name: 'Hall', role: 'view' })).status).toBe(200);
+  const s = await fetch(base + '/api/pair/status', { headers: { cookie: pairCookie } });
+  const screen = s.headers.getSetCookie()[0].split(';')[0];
+  const id = (await (await alex('/api/devices')).json()).devices.find((d: { name: string }) => d.name === 'Hall').id;
+  const value = { how: 'ha', entity: 'input_boolean.board_screen' };
+  expect((await alex('/api/devices/screenpower', { id, value })).status).toBe(200);
+  const power = (off: boolean) =>
+    fetch(base + '/api/screen/power', {
+      method: 'POST',
+      headers: { cookie: screen, 'Content-Type': 'application/json', 'X-Chalk': '1' },
+      body: JSON.stringify({ off, until: Date.now() + 3600e3 })
+    });
+  const state = async () => (await haGet<{ state: string }>('/states/input_boolean.board_screen')).state;
+  expect(await state()).toBe('on');
+  expect((await power(true)).status).toBe(200);
+  await expect.poll(state).toBe('off');
+  expect((await power(false)).status).toBe(200);
+  await expect.poll(state).toBe('on');
 });
 
 test('in Home Assistant’s page the sidebar hides while the board is open, and comes back', async ({ page }) => {

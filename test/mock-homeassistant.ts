@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | mock-homeassistant.ts
 ===============================================================================
- Version:   1.0.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-11-14
+ Updated:   2026-11-28
 
  Purpose:
      A pretend Home Assistant, as the board sees it through the
@@ -26,6 +26,9 @@
  -------   ----------   -------   --------------------------------------------
  1.0.0     2026-11-14   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    Turning an entity off and on (a screen
+                        claude    overnight).
 ===============================================================================
 */
 
@@ -184,6 +187,17 @@ export function start(port: number) {
         200,
         c.events.filter(ev => t(ev.start) < new Date(e).getTime() && t(ev.end) > new Date(s).getTime())
       );
+    }
+    // a screen turned off and on again (server/screenpower.ts)
+    const power = /^\/api\/services\/homeassistant\/(turn_off|turn_on)$/.exec(url.pathname);
+    if (power && req.method === 'POST') {
+      let body = '';
+      req.on('data', d => (body += d));
+      req.on('end', () => {
+        st.calls.push(`${power[1]} ${JSON.parse(body || '{}').entity_id}`);
+        json(200, []);
+      });
+      return;
     }
     if (url.pathname === '/api/services/todo/update_item' && req.method === 'POST') {
       let body = '';

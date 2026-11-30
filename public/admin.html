@@ -1306,9 +1306,41 @@ button:disabled{opacity:.5;cursor:default}
     box.appendChild(sel);
     return box;
   }
+  // how it turns the screen off overnight ("Turn the screen off"): Home Assistant or FreeKiosk (server/screenpower.ts)
+  var screenpower = {}, haApp = false;
+  function powerLine(x) {
+    var box = el('div', 'nbot'), p = screenpower[x.id] || {};
+    box.appendChild(el('span', 'dim', '📴 Screen off through:'));
+    var sel = el('select'); sel.setAttribute('aria-label', 'Screen off through, on ' + x.name);
+    [['', 'The screen itself (Fully Kiosk, or its own sleep)']].concat(haApp ? [['ha', 'Home Assistant']] : []).concat([['freekiosk', 'FreeKiosk']]).forEach(function (o) {
+      var op = el('option', null, o[1]); op.value = o[0]; sel.appendChild(op);
+    });
+    sel.value = p.how || '';
+    var entity = el('input'); entity.placeholder = 'switch.kitchen_tablet_screen'; entity.value = p.entity || '';
+    entity.setAttribute('aria-label', 'Home Assistant entity for ' + x.name);
+    var address = el('input'); address.placeholder = '192.168.1.40'; address.value = p.address || '';
+    address.setAttribute('aria-label', 'FreeKiosk address for ' + x.name);
+    var key = el('input'); key.type = 'password'; key.autocomplete = 'off';
+    key.placeholder = p.hasKey ? 'Key saved (type to change)' : 'API key (if it has one)';
+    key.setAttribute('aria-label', 'FreeKiosk API key for ' + x.name);
+    var save = el('button', 'sm', 'Save');
+    function show() {
+      entity.hidden = sel.value !== 'ha';
+      address.hidden = key.hidden = sel.value !== 'freekiosk';
+      save.hidden = !sel.value && !p.how;
+    }
+    sel.addEventListener('change', show);
+    save.addEventListener('click', function () {
+      var value = !sel.value ? null : sel.value === 'ha' ? { how: 'ha', entity: entity.value } : { how: 'freekiosk', address: address.value, key: key.value };
+      api('api/devices/screenpower', { id: x.id, value: value }).then(function () { $('dvErr').textContent = ''; loadScreens(); }).catch(function (e) { $('dvErr').textContent = e.message; });
+    });
+    [sel, entity, address, key, save].forEach(function (e) { box.appendChild(e); });
+    show();
+    return box;
+  }
   function loadScreens() {
     var bottoms = {}, cols = {}, boardNotes = null, sleeps = {}, weekfrom = {}, weekview = {}, boardfit = {};
-    return loadChorePeople().then(function () { return api('api/devices/notes-bottom').then(function (b) { bottoms = b.bottoms || {}; }, function () {}); }).then(function () { return api('api/devices/notes-col').then(function (b) { cols = b.cols || {}; }, function () {}); }).then(function () { return api('api/extras').then(function (e) { boardNotes = e.notes; }, function () {}); }).then(function () { return api('api/devices/sleeps').then(function (b) { sleeps = b.sleeps || {}; }, function () {}); }).then(function () { return api('api/devices/weekfrom').then(function (b) { weekfrom = b.weekfrom || {}; }, function () {}); }).then(function () { return api('api/devices/weekview').then(function (b) { weekview = b.weekview || {}; }, function () {}); }).then(function () { return api('api/devices/boardfit').then(function (b) { boardfit = b.boardfit || {}; }, function () {}); }).then(function () { return api('api/devices/lang').then(function (b) { screenLangs = b.lang || {}; boardLang = b.board || 'en'; }, function () {}); }).then(function () { return api('api/devices/offhours').then(function (b) { offhours = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/arrows').then(function (b) { arrows = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/backafter').then(function (b) { backafter = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/favorites').then(function (b) { screenPins = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/status').then(function (b) { screenNow = b.status || {}; }, function () {}); }).then(function () { return api('api/devices'); }).then(function (d) {
+    return loadChorePeople().then(function () { return api('api/devices/notes-bottom').then(function (b) { bottoms = b.bottoms || {}; }, function () {}); }).then(function () { return api('api/devices/notes-col').then(function (b) { cols = b.cols || {}; }, function () {}); }).then(function () { return api('api/extras').then(function (e) { boardNotes = e.notes; }, function () {}); }).then(function () { return api('api/devices/sleeps').then(function (b) { sleeps = b.sleeps || {}; }, function () {}); }).then(function () { return api('api/devices/weekfrom').then(function (b) { weekfrom = b.weekfrom || {}; }, function () {}); }).then(function () { return api('api/devices/weekview').then(function (b) { weekview = b.weekview || {}; }, function () {}); }).then(function () { return api('api/devices/boardfit').then(function (b) { boardfit = b.boardfit || {}; }, function () {}); }).then(function () { return api('api/devices/lang').then(function (b) { screenLangs = b.lang || {}; boardLang = b.board || 'en'; }, function () {}); }).then(function () { return api('api/devices/offhours').then(function (b) { offhours = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/screenpower').then(function (b) { screenpower = b.screens || {}; haApp = !!b.ha; }, function () {}); }).then(function () { return api('api/devices/arrows').then(function (b) { arrows = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/backafter').then(function (b) { backafter = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/favorites').then(function (b) { screenPins = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/status').then(function (b) { screenNow = b.status || {}; }, function () {}); }).then(function () { return api('api/devices'); }).then(function (d) {
       var w = $('dvWaiting'); w.innerHTML = '';
       d.waiting.forEach(function (p) { w.appendChild(el('p', 'dim', '⏳ ' + p.agent + ' is showing a code (' + ago(p.created) + ') - type it above.')); });
       var list = $('dvList'); list.innerHTML = '';
@@ -1337,6 +1369,7 @@ button:disabled{opacity:.5;cursor:default}
         if (!/^kid:/.test(x.role)) it.appendChild(fitLine(x, boardfit[x.id] || null));
         it.appendChild(langLine(x));
         it.appendChild(offLine(x));
+        it.appendChild(powerLine(x));
         if (!/^kid:/.test(x.role)) {
           it.appendChild(pickLine(x, '◀ ▶ Month arrows:', 'arrows', arrows[x.id], [['', x.role === 'family' ? 'Usual (fade)' : 'Usual (always there)'], ['always', 'Always there'], ['fade', 'Fade when nobody’s touching it'], ['never', 'None (tap the month’s name)']]));
           it.appendChild(pagesLine(x));

@@ -64,3 +64,16 @@ and each feature comes with Spanish words, a test, the user guide and the change
 - **Known:** in the whole browser suite, `screens.spec.ts` (the wall's tapped day) once found the overnight
   slideshow over the wall, left on by an earlier test on the same board; it passes on its own (3 of 3) and CI
   retries once. Worth isolating.
+- **2026-11-30: the screen off through FreeKiosk or Home Assistant** (from the 1.3.1 list). `server/screenpower.ts`:
+  the admin console sets each screen's way (a Home Assistant entity in the Home Assistant app, or a FreeKiosk
+  address on the home network and its key, kept encrypted); the screen only says when its night starts and ends
+  (`POST /api/screen/power`, with when it ends), and the board turns it on again by itself then, in case the
+  page is paused with the screen off. Tested: `test/screenpower.test.ts` (a stand-in following FreeKiosk's
+  docs/rest-api.md), `test/homeassistant.test.ts` (the mock), and `homeassistant.spec.ts` against the real
+  Home Assistant in CI (`input_boolean.board_screen`). A real FreeKiosk tablet is still to try.
+- **2026-11-30: Firefox and WebKit in CI, first run:** Firefox 133 passed, 4 failed. Fixed: drawing a chalk note
+  (Firefox can refuse the pointer capture), and the slow-screen test is Chromium-only (CDP). Still to look at in
+  Firefox: pinning with a long press (More), the console's photo thumbnails (no width), and a board that didn't
+  start in time once. WebKit: 135 passed, 2 failed (the slow-screen test, now Chromium-only, and the slideshow's
+  swipe: the page closed mid-swipe, still to look at); Spanish was flaky because WebKit reports requests cut
+  short by going to another page as errors, which the tests now leave out.

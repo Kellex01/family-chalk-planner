@@ -22,6 +22,10 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   top of the Notes column on the wall. Each is wiped by itself a day later.
 - **A festive garland** under a kid's countdown instead of the paper chain: lights for Christmas, eggs for Easter,
   pumpkins for Halloween, hearts for Valentine's, balloons for a birthday, flags for anything else.
+- **New: the screen off for real through FreeKiosk or Home Assistant.** Admin console → 📺 Screens → 📴 Screen off
+  through: a FreeKiosk tablet's address (its REST API), or a Home Assistant switch (in the Home Assistant app).
+  The board turns it off when the overnight hours start and on again when they end.
+- **Firefox and WebKit** (Safari's engine) run the browser tests in CI too.
 - **Fixed:** removing an event that was starred for a countdown left its countdown behind.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 

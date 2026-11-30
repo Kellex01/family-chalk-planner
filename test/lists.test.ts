@@ -24,6 +24,8 @@
                                   events to.
 
                                   Chalk notes.
+
+                                  Its calendar on a port no other test uses.
 ===============================================================================
 */
 
@@ -37,7 +39,7 @@ import { client, makeAdmin, startServer } from './helpers.ts';
 import * as mockCaldav from './mock-caldav.ts';
 
 const PORT = 3988;
-const DAV = 3977;
+const DAV = 3979;
 const base = `http://127.0.0.1:${PORT}`;
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'fcp-lists-'));
 let board: Awaited<ReturnType<typeof startServer>>;

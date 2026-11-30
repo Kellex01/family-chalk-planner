@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | wall-screens.spec.ts
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      A screen on the wall: the page doesn't zoom (a pinch or a double tap),
@@ -18,6 +18,9 @@
  -------   ----------   -------   --------------------------------------------
  1.2.0    2026-11-21   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    The slow-screen test runs only in Chromium
+                        claude    (its tool is Chromium's).
 ===============================================================================
 */
 
@@ -55,7 +58,8 @@ test('a low-power screen: nothing moves, and the chalk is drawn plainer', async 
   expect(fam.errors).toEqual([]);
 });
 
-test('a slow screen (CPU six times slower, 1080p) still answers a tap quickly', async ({ as }) => {
+test('a slow screen (CPU six times slower, 1080p) still answers a tap quickly', async ({ as, browserName }) => {
+  test.skip(browserName !== 'chromium', 'slowing the processor down is a Chromium tool');
   const fam = await as('family', { context: { viewport: { width: 1920, height: 1080 } } });
   const cdp = await fam.context().newCDPSession(fam);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });

@@ -22,6 +22,9 @@
  -------   ----------   -------   --------------------------------------------
  1.4.0     2026-11-28   joshua    New file.
                         claude
+
+                                  Drawing works in Firefox, which can refuse
+                                  to hold on to the finger.
 ===============================================================================
 */
 
@@ -76,9 +79,13 @@ function Pad({
       role="img"
       aria-label="Draw here"
       onPointerDown={e => {
-        e.currentTarget.setPointerCapture(e.pointerId);
         cur.current = at(e);
         setStrokes([...strokes, cur.current]);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* (Firefox can refuse it: the pad still gets the moves while the finger is on it) */
+        }
       }}
       onPointerMove={e => {
         if (!cur.current) return;
