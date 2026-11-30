@@ -167,6 +167,7 @@ test('a chalk note from a phone: words and a drawing, on the wall; wiped with âœ
   const phone = await as('phone', { path: '/note' });
   await phone.locator('#noteText').fill('Back at 6');
   await phone.getByRole('radio', { name: 'Pink' }).click();
+  await phone.locator('#notePad').scrollIntoViewIfNeeded(); // (the mouse only reaches what's on the screen)
   const pad = (await phone.locator('#notePad').boundingBox())!;
   await phone.mouse.move(pad.x + 20, pad.y + 20);
   await phone.mouse.down();
