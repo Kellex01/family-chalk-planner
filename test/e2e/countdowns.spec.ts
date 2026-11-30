@@ -28,6 +28,8 @@
                         claude    on the wall.
 
                                   The garland suits the day.
+
+                                  The overnight hours always go back off.
 ===============================================================================
 */
 
@@ -77,11 +79,15 @@ test('a starred event: its picture, a badge on its day, the big card and the pap
   // | The slideshow: the next one in a corner | //
   // ------------------------------------------- //
   await board.admin.post('/api/photos/settings', { night: true, from: '00:00', to: '23:59' });
-  const wall = await as('wall');
-  await expect(wall.locator('#cdCorner')).toContainText('Grandma visits');
-  await expect(wall.locator('#cdCorner')).toContainText(`${n} ${n === 1 ? 'day' : 'days'} to go`); // days on the wall
-  if (process.env.SHOTS) await wall.screenshot({ path: 'test-results/cd-slideshow.png' });
-  await board.admin.post('/api/photos/settings', { night: false, from: '21:00', to: '06:00' });
+  try {
+    const wall = await as('wall');
+    await expect(wall.locator('#cdCorner')).toContainText('Grandma visits');
+    await expect(wall.locator('#cdCorner')).toContainText(`${n} ${n === 1 ? 'day' : 'days'} to go`); // days on the wall
+    if (process.env.SHOTS) await wall.screenshot({ path: 'test-results/cd-slideshow.png' });
+  } finally {
+    // (always back off: the slideshow would cover the screens in the next tests)
+    await board.admin.post('/api/photos/settings', { night: false, from: '21:00', to: '06:00' });
+  }
 
   // ----------------------------- //
   // | On the day: "It's today!" | //

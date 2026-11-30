@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Screens | UI | Menu.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
  Updated:   2026-11-28
@@ -52,6 +52,9 @@
 
  1.3.0    2026-11-28   joshua    📷 Albums only with more than one album.
                         claude
+
+ 1.4.0     2026-11-28   joshua    A long press pins a tile in Firefox too (it
+                        claude    was dragging the link).
 ===============================================================================
 */
 
@@ -196,6 +199,7 @@ export function Menu({
                   onPointerCancel={t.pin ? endPress : undefined}
                   onPointerMove={t.pin ? movePress : undefined}
                   onContextMenu={t.pin ? e => e.preventDefault() : undefined}
+                  draggable={false} // (Firefox drags a link held down, which cancels the long press)
                   onClick={e => {
                     if (pinned.current) {
                       e.preventDefault(); // (that was a long press: it pinned)

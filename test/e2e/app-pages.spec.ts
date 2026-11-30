@@ -79,12 +79,21 @@
                         claude    on a kid's tablet.
 
                                   A chalk note from a phone, on the wall.
+
+                                  The overnight hours are off again after each
+                                  test.
 ===============================================================================
 */
 
 import { test, expect, thisMonth, longPress } from './fixtures.ts';
 
 const noSideScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+
+// a test that turns the overnight hours on and stops partway leaves them off again (the slideshow would cover
+// the screens in the next tests)
+test.afterEach(async ({ board }) => {
+  await board.admin.post('/api/photos/settings', { night: false });
+});
 
 test('meal plan: plan a meal on a day, tick it off; the wall only shows it', async ({ as, board }) => {
   const phone = await as('phone', { path: '/meals' });
