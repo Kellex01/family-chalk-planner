@@ -10,7 +10,7 @@
   overflow-wrap: anywhere;
 }
 .noteart svg,
-.notepad svg {
+svg.notepad {
   width: 100%;
   aspect-ratio: 5 / 3;
   display: block;
