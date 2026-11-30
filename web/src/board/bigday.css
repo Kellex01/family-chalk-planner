@@ -29,14 +29,14 @@
   color: #f6b3cb;
   margin-top: 2px;
 }
-.confetti {
+.bigconfetti {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 31;
 }
-.confetti i {
+.bigconfetti i {
   position: absolute;
   top: -20px;
   width: 10px;

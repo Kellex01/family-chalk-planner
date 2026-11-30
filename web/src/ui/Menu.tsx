@@ -55,6 +55,8 @@
 
  1.4.0     2026-11-28   joshua    A long press pins a tile in Firefox too (it
                         claude    was dragging the link).
+
+                                  Only the tiles that pin don't drag.
 ===============================================================================
 */
 
@@ -199,7 +201,7 @@ export function Menu({
                   onPointerCancel={t.pin ? endPress : undefined}
                   onPointerMove={t.pin ? movePress : undefined}
                   onContextMenu={t.pin ? e => e.preventDefault() : undefined}
-                  draggable={false} // (Firefox drags a link held down, which cancels the long press)
+                  draggable={t.pin ? false : undefined} // (Firefox drags a link held down, cancelling the long press)
                   onClick={e => {
                     if (pinned.current) {
                       e.preventDefault(); // (that was a long press: it pinned)

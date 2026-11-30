@@ -9,8 +9,9 @@ Plans for the next releases. The working plan for 1.4.0 is [PLAN-1.4.0.md](PLAN-
 - **1.4.0: kids & family** (below): routines and picture chores, jars that fill themselves with streaks, 🌟 My
   day, countdowns between activities, big days and chalk notes are built; Firefox and WebKit run in CI.
   Details: [PLAN-1.4.0.md](PLAN-1.4.0.md).
-- **Still to do from 1.3.0:** screen off through Home Assistant and FreeKiosk, a processor-use budget, and the
-  design pass at 1440p, 4K and on the Apolosign (each needs hardware), and the demo on the site.
+- **Still to do from 1.3.0:** trying the screen off on a real FreeKiosk tablet (built and tested in 1.4.0, against
+  FreeKiosk's API and a real Home Assistant), a processor-use budget, and the design pass at 1440p, 4K and on the
+  Apolosign (each needs hardware), and the demo on the site.
 
 ## 1.3.0 and after — Screens, kids & family (as first planned)
 

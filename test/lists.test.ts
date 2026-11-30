@@ -26,6 +26,9 @@
                                   Chalk notes.
 
                                   Its calendar on a port no other test uses.
+
+                                  A shared chore undone on another kid's
+                                  tablet; drawings too big are refused.
 ===============================================================================
 */
 
@@ -234,6 +237,38 @@ test('routines: steps with a time and a picture; finishing a chore or a whole ro
   assert.equal(v.streaks['k1:morning'], undefined);
 });
 
+test('a shared chore undone on another kid’s tablet takes the piece from whoever got it', async () => {
+  await ed.post('/api/chores/people', {
+    people: [
+      { id: 'dad', name: 'Dad' },
+      { id: 'k1', name: 'Theo', kid: true },
+      { id: 'k2', name: 'Nora', kid: true }
+    ]
+  });
+  await ed.post('/api/jars', {
+    jars: [
+      { id: 'jt', name: 'Theo', pieces: ['star'], count: 0, goal: 10, who: 'k1' },
+      { id: 'jn', name: 'Nora', pieces: ['star'], count: 0, goal: 10, who: 'k2' }
+    ]
+  });
+  await ed.post('/api/chores/item', { chore: { id: 's1', title: 'Feed the cat', who: ['k1', 'k2'], every: 'day' } });
+  // one tablet, Theo's and then Nora's (changed in the console, as access.test.ts does)
+  const r = await fetch(base + '/api/pair/start', { method: 'POST', headers: { 'X-Chalk': '1' } });
+  const pairCookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  const { code } = await r.json();
+  await ed.post('/api/devices/approve', { code, name: 'Kids', role: 'kid:k1' });
+  const st = await fetch(base + '/api/pair/status', { headers: { cookie: pairCookie } });
+  const tablet = client(base, st.headers.getSetCookie()[0].split(';')[0]);
+  const sid = (await (await ed.api('/api/devices')).json()).devices.find(d => d.name === 'Kids').id;
+  const counts = async () => Object.fromEntries((await (await ed.api('/api/jars')).json()).map(j => [j.id, j.count]));
+  await tablet.post('/api/chores/check', { id: 's1' });
+  assert.deepEqual(await counts(), { jt: 1, jn: 0 }, 'Theo ticked it: his piece');
+  await ed.post('/api/devices/update', { id: sid, role: 'kid:k2' });
+  await tablet.post('/api/chores/check', { id: 's1', undo: true });
+  assert.deepEqual(await counts(), { jt: 0, jn: 0 }, 'undone on Nora’s tablet: Theo’s piece comes out, not hers');
+  await ed.post('/api/chores/item/delete', { id: 's1' });
+});
+
 test('a streak counts days in a row, from today or (today not done yet) from yesterday', async () => {
   const { streak } = await import('../server/chores.ts');
   const days = new Set(['2026-11-25', '2026-11-26', '2026-11-27']);
@@ -282,6 +317,14 @@ test('chalk notes: words or a drawing; checked; up to 6; wiped by hand or a day 
   assert.equal((await ed.post('/api/chalknotes', { strokes: [[1, 'x']] })).status, 400);
   const big = Array.from({ length: 80 }, () => Array.from({ length: 1200 }, (_, i) => i % 600));
   assert.equal((await ed.post('/api/chalknotes', { strokes: big })).status, 400, 'too big a drawing');
+  const long = [Array.from({ length: 1202 }, (_, i) => i % 600)];
+  assert.equal(
+    (await ed.post('/api/chalknotes', { strokes: long })).status,
+    400,
+    'a stroke too long: refused, not cut'
+  );
+  const many = Array.from({ length: 81 }, () => [1, 1, 2, 2]);
+  assert.equal((await ed.post('/api/chalknotes', { strokes: many })).status, 400, 'too many strokes: refused');
   for (let i = 0; i < 6; i++) await ed.post('/api/chalknotes', { text: 'note ' + i });
   const six = await notes();
   assert.equal(six.length, 6, 'the oldest go');

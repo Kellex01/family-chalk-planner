@@ -44,7 +44,8 @@
     border-top: none;
   }
 }
-.chitem .cn {
+.chitem .cn,
+.routine .step .cn {
   font-size: 0.75em;
   color: var(--yellow);
   white-space: nowrap;

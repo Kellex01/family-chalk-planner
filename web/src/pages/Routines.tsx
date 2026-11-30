@@ -134,6 +134,7 @@ export function Routines({
                       <span className="t">
                         <span translate="no">{s.c.title}</span>
                         {s.c.at && <small className="at"> {shortTime(s.c.at)}</small>}
+                        {s.c.times > 1 && <small className="cn">{` ${s.done} of ${s.c.times}`}</small>}
                       </span>
                       {s.c.icon && full && <span className="tick">✓</span>}
                     </button>

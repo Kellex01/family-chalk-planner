@@ -65,6 +65,9 @@
 
                                   Big days (/api/bigday). Removing an event
                                   removes its countdown too.
+
+                                  Today's events: each calendar's own, even
+                                  with the same name.
 ===============================================================================
 */
 
@@ -312,7 +315,7 @@ export function registerCalendarRoutes({
       const list = all
         .sort((a, b) => (a.date === b.date ? a.sort - b.sort : a.date < b.date ? -1 : 1))
         .filter(e => {
-          const k = e.date + e.title + e.time;
+          const k = e.date + e.title + e.time + (onlyToday ? '|' + (e.cal || '') : ''); // (today: each calendar's own)
           if (seen.has(k)) return false;
           seen.add(k);
           return true;

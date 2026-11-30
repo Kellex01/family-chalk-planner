@@ -67,8 +67,9 @@ export function NoteArt({ n }: { n: Pick<ChalkNote, 'text' | 'strokes' | 'color'
 // --------------------------- //
 // | On the wall: the newest | //
 // --------------------------- //
-// (a note leaves by itself a day after it was sent: the wall asks again then, nobody has to touch it)
-export function ChalkNotes() {
+// the notes from the last day: one leaves by itself a day after it was sent, on any screen showing them,
+// without anyone touching it
+export function useChalkNotes() {
   const live = useLive<{ notes: ChalkNote[] }>('api/chalknotes', ['chalknotes']);
   const [now, setNow] = useState(Date.now());
   const notes = (live.data?.notes || []).filter(n => n.at + DAY > now);
@@ -78,6 +79,10 @@ export function ChalkNotes() {
     const t = setTimeout(() => setNow(Date.now()), Math.max(next - Date.now(), 1000)); // (within a day)
     return () => clearTimeout(t);
   }, [next]);
+  return { notes, set: live.set };
+}
+export function ChalkNotes() {
+  const { notes } = useChalkNotes();
   if (!notes.length) return null;
   return (
     <div className="chalknote" id="chalkNote">

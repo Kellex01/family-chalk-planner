@@ -36,6 +36,9 @@
 
  1.4.0     2026-11-28   joshua    A jar can fill by itself when its person
                         claude    finishes a chore or a routine.
+
+                                  Saving a jar keeps the pieces put in while
+                                  it was open.
 ===============================================================================
 */
 
@@ -96,8 +99,9 @@ export function Jars({ who }: { who: Who | null }) {
           jar={edit}
           onClose={() => setEdit(null)}
           onSave={j => {
+            // (what's in the jar is as it is now: a finished chore may have put a piece in while this was open)
             const list = j.id
-              ? jars.map(x => (x.id === j.id ? j : x))
+              ? jars.map(x => (x.id === j.id ? { ...j, items: x.items, count: x.count } : x))
               : [...jars, { ...j, id: 'j' + Math.random().toString(36).slice(2, 10) }];
             saveAll(list).then(() => setEdit(null));
           }}

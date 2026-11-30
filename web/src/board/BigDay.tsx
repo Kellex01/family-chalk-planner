@@ -63,17 +63,28 @@ const seen = (key: string) => {
 export function Confetti({ day }: { day: BigDay }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const h = new Date().getHours();
-    // shortcut: overnight is 9pm-6am here, not the screen's own overnight hours; use those if they're ever easy to read
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || h < 6 || h >= 21;
-    if (still || seen(new Date().toDateString() + day.name)) return;
-    setOn(true);
-    const t = setTimeout(() => setOn(false), 5000);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let t: ReturnType<typeof setTimeout>;
+    const go = () => {
+      const now = new Date();
+      // shortcut: overnight is 9pm-6am here, not the screen's own overnight hours; use those if they're ever easy to read
+      if (now.getHours() < 6) {
+        // (a big day the screen found before 6: its confetti at 6)
+        const six = new Date(now);
+        six.setHours(6, 0, 0, 0);
+        t = setTimeout(go, six.getTime() - now.getTime());
+        return;
+      }
+      if (now.getHours() >= 21 || seen(now.toDateString() + day.name)) return;
+      setOn(true);
+      t = setTimeout(() => setOn(false), 5000);
+    };
+    go();
     return () => clearTimeout(t);
   }, [day.name]);
   if (!on) return null;
   return (
-    <div className="confetti" aria-hidden="true">
+    <div className="bigconfetti" aria-hidden="true">
       {Array.from({ length: 40 }, (_, i) => (
         <i
           key={i}

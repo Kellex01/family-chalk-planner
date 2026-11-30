@@ -30,6 +30,8 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import http from 'node:http';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { client, makeAdmin, startServer } from './helpers.ts';
 
 const PORT = 3978,
@@ -40,6 +42,7 @@ let admin: ReturnType<typeof client>;
 let wall: ReturnType<typeof client>;
 let kiosk: http.Server;
 const calls: string[] = []; // what the stand-in FreeKiosk was asked: 'off s3cret'
+let down = false; // the tablet can't be reached (it answers 503)
 
 test.before(async () => {
   // FreeKiosk's REST API, as far as the board uses it
@@ -48,6 +51,7 @@ test.before(async () => {
     const key = String(req.headers['x-api-key'] || '');
     res.setHeader('Content-Type', 'application/json');
     if (!m || req.method !== 'POST') return res.writeHead(404).end('{"success":false,"error":"Not found"}');
+    if (down) return res.writeHead(503).end('{"success":false,"error":"Busy"}');
     if (key !== 's3cret') return res.writeHead(401).end('{"success":false,"error":"Invalid API key"}');
     calls.push(m[1] + ' ' + key);
     res.end('{"success":true,"data":{}}');
@@ -110,6 +114,47 @@ test('the night starts: FreeKiosk turns the screen off; it ends: on again, even 
   await wall.post('/api/screen/power', { off: false });
   await new Promise(r => setTimeout(r, 1300));
   assert.deepEqual(calls, ['off s3cret', 'on s3cret']);
+});
+
+// what the board keeps for a screen's wake (kv 'screenwake')
+const wakeOf = (id: string) => {
+  const db = new DatabaseSync(path.join(board.data, 'chalkboard.db'), { readOnly: true });
+  const r = db.prepare("SELECT data FROM kv WHERE key = 'screenwake'").get() as { data: string } | undefined;
+  db.close();
+  return r ? JSON.parse(r.data)[id] : undefined;
+};
+
+test('the way changed overnight: the wake still turns on the screen that went off', async () => {
+  const id = await screenId();
+  calls.length = 0;
+  await wall.post('/api/screen/power', { off: true, until: until(1000) });
+  await admin.post('/api/devices/screenpower', { id, value: null }); // (an admin clears it meanwhile)
+  for (let i = 0; i < 40 && calls.length < 2; i++) await new Promise(r => setTimeout(r, 100));
+  assert.deepEqual(calls, ['off s3cret', 'on s3cret']);
+  await admin.post('/api/devices/screenpower', {
+    id,
+    value: { how: 'freekiosk', address: '127.0.0.1:' + KIOSK, key: 's3cret' }
+  });
+});
+
+test('the tablet can’t be reached when the night ends: the board keeps the wake and tries again', async () => {
+  const id = await screenId();
+  await wall.post('/api/screen/power', { off: true, until: until(600) });
+  down = true;
+  try {
+    for (let i = 0; i < 40 && !wakeOf(id)?.tries; i++) await new Promise(r => setTimeout(r, 100));
+    const w = wakeOf(id);
+    assert.equal(w?.tries, 1, 'still there, to try again');
+    assert.ok(w.at > Date.now() + 30e3, 'in a minute or so');
+    assert.match(board.output(), /couldn't turn a screen on again \(try 1\)/);
+    // an "on" from the page that doesn't get through keeps trying too
+    assert.equal((await wall.post('/api/screen/power', { off: false })).status, 502);
+    assert.ok(wakeOf(id), 'kept');
+  } finally {
+    down = false;
+  }
+  assert.equal((await wall.post('/api/screen/power', { off: false })).status, 200);
+  assert.equal(wakeOf(id), undefined, 'on: nothing more to do');
 });
 
 test('saving again without the key keeps it; a wrong key says so', async () => {

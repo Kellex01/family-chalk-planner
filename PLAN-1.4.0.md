@@ -84,3 +84,13 @@ and each feature comes with Spanish words, a test, the user guide and the change
   swipe over the slideshow started dragging the photo, which crashed the page (a real bug for Safari:
   `-webkit-user-drag: none` in `slides.css`). Firefox's link drag also cancelled a long press on a menu tile
   (real: tiles aren't draggable now). The Firefox and WebKit job in CI is required now.
+- **2026-11-30: CodeRabbit's review of #52** (20 items). Fixed: undoing a shared chore takes the piece from
+  whoever got it (a check-off keeps `credit`); a jar save keeps pieces added while it was open; too big a drawing
+  is refused, not cut short; the screen's wake keeps its target, tries again if the tablet can't be reached, and
+  one screen's off and on go in turn; a timer starts from a fresh clock (also Go on and Again); big-day confetti
+  has its own class (it was changing the countdown's), and comes at 6 for a big day found before then; when the
+  night ends is stepped on the clock itself (the night the clocks go back); an old picture search's late answer is
+  ignored; My day forgets a kid taken off the list; a chalk note can't change while it's being sent, and the
+  phone's list lets old notes go too; routine steps show "1 of 3"; today's events keep each calendar's own; only
+  pinnable menu tiles don't drag; CHROMIUM_PATH only for Chromium; the roadmap says what's left for screen off.
+  Left as it is: taking back a piece that a full jar (200) never got: a jar's goal is at most 100.

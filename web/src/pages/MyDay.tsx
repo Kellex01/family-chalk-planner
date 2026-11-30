@@ -72,7 +72,8 @@ export function MyDay({ who }: { who: Who | null }) {
   const [err, setErr] = useState('');
   const d = live.data;
   const kids = (d?.people || []).filter(p => p.kid);
-  const person = d?.mine || picked || kids[0]?.id || null;
+  // (a kid picked here who's since been taken off the list: the first one)
+  const person = d?.mine || kids.find(k => k.id === picked)?.id || kids[0]?.id || null;
   const me = d?.people.find(p => p.id === person);
   const mine = (day?.events || []).filter(e => me && isTheirs(e, me.name));
   const can = (s: Step) => (who?.rank || 0) >= RANK.family || (!!d?.mine && s.who.includes(d.mine));

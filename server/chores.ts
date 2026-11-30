@@ -51,6 +51,9 @@
  1.4.0     2026-11-28   joshua    Routines, with a time and a picture for each
                         claude    step; streaks; finished chores and routines
                                   fill the person's jar.
+
+                                  Undoing a finished shared chore takes the
+                                  piece from whoever got it.
 ===============================================================================
 */
 
@@ -71,6 +74,7 @@ interface DoneRecord {
   n: number;
   by?: string | null;
   at?: number;
+  credit?: string | null; // a shared chore, finished: whose jar got the piece
 }
 type DoneMap = Record<string, DoneRecord>;
 
@@ -260,10 +264,11 @@ function store(db: DatabaseSync) {
     delDay: db.prepare('DELETE FROM routine_days WHERE person = ? AND routine = ? AND day = ?'),
     delChore: db.prepare('DELETE FROM chores WHERE id = ?'),
     checks: db.prepare('SELECT key, period, n, by, at FROM chore_checks'),
-    check: db.prepare('SELECT key, period, n, by, at FROM chore_checks WHERE key = ?'),
+    check: db.prepare('SELECT key, period, n, by, at, credit FROM chore_checks WHERE key = ?'),
     setCheck: db.prepare(
-      `INSERT INTO chore_checks (key, period, n, by, at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(key) DO UPDATE SET period = excluded.period, n = excluded.n, by = excluded.by, at = excluded.at`
+      `INSERT INTO chore_checks (key, period, n, by, at, credit) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET period = excluded.period, n = excluded.n, by = excluded.by, at = excluded.at,
+         credit = excluded.credit`
     ),
     delChecksOf: db.prepare("DELETE FROM chore_checks WHERE key = ? OR key LIKE ? || ':%'")
   };
@@ -337,10 +342,11 @@ function store(db: DatabaseSync) {
       return out;
     },
     check(key: string) {
-      const r = q.check.get(key) as { period: string; n: number } | undefined;
-      return r ? { p: r.period, n: r.n } : null;
+      const r = q.check.get(key) as { period: string; n: number; credit: string | null } | undefined;
+      return r ? { p: r.period, n: r.n, credit: r.credit } : null;
     },
-    setCheck: (key: string, r: DoneRecord) => q.setCheck.run(key, r.p, r.n, r.by ?? null, r.at ?? null),
+    setCheck: (key: string, r: DoneRecord) =>
+      q.setCheck.run(key, r.p, r.n, r.by ?? null, r.at ?? null, r.credit ?? null),
     // the whole list at once (the old board's editor), in one transaction
     replace(list: ChoreList) {
       tx(() => {
@@ -478,9 +484,11 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
     const period = periods(today(), weekStart)[c.every];
     const cur = st.check(key);
     const n = cur && cur.p === period ? cur.n : 0;
-    // whose it is: an "each" chore, its person; a shared one, the kid whose tablet ticked it, or its only person
+    // whose it is: an "each" chore, its person; a shared one, the kid whose tablet ticked it, or its only person;
+    // undoing a finished shared one, whoever got its piece then (from whichever tablet it's undone)
     let whose: string | null = null;
     if (c.each) whose = key.split(':')[1];
+    else if (undo && n >= c.times) whose = cur?.credit ?? null;
     else if (kid) whose = kid;
     else if (c.who.length === 1) whose = c.who[0];
     // a routine is finished (or not) for each of its people; a chore, for whose it is
@@ -492,7 +500,8 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
       p: period,
       n: undo ? Math.max(0, n - 1) : Math.min(c.times, n + 1),
       by: who(req),
-      at: Date.now()
+      at: Date.now(),
+      credit: c.each ? null : whose
     });
     // a chore, or a whole routine, just finished (or undone): a piece into (or out of) their jar
     const after = finishedNow();

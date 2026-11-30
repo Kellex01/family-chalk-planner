@@ -30,6 +30,8 @@
                                   The garland suits the day.
 
                                   The overnight hours always go back off.
+
+                                  Big-day confetti has its own class.
 ===============================================================================
 */
 
@@ -133,7 +135,7 @@ test('big days: turned on in Settings, a birthday gets a border and the name big
     // with "reduce motion", no confetti
     const still = await as('wall', { context: { reducedMotion: 'reduce' } });
     await expect(still.locator('#bigName')).toBeVisible();
-    await expect(still.locator('.confetti')).toHaveCount(0);
+    await expect(still.locator('.bigconfetti')).toHaveCount(0);
     expect(wall.errors.concat(tab.errors, still.errors)).toEqual([]);
   } finally {
     await board.admin.post('/api/birthdays', { bigday: false });

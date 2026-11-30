@@ -55,9 +55,13 @@ export function cleanNote(raw: unknown): Omit<ChalkNote, 'id' | 'at' | 'by'> | s
     .slice(0, MAX.text);
   const strokes: number[][] = [];
   let all = 0;
-  for (const s of (Array.isArray(b.strokes) ? b.strokes : []).slice(0, MAX.strokes)) {
+  const sent = Array.isArray(b.strokes) ? b.strokes : [];
+  // (too big is refused, never cut short: the phone keeps the drawing to change, rather than lose part of it)
+  if (sent.length > MAX.strokes) return 'That drawing is too big';
+  for (const s of sent) {
     if (!Array.isArray(s) || s.length < 2 || s.length % 2) continue;
-    const pts = s.slice(0, MAX.points * 2).map(Number);
+    if (s.length > MAX.points * 2) return 'That drawing is too big';
+    const pts = s.map(Number);
     if (!pts.every(n => Number.isFinite(n))) return 'That drawing couldn’t be read';
     const out = pts.map((n, i) => Math.round(Math.max(0, Math.min(i % 2 ? 600 : 1000, n))));
     all += out.length / 2;

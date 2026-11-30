@@ -30,6 +30,9 @@
 
  1.4.0     2026-11-28   joshua    When the overnight hours end.
                         claude
+
+                                  When the night ends, right on the night the
+                                  clocks go back.
 ===============================================================================
 */
 
@@ -63,10 +66,10 @@ export function nightNow(cfg: NightCfg | undefined, d = new Date()) {
 
 // when the overnight hours going on now end (to the minute; windows that meet count as one), within a day
 export function nightEnds(cfg: NightCfg | undefined, d = new Date()) {
-  const at = new Date(d);
-  at.setSeconds(0, 0);
-  for (let i = 0; i < 24 * 60 && nightNow(cfg, at); i++) at.setMinutes(at.getMinutes() + 1);
-  return at.getTime();
+  // (a minute at a time on the clock itself: the hour the clocks go back happens twice, and both count)
+  let at = Math.floor(d.getTime() / 60e3) * 60e3;
+  for (let i = 0; i < 24 * 60 && nightNow(cfg, new Date(at)); i++) at += 60e3;
+  return at;
 }
 
 // the album the overnight time showing now asks for (none: the slideshow's usual)

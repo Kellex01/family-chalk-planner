@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Screens | Helpers | timers.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      Timers count down on each screen (corrected by the server's clock);
@@ -18,6 +18,9 @@
  0.13.0    2026-11-07   joshua    The new screens (React + TypeScript): meal
                         colby     plan, reminders, timers, pantry, jars and
                         claude    chores.
+
+ 1.4.0     2026-11-28   joshua    clock(): this moment on the server's clock.
+                        claude
 ===============================================================================
 */
 
@@ -110,7 +113,9 @@ export function useTimers() {
   }, [now, live]);
   const change = async (t: Partial<Timer>) => live.set(await post<TimersView>('api/timers/item', { timer: t }));
   const remove = async (id: string) => live.set(await post<TimersView>('api/timers/item/delete', { id }));
-  return { timers: live.data?.items || [], now, change, remove, loaded: !!live.data };
+  // the time this moment, on the server's clock (`now` stops changing while no timer runs)
+  const clock = () => Date.now() + skew.current;
+  return { timers: live.data?.items || [], now, clock, change, remove, loaded: !!live.data };
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

@@ -30,6 +30,9 @@
 
  1.4.0     2026-11-28   joshua    A timer can count to a clock time; each
                         claude    shows as a ring of chalk that shrinks.
+
+                                  A timer starts from this moment's time, even
+                                  after a while with nothing running.
 ===============================================================================
 */
 
@@ -55,7 +58,7 @@ const QUICK = [1, 3, 5, 10, 15, 20, 30, 45, 60];
 // | The timers page | //
 // ------------------- //
 export function Timers({ who }: { who: Who | null }) {
-  const { timers, now, change, remove, loaded } = useTimers();
+  const { timers, now, clock, change, remove, loaded } = useTimers();
   const [adding, setAdding] = useState(false);
   const [speak, setSpeak] = useState(speaksHere());
   const [err, setErr] = useState('');
@@ -66,7 +69,9 @@ export function Timers({ who }: { who: Who | null }) {
       e => setErr((e as Error).message)
     );
   const start = (t: Timer) =>
-    act(change({ ...t, state: 'running', endsAt: now + (t.state === 'paused' ? t.left || t.duration : t.duration) }));
+    act(
+      change({ ...t, state: 'running', endsAt: clock() + (t.state === 'paused' ? t.left || t.duration : t.duration) })
+    );
   return (
     <Page
       id="timers"
@@ -128,8 +133,9 @@ export function Timers({ who }: { who: Who | null }) {
         <NewTimer
           onClose={() => setAdding(false)}
           onStart={(name, minutes, until) => {
-            const duration = until ? msUntil(until, now) : Math.round(minutes * 60000);
-            act(change({ name, duration, state: 'running', endsAt: now + duration }));
+            const at = clock(); // (this moment: the page may have been open a while with nothing running)
+            const duration = until ? msUntil(until, at) : Math.round(minutes * 60000);
+            act(change({ name, duration, state: 'running', endsAt: at + duration }));
             setAdding(false);
           }}
         />

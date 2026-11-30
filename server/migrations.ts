@@ -34,6 +34,9 @@
  1.4.0     2026-11-28   joshua    Routines, pictures and times on chores; a
                         claude    jar can belong to someone; the days each
                                   routine was finished (streaks); chalk notes.
+
+                                  A check-off remembers whose jar got its
+                                  piece.
 ===============================================================================
 */
 
@@ -137,8 +140,8 @@ export const STEPS: Step[] = [
   },
   {
     // Kids & family: a daily chore can be a step of a routine (morning or bedtime), at a time, with a
-    // picture; a jar can belong to someone (their finished chores fill it); and each day a routine was
-    // finished, for streaks. Nothing changes for a board until someone uses them.
+    // picture; a jar can belong to someone (their finished chores fill it), and a check-off remembers whose
+    // jar got its piece (an undo takes it from that one); and each day a routine was finished, for streaks. Nothing changes for a board until someone uses them.
     name: 'routines, jars that fill themselves, streaks',
     run(db) {
       db.exec(`
@@ -146,6 +149,7 @@ export const STEPS: Step[] = [
         ALTER TABLE chores ADD COLUMN at TEXT;
         ALTER TABLE chores ADD COLUMN icon TEXT;
         ALTER TABLE jars ADD COLUMN who TEXT;
+        ALTER TABLE chore_checks ADD COLUMN credit TEXT;
         CREATE TABLE routine_days (person TEXT NOT NULL, routine TEXT NOT NULL, day TEXT NOT NULL,
           PRIMARY KEY (person, routine, day));
       `);

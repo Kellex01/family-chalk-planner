@@ -106,31 +106,57 @@ export function setup({
   // | On again when the night is over | //
   // ----------------------------------- //
   // A screen that's really off may not run its page until it's on again, so //
-  // the board turns it on itself when that screen said its night ends. Kept //
-  // in kv 'screenwake', so a board started again overnight still does it.   //
-  const wakes = () => kv.get<Record<string, number>>('screenwake') || {};
+  // the board turns it on itself when that screen said its night ends. The  //
+  // wake keeps the screen's way as it was when it went off (an admin may    //
+  // change it overnight), and if the tablet can't be reached it tries       //
+  // again: after 1, 2, 4, 8, 16 minutes, then every 30 for about two hours. //
+  // Kept in kv 'screenwake', so a board started again overnight still does  //
+  // it.                                                                     //
+  type Wake = { at: number; p: Power; tries?: number };
+  const RETRY_MIN = [1, 2, 4, 8, 16, 30, 30, 30];
+  const wakes = () => kv.get<Record<string, Wake>>('screenwake') || {};
   const timers = new Map<string, NodeJS.Timeout>();
-  function wakeAt(id: string, at: number | null) {
+  function setWake(id: string, w: Wake | null) {
     clearTimeout(timers.get(id));
     timers.delete(id);
     const map = wakes();
-    if (at === null) delete map[id];
-    else map[id] = at;
+    if (w) map[id] = w;
+    else delete map[id];
     kv.set('screenwake', map);
-    if (at === null) return;
-    const t = setTimeout(
-      () => {
-        const p = all()[id];
-        wakeAt(id, null);
-        if (p)
-          turn(p, false).catch(e => log.log(`Chalk Planner: couldn't turn a screen on again: ${(e as Error).message}`));
-      },
-      Math.max(0, at - Date.now())
-    );
+    if (!w) return;
+    const t = setTimeout(() => void inTurn(id, () => wake(id)), Math.max(0, w.at - Date.now()));
     t.unref?.();
     timers.set(id, t);
   }
-  for (const [id, at] of Object.entries(wakes())) wakeAt(id, at);
+  async function wake(id: string) {
+    const w = wakes()[id];
+    if (!w) return; // (turned on meanwhile)
+    try {
+      await turn(w.p, false);
+      setWake(id, null);
+    } catch (e) {
+      const tries = (w.tries || 0) + 1;
+      log.log(`Chalk Planner: couldn't turn a screen on again (try ${tries}): ${(e as Error).message}`);
+      if (tries > RETRY_MIN.length) setWake(id, null);
+      else setWake(id, { ...w, at: Date.now() + RETRY_MIN[tries - 1] * 60e3, tries });
+    }
+  }
+
+  // --------------------------------- //
+  // | One screen's commands in turn | //
+  // --------------------------------- //
+  // Off and on for one screen go one after the other, never at once: an    //
+  // "on" can't overtake a slower "off" and leave the screen dark.           //
+  const queues = new Map<string, Promise<unknown>>();
+  function inTurn<T>(id: string, fn: () => Promise<T>): Promise<T> {
+    const next = (queues.get(id) || Promise.resolve()).then(fn, fn);
+    queues.set(
+      id,
+      next.catch(() => {})
+    );
+    return next;
+  }
+  for (const [id, w] of Object.entries(wakes())) if (w && typeof w === 'object') setWake(id, w);
 
   // -------------------------------------- //
   // | Off, or on again: one screen's way | //
@@ -162,9 +188,19 @@ export function setup({
     if (!p) return res.json({ how: null }); // nothing set up: the page's own way (black, the device's sleep)
     // when to turn it on again by itself: within the next day, else in 12 hours
     const soon = typeof until === 'number' && until > Date.now() && until <= Date.now() + 864e5;
-    wakeAt(dev.id, off ? (soon ? until : Date.now() + 12 * 3600e3) : null);
+    const at = soon ? until : Date.now() + 12 * 3600e3;
     try {
-      await turn(p, off);
+      await inTurn(dev.id, async () => {
+        if (off) setWake(dev.id, { at, p });
+        try {
+          await turn(p, off);
+          if (!off) setWake(dev.id, null);
+        } catch (e) {
+          // (an "on" that didn't get through: the board keeps trying, as when the night ends)
+          if (!off) setWake(dev.id, { at: Date.now() + RETRY_MIN[0] * 60e3, p, tries: 1 });
+          throw e;
+        }
+      });
       res.json({ how: p.how });
     } catch (e) {
       log.log(`Chalk Planner: couldn't turn ${dev.name}'s screen ${off ? 'off' : 'on'}: ${(e as Error).message}`);

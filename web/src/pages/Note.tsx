@@ -32,10 +32,9 @@ import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { ChalkNote } from '../../../shared/lists.ts';
 import { post } from '../lib/api.ts';
-import { useLive } from '../lib/live.ts';
 import type { Who } from '../lib/who.ts';
 import { Btn } from '../ui/bits.tsx';
-import { NoteArt, pathOf } from '../ui/NoteArt.tsx';
+import { NoteArt, pathOf, useChalkNotes } from '../ui/NoteArt.tsx';
 import { Page } from '../ui/Page.tsx';
 
 // the chalk colors (server/chalknotes.ts NOTE_COLORS)
@@ -57,11 +56,13 @@ const COLORS: [string, string][] = [
 function Pad({
   strokes,
   setStrokes,
-  color
+  color,
+  off
 }: {
   strokes: number[][];
   setStrokes: (s: number[][]) => void;
   color: string;
+  off?: boolean; // (while it's being sent)
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const cur = useRef<number[] | null>(null);
@@ -79,6 +80,7 @@ function Pad({
       role="img"
       aria-label="Draw here"
       onPointerDown={e => {
+        if (off) return;
         cur.current = at(e);
         setStrokes([...strokes, cur.current]);
         try {
@@ -110,12 +112,13 @@ function Pad({
 // | The page | //
 // ------------ //
 export function Note({ who }: { who: Who | null }) {
-  const live = useLive<{ notes: ChalkNote[] }>('api/chalknotes', ['chalknotes']);
+  const live = useChalkNotes();
   const [text, setText] = useState('');
   const [strokes, setStrokes] = useState<number[][]>([]);
   const [color, setColor] = useState(COLORS[0][0]);
   const [err, setErr] = useState('');
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false); // sending: the note can't change until it's on the wall
   const act = (p: Promise<{ notes: ChalkNote[] }>) =>
     p.then(
       v => (live.set(v), setErr(''), true),
@@ -123,13 +126,15 @@ export function Note({ who }: { who: Who | null }) {
     );
   async function send() {
     setSent(false);
-    if (await act(post('api/chalknotes', { text, strokes, color }))) {
-      setText('');
-      setStrokes([]);
-      setSent(true);
-    }
+    setBusy(true);
+    const ok = await act(post('api/chalknotes', { text, strokes, color }));
+    setBusy(false);
+    if (!ok) return;
+    setText('');
+    setStrokes([]);
+    setSent(true);
   }
-  const notes = live.data?.notes || [];
+  const notes = live.notes;
   return (
     <Page id="note" title="Chalk note" who={who}>
       <label className="field">
@@ -139,11 +144,12 @@ export function Note({ who }: { who: Who | null }) {
           value={text}
           maxLength={140}
           placeholder="Back at 6"
+          readOnly={busy}
           onChange={e => setText(e.target.value)}
         />
       </label>
       <div className="sublbl">Or draw</div>
-      <Pad strokes={strokes} setStrokes={setStrokes} color={color} />
+      <Pad strokes={strokes} setStrokes={setStrokes} color={color} off={busy} />
       <div className="segs" role="radiogroup" aria-label="Color">
         {COLORS.map(([c, name]) => (
           <button
@@ -162,10 +168,10 @@ export function Note({ who }: { who: Who | null }) {
       <div className="err">{err}</div>
       {sent && <div className="dim">On the wall now. It’s wiped by itself in a day.</div>}
       <div className="actions">
-        <Btn disabled={!strokes.length} onClick={() => setStrokes(strokes.slice(0, -1))}>
+        <Btn disabled={busy || !strokes.length} onClick={() => setStrokes(strokes.slice(0, -1))}>
           Undo
         </Btn>
-        <Btn kind="go" id="noteSend" disabled={!text.trim() && !strokes.length} onClick={send}>
+        <Btn kind="go" id="noteSend" disabled={busy || (!text.trim() && !strokes.length)} onClick={send}>
           Send to the wall
         </Btn>
       </div>

@@ -33,6 +33,8 @@
 
                                   Pictures in one style (Colorful or Chalk),
                                   so a routine's steps match.
+
+                                  A late answer to an older search is ignored.
 ===============================================================================
 */
 
@@ -79,22 +81,27 @@ function PicturePick({ title, icon, onPick }: { title: string; icon?: string; on
   const [found, setFound] = useState<string[]>([]);
   useEffect(() => {
     if (!open || !q.trim()) return setFound([]);
+    let old = false; // (a search typed over: its answer, arriving late, is ignored)
     const t = setTimeout(
       () =>
         get<{ found: { looks: string[]; sets: string[] }[] }>('api/clip/search?q=' + encodeURIComponent(q.trim())).then(
           // each subject in this style only (a subject without one in it isn't shown)
           r =>
+            old ||
             setFound(
               r.found
                 .map(f => f.looks[f.sets.indexOf(look)])
                 .filter(Boolean)
                 .slice(0, 24)
             ),
-          () => setFound([])
+          () => old || setFound([])
         ),
       200
     );
-    return () => clearTimeout(t);
+    return () => {
+      old = true;
+      clearTimeout(t);
+    };
   }, [open, q, look]);
   if (!open)
     return (
