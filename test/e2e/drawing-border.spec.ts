@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | drawing-border.spec.ts
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.2
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-21
+ Updated:   2026-12-01
 
  Purpose:
      Drawing on the board, and a holiday border that moves the art onto
@@ -29,6 +29,10 @@
 
  1.2.0    2026-11-21   joshua    Fill the screen: art drawn on the taller
                         claude    board lands on the same day everywhere.
+
+ 1.4.2    2026-12-01   joshua    The lights' addresses carry the board's
+                        claude    version (a redrawn bulb shows after an
+                                  update).
 ===============================================================================
 */
 
@@ -199,5 +203,7 @@ test('the border popup: the lights and holly borders are there', async ({ as, bo
   await expect(page.locator('#borderSheet .seg', { hasText: 'Holly & bows' })).toBeVisible();
   await page.locator('#borderSheet .seg', { hasText: 'Twinkling lights' }).click();
   await expect(page.locator('#borderLayer img').first()).toBeVisible();
+  // the board's version in the address: a bulb redrawn in an update shows, not the one the screen kept
+  await expect(page.locator('#borderLayer img').first()).toHaveAttribute('src', /cp-bulb-red\.svg\?v=\d+\.\d+\.\d+$/);
   await page.locator('#borderSheet').getByRole('button', { name: 'Cancel' }).click();
 });

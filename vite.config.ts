@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Build | vite.config.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.2
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-07
+ Updated:   2026-12-01
 
  Purpose:
      The screens (React), built into web/dist. The board's server serves
@@ -23,17 +23,22 @@
  0.13.0    2026-11-07   joshua    The new screens (React + TypeScript): meal
                         colby     plan, reminders, timers, pantry, jars and
                         claude    chores.
+
+ 1.4.2    2026-12-01   joshua    __BOARD_VERSION__: the board's version, for
+                        claude    pictures' addresses (web/src/board/clip.ts).
 ===============================================================================
 */
 
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import pkg from './package.json' with { type: 'json' };
 
 const board = process.env.BOARD || 'http://127.0.0.1:3002';
 export default defineConfig({
   root: 'web',
   base: './',
   plugins: [react()],
+  define: { __BOARD_VERSION__: JSON.stringify(pkg.version) },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

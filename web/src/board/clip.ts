@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | clip.ts
 ===============================================================================
- Version:   0.17.0
+ Version:   1.4.2
  Author:    Joshua D. Miller, Claude
- Updated:   2026-11-14
+ Updated:   2026-12-01
 
  Purpose:
      Clipart: the pictures the board has (Fluent emoji, Game Icons "gi-",
@@ -33,6 +33,11 @@
                         claude    pictures read as words too, and
                                   Openclipart's (oc-; "apple 2" reads
                                   "apple").
+
+ 1.4.2    2026-12-01   joshua    A picture's address on a screen carries the
+                        claude    board's version (clipUrl), so a picture
+                                  redrawn in an update shows: screens kept
+                                  the old one (cached for a year).
 ===============================================================================
 */
 
@@ -49,8 +54,12 @@ export const clipPath = (n: string, color?: string | null) =>
   n +
   (n.startsWith('gi-') && color && color.toUpperCase() !== '#EDEAE0' ? '--' + color.slice(1).toLowerCase() : '') +
   '.svg';
-// for showing it on this screen
-export const clipSrc = (n: string, color?: string | null) => url(clipPath(n, color));
+// A kept picture's address, for showing it on this screen. Pictures are cached for a year, so ?v=, the board's
+// version, makes each update fetch them afresh: a picture redrawn in an update shows.
+declare const __BOARD_VERSION__: string; // (vite.config.ts)
+export const clipUrl = (path: string) =>
+  url(path) + (/^\/?api\/clip\/.+\.svg$/.test(path) ? '?v=' + __BOARD_VERSION__ : '');
+export const clipSrc = (n: string, color?: string | null) => clipUrl(clipPath(n, color));
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // --------------- //
