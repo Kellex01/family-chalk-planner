@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Art.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.2
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-12-01
 
  Purpose:
      The art on a month: chalk and Posca lines, fills, words, clipart and
@@ -60,16 +60,19 @@
  1.3.0    2026-11-28   joshua    A picture in its 🖍 Look (lib/pictureLook.ts),
                         claude    or the board style's. Flight paths (d); loose
                                   writing (n).
+
+ 1.4.2    2026-12-01   joshua    A picture placed on the board shows as it's
+                        claude    drawn in this version (clipUrl).
 ===============================================================================
 */
 
 import { fontShorthand } from '../../../shared/fonts.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { url } from '../lib/api.ts';
 import { useLook } from '../lib/pictureLook.ts';
 import { seeded } from '../lib/chalk.ts';
 import { readable } from './color.ts';
 import { trail } from './trail.ts';
+import { clipUrl } from './clip.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------------ //
@@ -241,7 +244,7 @@ function useGentle(items: ArtItem[], on: boolean) {
 // | The art, drawn | //
 // ------------------ //
 // Stored addresses are /api/...; shown relative to the board's address      //
-const src = (s?: string) => (s ? url(s) : '');
+const src = (s?: string) => (s ? clipUrl(s) : '');
 // An animated emoji's still picture, asked for at the size it's shown on this screen (its longer side in
 // board pixels × res, the screen's pixels per board pixel): 256, 512, 1024 or 2048 across (server/clipart.ts).
 // Sharp on any screen, and a small emoji never holds a big picture in the screen's memory.
