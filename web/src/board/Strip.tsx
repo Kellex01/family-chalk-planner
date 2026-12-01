@@ -66,6 +66,27 @@ export interface DockActions {
 }
 const PAGE_BTNS: DockBtn[] = ['chores', 'meals', 'reminders', 'timers', 'pantry', 'jars'];
 
+// ⛶ full screen, on and off again: only where the browser can (none on an iPhone; an older iPad has only
+// Safari's own webkit… calls). A "no" from the browser does nothing.
+type WebkitDoc = Document & {
+  webkitFullscreenEnabled?: boolean;
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => void;
+};
+type WebkitEl = HTMLElement & { webkitRequestFullscreen?: () => void };
+function fullScreen() {
+  const doc = document as WebkitDoc;
+  const el = document.documentElement as WebkitEl;
+  if (!doc.fullscreenEnabled && !doc.webkitFullscreenEnabled) return undefined; // (no ⛶ at all)
+  return () => {
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => {});
+      else doc.webkitExitFullscreen?.();
+    } else if (el.requestFullscreen) void el.requestFullscreen().catch(() => {});
+    else el.webkitRequestFullscreen?.();
+  };
+}
+
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------- //
 // | The strip | //
@@ -227,15 +248,11 @@ function SideStrip({
                   : b === 'settings'
                     ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
                     : b === 'fullscreen'
-                      ? () => {
-                          // (a browser that says no, or has no full screen: nothing happens)
-                          if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-                          else void document.documentElement.requestFullscreen?.().catch(() => {});
-                        }
+                      ? fullScreen()
                       : page
                         ? () => navigate(b)
                         : undefined;
-    if (!run) return null; // (no photos yet: no ▶)
+    if (!run) return null; // (no photos yet: no ▶; no full screen here: no ⛶)
     const week = b === 'week' && actions.weekly;
     return (
       <button

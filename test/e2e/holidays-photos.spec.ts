@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | holidays-photos.spec.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      Holidays (hide one, bring it back), ⚙️ Settings for editors, and the
@@ -23,6 +23,9 @@
                                   The new screens take over: /, /edit and
                                   /chores are the React board; the old one
                                   stays at /classic.
+
+ 1.4.0     2026-11-28   joshua    The month title is measured once its font is
+                        claude    in.
 ===============================================================================
 */
 
@@ -92,13 +95,16 @@ test('the month title fits above the calendar, even extra large', async ({ as, b
   );
   await board.admin.post('/api/meta', { ym: mid, title: { f: 3, c: '#F3A35E', o: '#FFFFFF', z: 90 } });
   await page.reload();
-  await page.waitForTimeout(1500);
-  const box = await page.evaluate(() => {
-    const s = document.getElementById('slate').getBoundingClientRect(),
-      t = document.querySelector('#monthName .mn').getBoundingClientRect(),
-      k = s.width / 1252;
-    return { top: (t.top - s.top) / k };
-  });
-  expect(box.top).toBeGreaterThan(-25); // the letters sit lower than their box; the box isn't pushed off the top
+  await page.locator('#monthName .mn').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  // (measured until the title has settled: its font comes in, then it's fitted; WebKit is sometimes slower)
+  const top = () =>
+    page.evaluate(() => {
+      const s = document.getElementById('slate').getBoundingClientRect(),
+        t = document.querySelector('#monthName .mn').getBoundingClientRect(),
+        k = s.width / 1252;
+      return (t.top - s.top) / k;
+    });
+  await expect.poll(top).toBeGreaterThan(-25); // the letters sit lower than their box; the box isn't pushed off the top
   await board.admin.post('/api/meta', { ym: mid, title: null });
 });

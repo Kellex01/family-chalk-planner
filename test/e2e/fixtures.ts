@@ -46,12 +46,16 @@
                                   Firefox's phone has no isMobile (Firefox has
                                   no phone mode, and with it its mouse sent no
                                   pointer events).
+
+                                  A board that doesn't start says why, and has
+                                  30 seconds.
 ===============================================================================
 */
 
 import * as base from '@playwright/test';
 import type { BrowserContext, BrowserContextOptions, Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -79,14 +83,18 @@ function fakeWeather(port: number): Promise<http.Server> {
   });
   return new Promise(r => srv.listen(port, '127.0.0.1', () => r(srv)));
 }
-async function waitUp(url: string) {
-  for (let i = 0; i < 100; i++) {
+// the board answers (up to 30 seconds, for a busy machine); if it stops first, or never answers, the
+// error says why, with the end of what it printed
+async function waitUp(url: string, proc: ChildProcess, log: () => string) {
+  for (let i = 0; i < 200; i++) {
+    if (proc.exitCode !== null || proc.signalCode)
+      throw new Error(`the board stopped as it started (${proc.exitCode ?? proc.signalCode}):\n${log().slice(-2000)}`);
     try {
       if ((await fetch(url)).ok) return;
     } catch {}
     await new Promise(r => setTimeout(r, 150));
   }
-  throw new Error('the board did not start');
+  throw new Error('the board did not start in 30 seconds:\n' + log().slice(-2000));
 }
 const toCookies = (cookie: string, url: string) =>
   cookie
@@ -139,7 +147,7 @@ async function startBoard(workerIndex: number) {
   proc.stderr.on('data', d => {
     log += d;
   });
-  await waitUp(url + '/api/today');
+  await waitUp(url + '/api/today', proc, () => log);
   const adm = await makeAdmin(url, data);
   const admin = client(url, adm.cookie);
   await admin.post('/api/photos/sync', {});

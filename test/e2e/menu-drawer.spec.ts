@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | menu-drawer.spec.ts
 ===============================================================================
- Version:   1.2.3
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-12
- Updated:   2026-11-22
+ Updated:   2026-11-28
 
  Purpose:
      A family screen that swaps the cork for the ☰ button: on the right,
@@ -31,6 +31,9 @@
  1.2.3    2026-11-22   joshua    ...on a screen whose browser has no :has()
                         claude    too (html.slides-on), checked with the
                                   page's :has() rules taken out.
+
+ 1.4.0     2026-11-28   joshua    ⛶ where the browser can go full screen.
+                        claude
 ===============================================================================
 */
 
@@ -111,14 +114,20 @@ test('a family screen can swap the cork for the ☰ button on either side', asyn
       body: JSON.stringify({ quick: ['draw', 'today', 'settings', 'fullscreen'] })
     })
   );
-  await expect(fam.locator('.quickgrid .menufab')).toHaveCount(4);
-  await expect(fam.locator('.quickgrid')).toHaveCSS('--cols', '4');
+  // (⛶ only where the browser can go full screen)
+  const full = await fam.evaluate(
+    () =>
+      document.fullscreenEnabled ||
+      !!(document as Document & { webkitFullscreenEnabled?: boolean }).webkitFullscreenEnabled
+  );
+  await expect(fam.locator('.quickgrid .menufab')).toHaveCount(full ? 4 : 3);
+  await expect(fam.locator('.quickgrid')).toHaveCSS('--cols', full ? '4' : '3');
   const month = await fam.locator('#monthName').textContent();
   await fam.locator('#next').click();
   await expect(fam.locator('#monthName')).not.toHaveText(month!);
   await fam.locator('#dock-today').click();
   await expect(fam.locator('#monthName')).toHaveText(month!);
-  await fam.locator('#dock-fullscreen').click(); // (headless: a "no" from the browser is no error)
+  if (full) await fam.locator('#dock-fullscreen').click(); // (headless: a "no" from the browser is no error)
   await fam.locator('#dock-settings').click();
   await expect(fam.locator('#settingsCard')).toBeVisible();
   await fam.locator('#settingsCard .shead .closex').click();

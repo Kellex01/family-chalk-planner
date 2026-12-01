@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Title.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
  Updated:   2026-11-28
@@ -35,6 +35,10 @@
  1.3.0    2026-11-28   joshua    Lettering: a white outline like a sticker,
                         claude    inline, a drop shadow or neon; streaks; a
                                   ribbon banner behind it.
+
+ 1.4.0     2026-11-28   joshua    Measured again once its own font is here
+                        claude    (WebKit sometimes left an extra-large title
+                                  too big and too high).
 ===============================================================================
 */
 
@@ -85,6 +89,18 @@ export function Title({
     document.fonts?.ready.then(again);
     return () => document.fonts?.removeEventListener?.('loadingdone', again);
   }, []);
+  // and once this title's own font is here: asked for by name, as the event above can come before it's
+  // listened for, or not at all (WebKit sometimes measured the letters in a stand-in and left them too big)
+  useEffect(() => {
+    let on = true;
+    document.fonts?.load?.(fontCss(style.f, style.z), text).then(
+      () => on && setFonts(n => n + 1),
+      () => {}
+    );
+    return () => {
+      on = false;
+    };
+  }, [style.f, style.z, text]);
   useLayoutEffect(() => {
     const mn = ref.current;
     let z = style.z;
