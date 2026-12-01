@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | night.test.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-26
- Updated:   2026-11-26
+ Updated:   2026-11-28
 
  Purpose:
      The overnight hours (web/src/board/night.ts): a window on every day
@@ -18,6 +18,10 @@
  -------   ----------   -------   --------------------------------------------
  1.3.0     2026-11-26   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    When the night ends: windows that meet, and
+                        claude    the night the clocks go back (drafted by
+                                  CodeRabbit, with the case that was wrong).
 ===============================================================================
 */
 
@@ -88,6 +92,9 @@ test('a wake after the fall clock change includes the repeated hour', () => {
     const expected = Date.parse('2026-11-01T02:15:00-05:00');
     assert.equal(nightEnds(cfg, new Date('2026-11-01T01:30:00-04:00')), expected);
     assert.equal(nightEnds(cfg, new Date('2026-11-01T01:30:00-05:00')), expected);
+    // ending inside the repeated hour, seen the second time round: not an hour early (local clock fields did that)
+    const inside = { night: true, from: '22:00', to: '01:30', days: [6] };
+    assert.equal(nightEnds(inside, new Date('2026-11-01T01:15:30-05:00')), Date.parse('2026-11-01T01:30:00-05:00'));
   } finally {
     if (previous === undefined) delete process.env.TZ;
     else process.env.TZ = previous;

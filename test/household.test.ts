@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | household.test.ts
 ===============================================================================
- Version:   1.2.4
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-22
+ Updated:   2026-11-28
 
  Purpose:
      Reminders, timers, the pantry and the right-hand column's pages (from
@@ -37,6 +37,9 @@
 
  1.2.4    2026-11-22   joshua    notes.weekSet.
                         claude
+
+ 1.4.0     2026-11-28   joshua    Quick buttons keep their order and refuse a
+                        claude    seventh (drafted by CodeRabbit).
 ===============================================================================
 */
 

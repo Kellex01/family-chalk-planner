@@ -3,18 +3,21 @@
  Family Chalk Planner | Tests | chalknotes.test.ts
 ===============================================================================
  Version:   1.4.0
- Author:    CodeRabbit
+ Author:    Joshua D. Miller, Claude
  Created:   2026-12-01
  Updated:   2026-12-01
 
  Purpose:
-     Check the input and drawing limits for chalk notes.
+     A chalk note's limits, checked on their own: a drawing at each limit
+     is kept whole and one more is refused (never cut short), strokes are
+     rounded onto the board, and the words keep to 140.
 ===============================================================================
  CHANGELOG
 ===============================================================================
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
- 1.4.0     2026-12-01   CodeRabbit New file.
+ 1.4.0     2026-12-01   joshua    New file (drafted by CodeRabbit).
+                        claude
 ===============================================================================
 */
 

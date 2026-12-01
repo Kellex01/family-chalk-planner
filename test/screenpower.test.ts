@@ -24,6 +24,10 @@
  -------   ----------   -------   --------------------------------------------
  1.4.0     2026-11-30   joshua    New file.
                         claude
+
+                                  A wake survives the board starting again;
+                                  the test's data folder is removed (drafted
+                                  by CodeRabbit).
 ===============================================================================
 */
 

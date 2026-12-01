@@ -29,6 +29,9 @@
 
                                   A shared chore undone on another kid's
                                   tablet; drawings too big are refused.
+
+                                  A routine step shared by two kids (drafted
+                                  by CodeRabbit).
 ===============================================================================
 */
 

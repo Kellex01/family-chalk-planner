@@ -3,18 +3,22 @@
  Family Chalk Planner | Tests | calendar-routes.test.ts
 ===============================================================================
  Version:   1.4.0
- Author:    CodeRabbit
+ Author:    Joshua D. Miller, Claude
  Created:   2026-12-01
  Updated:   2026-12-01
 
  Purpose:
-     Exercise today’s agenda and countdown cleanup through their routes.
+     Today's events and a removed event's countdowns, through their routes
+     with a stand-in calendar (so two calendars, which the test CalDAV
+     server can't have): each calendar's own event today, and a deleted
+     occurrence or series taking only its own countdowns.
 ===============================================================================
  CHANGELOG
 ===============================================================================
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
- 1.4.0     2026-12-01   CodeRabbit New file.
+ 1.4.0     2026-12-01   joshua    New file (drafted by CodeRabbit).
+                        claude
 ===============================================================================
 */
 
