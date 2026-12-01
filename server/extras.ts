@@ -52,7 +52,11 @@
                                   10 minutes (a minute after one failed), sent
                                   to the screens. A wall only asked when it
                                   loaded, so a forecast that failed then left
-                                  Notes without the weather.
+                                  Notes without the weather. One request to
+                                  Open-Meteo at a time, and a pause after one
+                                  fails (1 minute, doubling up to 10): every
+                                  screen asking again kept a busy Open-Meteo
+                                  turning the home away.
 ===============================================================================
 */
 
@@ -187,11 +191,33 @@ export function setup({
   // ---------------- //
   // | The forecast | //
   // ---------------- //
-  // Open-Meteo (no account needed), kept for 30 minutes; the last good one  //
-  // is shown if it can't be reached.                                        //
+  // Open-Meteo (no account needed), kept for 10 minutes; the last good one  //
+  // is shown if it can't be reached. One request at a time, however many   //
+  // screens ask, and after one fails none for a while (a minute, then       //
+  // twice as long each time, up to 10): Open-Meteo turns away a home that   //
+  // keeps asking while it's busy.                                           //
+  let asking: Promise<unknown> | null = null;
+  let pause = 0; // after a failure: how long until the next try (ms)
+  let nextTry = 0;
+  let lastError: Error | null = null;
   async function weather() {
     if (w.lat === null || w.lon === null) return null;
     if (weatherCache && Date.now() - weatherAt < 10 * 60 * 1000) return weatherCache; // fresh enough to catch rain starting
+    if (Date.now() < nextTry && lastError) throw lastError; // (not yet: it failed a moment ago)
+    asking ??= ask()
+      .then(
+        wx => ((pause = 0), (lastError = null), wx),
+        (e: Error) => {
+          pause = Math.min(10 * 60 * 1000, pause ? pause * 2 : weatherEvery);
+          nextTry = Date.now() + pause;
+          lastError = e;
+          throw e;
+        }
+      )
+      .finally(() => (asking = null));
+    return asking;
+  }
+  async function ask() {
     const url =
       `${w.base}/v1/forecast?latitude=${w.lat}&longitude=${w.lon}` +
       '&current=temperature_2m,weather_code' +
@@ -237,7 +263,8 @@ export function setup({
       return weatherCache;
     }
   }
-  // A wall only asks when it loads: a new forecast (every 10 minutes, or a minute after one failed) is sent to it
+  // A wall only asks when it loads: a new forecast (every 10 minutes, or after a failure once the pause is over)
+  // is sent to it
   const every = setInterval(async () => {
     const before = weatherCache;
     await forecast();

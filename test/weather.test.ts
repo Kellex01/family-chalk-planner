@@ -9,9 +9,11 @@
 
  Purpose:
      The weather in the Notes column, against a stand-in Open-Meteo: when
-     it can't be reached the log says why (once), the board tries again a
-     minute later and sends the screens the forecast when it has one, and
-     the last good forecast is kept while Open-Meteo is away.
+     it can't be reached the log says why (once), many screens asking at
+     once ask Open-Meteo once, nobody asks again during the pause after a
+     failure, the board tries again by itself and sends the screens the
+     forecast when it has one, and the last good forecast is kept while
+     Open-Meteo is away.
 ===============================================================================
  CHANGELOG
 ===============================================================================
@@ -45,7 +47,9 @@ const FORECAST = {
 
 test('the weather comes back by itself, and the last good forecast is kept', async t => {
   let up = false;
+  let asked = 0;
   const meteo = http.createServer((_req, res) => {
+    asked++;
     if (!up) return res.writeHead(503, { 'Content-Type': 'application/json' }).end('{"error":true,"reason":"busy"}');
     res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(FORECAST));
   });
@@ -74,16 +78,19 @@ test('the weather comes back by itself, and the last good forecast is kept', asy
   });
   const wx = async () => ((await (await fetch(base + '/api/extras')).json()) as { weather: unknown }).weather;
 
-  // Open-Meteo away: no weather, and the log says why, once
-  assert.equal(await wx(), null);
-  await new Promise(r => setTimeout(r, 100));
+  // Open-Meteo away: no weather, and the log says why, once; five screens asking at once ask Open-Meteo once
+  assert.deepEqual(await Promise.all([wx(), wx(), wx(), wx(), wx()]), [null, null, null, null, null]);
+  assert.equal(asked, 1);
   assert.equal(warned.length, 1);
   assert.match(warned[0], /Open-Meteo answered 503: busy/);
+  // and during the pause after it failed, nobody asks it again
+  await wx();
+  assert.equal(asked, 1);
   assert.equal(sent.length, 0, 'nothing new to show');
 
-  // back: the board gets it by itself and tells the screens
+  // back: the board gets it by itself (after the pause) and tells the screens
   up = true;
-  await new Promise(r => setTimeout(r, 100));
+  for (let i = 0; i < 100 && !sent.includes('extras'); i++) await new Promise(r => setTimeout(r, 20));
   assert.ok(sent.includes('extras'));
   assert.deepEqual(await wx(), {
     now: { temp: 41, kind: 'cloud' },
