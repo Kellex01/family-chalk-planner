@@ -4,6 +4,17 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## 1.4.3 — Fixes
+- **Fixed:** the weather could go missing from the Notes column for good: if the board couldn't get the forecast
+  when a screen loaded, the screen never asked again. The board now tries again every minute until it has one
+  and shows it on every screen, gets a new forecast every 10 minutes (so the wall's temperature keeps up through
+  the day), keeps the last good one while the forecast can't be reached, and says why in its log.
+- **Fixed:** while the weather service was busy, the board kept asking it, several times for each screen,
+  which could keep a home turned away. Now it asks once however many screens want the weather, and after a
+  failed try it waits (a minute, then longer, up to 10 minutes) before asking again.
+- **Fixed:** in 🗓️ Week's Split View, a border's pictures (the lights) went over the Meal Plan and the other spaces
+  under the week. The border now goes round the week and the spaces together, with the spaces inside it.
+
 ## 1.4.2 — The C9 lights, on every screen
 - **Fixed:** after 1.4.1, a screen that had shown the lights before kept the old round bulbs: screens keep a
   picture for a year. A picture's address now changes with each update, so a picture redrawn in an update

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | extras.ts
 ===============================================================================
- Version:   1.2.4
+ Version:   1.4.3
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-22
+ Updated:   2026-12-01
 
  Purpose:
      The top of the Notes column: weather (Open-Meteo, no account needed)
@@ -45,6 +45,18 @@
 
  1.2.4    2026-11-22   joshua    /api/extras: notes.weekSet, whether the
                         claude    week's own pages were picked.
+
+ 1.4.3    2026-12-01   joshua    The weather: the last good forecast when
+                        claude    Open-Meteo can't be reached, why it couldn't
+                                  in the log (once), and a new forecast every
+                                  10 minutes (a minute after one failed), sent
+                                  to the screens. A wall only asked when it
+                                  loaded, so a forecast that failed then left
+                                  Notes without the weather. One request to
+                                  Open-Meteo at a time, and a pause after one
+                                  fails (1 minute, doubling up to 10): every
+                                  screen asking again kept a busy Open-Meteo
+                                  turning the home away.
 ===============================================================================
 */
 
@@ -157,29 +169,64 @@ export interface ExtrasDeps {
   today: () => string;
   weather: { lat: number | null; lon: number | null; unit: 'fahrenheit' | 'celsius'; timeZone: string; base: string };
   trashDay: number | null; // the starting value, until it's set in ⚙️
+  weatherEvery?: number; // how often a forecast that's due is fetched (ms; the tests' is short)
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // -------------- //
 // | The routes | //
 // -------------- //
-export function setup({ app, kvGet, kvSet, broadcast, today, weather: w, trashDay }: ExtrasDeps) {
+export function setup({
+  app,
+  kvGet,
+  kvSet,
+  broadcast,
+  today,
+  weather: w,
+  trashDay,
+  weatherEvery = 60_000
+}: ExtrasDeps) {
   let weatherCache: unknown = null;
   let weatherAt = 0;
   // ---------------- //
   // | The forecast | //
   // ---------------- //
-  // Open-Meteo (no account needed), kept for 30 minutes; the last good one  //
-  // is shown if it can't be reached.                                        //
+  // Open-Meteo (no account needed), kept for 10 minutes; the last good one  //
+  // is shown if it can't be reached. One request at a time, however many   //
+  // screens ask, and after one fails none for a while (a minute, then       //
+  // twice as long each time, up to 10): Open-Meteo turns away a home that   //
+  // keeps asking while it's busy.                                           //
+  let asking: Promise<unknown> | null = null;
+  let pause = 0; // after a failure: how long until the next try (ms)
+  let nextTry = 0;
+  let lastError: Error | null = null;
   async function weather() {
     if (w.lat === null || w.lon === null) return null;
     if (weatherCache && Date.now() - weatherAt < 10 * 60 * 1000) return weatherCache; // fresh enough to catch rain starting
+    if (Date.now() < nextTry && lastError) throw lastError; // (not yet: it failed a moment ago)
+    asking ??= ask()
+      .then(
+        wx => ((pause = 0), (lastError = null), wx),
+        (e: Error) => {
+          pause = Math.min(10 * 60 * 1000, pause ? pause * 2 : weatherEvery);
+          nextTry = Date.now() + pause;
+          lastError = e;
+          throw e;
+        }
+      )
+      .finally(() => (asking = null));
+    return asking;
+  }
+  async function ask() {
     const url =
       `${w.base}/v1/forecast?latitude=${w.lat}&longitude=${w.lon}` +
       '&current=temperature_2m,weather_code' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
       `&temperature_unit=${w.unit}&timezone=${encodeURIComponent(w.timeZone)}&forecast_days=2`;
-    const j = (await (await fetch(url, { signal: AbortSignal.timeout(8000) })).json()) as Forecast;
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const j = (await r.json().catch(() => ({}))) as Forecast & { reason?: string };
+    if (!r.ok || !j.current || !j.daily)
+      throw new Error(`Open-Meteo answered ${r.status}${j.reason ? ': ' + j.reason : ''}`);
     const d = j.daily;
     weatherCache = {
       now: { temp: Math.round(j.current.temperature_2m), kind: weatherKind(j.current.weather_code) },
@@ -198,6 +245,32 @@ export function setup({ app, kvGet, kvSet, broadcast, today, weather: w, trashDa
     weatherAt = Date.now();
     return weatherCache;
   }
+  // The forecast, or the last good one when it can't be had (none yet after a restart); why, in the log once
+  let failing = false;
+  async function forecast() {
+    try {
+      const wx = await weather();
+      if (failing) console.log('Chalk Planner: the weather is back.');
+      failing = false;
+      return wx;
+    } catch (e) {
+      const c = (e as { cause?: { code?: string; message?: string } }).cause;
+      if (!failing)
+        console.warn(
+          `Chalk Planner: couldn't get the weather from ${w.base}: ${(e as Error).message}${c ? ` (${c.code || c.message})` : ''}`
+        );
+      failing = true;
+      return weatherCache;
+    }
+  }
+  // A wall only asks when it loads: a new forecast (every 10 minutes, or after a failure once the pause is over)
+  // is sent to it
+  const every = setInterval(async () => {
+    const before = weatherCache;
+    await forecast();
+    if (weatherCache !== before) broadcast('extras', {});
+  }, weatherEvery);
+  every.unref?.(); // (never keeps the server running by itself)
 
   const trashCfg = () => (kvGet('trash') as TrashCfg | null) || { day: trashDay, recycle: { mode: 'same' } };
   // ------------------------- //
@@ -304,12 +377,7 @@ export function setup({ app, kvGet, kvSet, broadcast, today, weather: w, trashDa
   // | Everything at once | //
   // ---------------------- //
   app.get('/api/extras', async (_req, res) => {
-    let wx = null;
-    try {
-      wx = await weather();
-    } catch {
-      /* the board still works without weather */
-    }
+    const wx = await forecast(); // (the board still works without weather)
     const cfg = trashCfg();
     res.json({ weather: wx, trash: trash(), trashDay: cfg.day, bins: cfg, notes: notesCfg() });
   });

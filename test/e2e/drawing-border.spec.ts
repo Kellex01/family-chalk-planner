@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | drawing-border.spec.ts
 ===============================================================================
- Version:   1.4.2
+ Version:   1.4.3
  Author:    Joshua D. Miller, Colby Way, Claude
  Updated:   2026-12-01
 
@@ -33,6 +33,9 @@
  1.4.2    2026-12-01   joshua    The lights' addresses carry the board's
                         claude    version (a redrawn bulb shows after an
                                   update).
+
+ 1.4.3    2026-12-01   joshua    Split View: no bulb on the spaces under the
+                        claude    week.
 ===============================================================================
 */
 
@@ -206,4 +209,42 @@ test('the border popup: the lights and holly borders are there', async ({ as, bo
   // the board's version in the address: a bulb redrawn in an update shows, not the one the screen kept
   await expect(page.locator('#borderLayer img').first()).toHaveAttribute('src', /cp-bulb-red\.svg\?v=\d+\.\d+\.\d+$/);
   await page.locator('#borderSheet').getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('week view, Split View: the spaces under the week sit inside the lights', async ({ as, board }) => {
+  const page = await as('family', { context: { viewport: { width: 1280, height: 800 } } });
+  await page.goto(page.url().replace(/edit$/, 'week'));
+  await page.waitForSelector('#grid .day');
+  // (a week across two months: the border is either month's)
+  const days = await page
+    .locator('#grid .day')
+    .evaluateAll(els => els.map(e => e.getAttribute('data-date')!.slice(0, 7)));
+  const months = [...new Set(days)];
+  const lights = 'cp-bulb-red cp-bulb-gold cp-bulb-green cp-bulb-blue cp-bulb-pink cp-bulb-purple'.split(' ');
+  for (const ym of months)
+    await board.admin.post('/api/border', { ym, border: { items: lights, color: '#F2D479', size: 'm' } });
+  const view = (v: object) =>
+    page.evaluate(
+      v =>
+        fetch('api/weekview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Chalk': '1' },
+          body: JSON.stringify(v)
+        }),
+      v
+    );
+  await view({ split: true, a: 'meals', b: 'draw' });
+  await page.reload();
+  await expect(page.locator('.slate .under .space')).toHaveCount(2);
+  await expect(page.locator('#borderLayer img').first()).toBeVisible();
+  const under = (await page.locator('.slate .under').boundingBox())!;
+  const spaces = await page.locator('.slate .under .space').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
+  const bulbs = await page.locator('#borderLayer img').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
+  // no bulb on a space: each one is outside all of them
+  for (const b of bulbs)
+    for (const s of spaces)
+      expect(b.right <= s.left || b.left >= s.right || b.bottom <= s.top || b.top >= s.bottom).toBe(true);
+  expect(bulbs.some(b => b.top >= under.y + under.height - 60)).toBe(true); // (the bottom row is under the spaces)
+  await view({ split: false, a: 'photos', b: 'draw' });
+  for (const ym of months) await board.admin.post('/api/border', { ym, border: null });
 });
