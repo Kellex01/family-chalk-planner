@@ -5,6 +5,10 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 (while below 1.0, a new minor version can change how things work).
 
 ## 1.4.3 — Fixes
+- **Fixed:** the weather could go missing from the Notes column for good: if the board couldn't get the forecast
+  when a screen loaded, the screen never asked again. The board now tries again every minute until it has one
+  and shows it on every screen, gets a new forecast every 10 minutes (so the wall's temperature keeps up through
+  the day), keeps the last good one while the forecast can't be reached, and says why in its log.
 - **Fixed:** in 🗓️ Week's Split View, a border's pictures (the lights) went over the Meal Plan and the other spaces
   under the week. The border now goes round the week and the spaces together, with the spaces inside it.
 
