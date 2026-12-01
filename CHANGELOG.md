@@ -4,6 +4,12 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## 1.4.1 — Today's pickup, and C9 lights
+- **Fixed:** the trash pickup in the Notes column now moves to the new day by itself at midnight. It said
+  “Tomorrow” until the board was reloaded (the weather there too).
+- **The twinkling lights are C9 bulbs**, the classic cone-shaped Christmas lights with a ribbed socket: in the
+  lights border round the calendar, and on the twinkling garland and string of lights.
+
 ## 1.4.0 — Kids & family
 - **New: morning and bedtime routines.** A daily chore can be part of the morning or bedtime routine, at a time.
   A routine shows as its steps in order, the next one marked, with how many days in a row it was finished

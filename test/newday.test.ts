@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | newday.test.ts
 ===============================================================================
- Version:   1.1.1
+ Version:   1.4.1
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-18
- Updated:   2026-11-18
+ Updated:   2026-12-01
 
  Purpose:
      A new day: every screen is told once when the board's date changes
@@ -17,6 +17,8 @@
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
  1.1.1    2026-11-18   joshua    New file.
+                        claude
+ 1.4.1    2026-12-01   joshua    The trash pickup and weather are told too.
                         claude
 ===============================================================================
 */
@@ -39,7 +41,8 @@ test('every screen is told once when the day changes', async () => {
   await new Promise(r => setTimeout(r, 70));
   assert.deepEqual(sent, [
     ['calendar', { ym: 'any', newDay: '2026-11-18' }],
-    ['countdowns', {}]
+    ['countdowns', {}],
+    ['extras', {}]
   ]);
   stop();
 });

@@ -3,9 +3,9 @@
 ===============================================================================
  Family Chalk Planner | Clipart | garland.py
 ===============================================================================
- Version:   0.16.0
+ Version:   1.4.1
  Author:    Joshua D. Miller, Claude
- Updated:   2026-11-10
+ Updated:   2026-12-01
 
  Purpose:
      Draws the board's own Christmas pictures (garlands, lights, a wreath,
@@ -26,6 +26,8 @@
  -------   ----------   -------   --------------------------------------------
  0.16.0    2026-11-10   joshua    New file.
                         claude
+ 1.4.1    2026-12-01   joshua    The twinkling lights are C9 bulbs: a ribbed
+                        claude    socket and a ridged cone to a rounded tip.
 ===============================================================================
 """
 
@@ -344,14 +346,21 @@ def twinkle(dur, begin, low=0.35):
 
 
 def tw_bulb(x, y, color, dur, begin, k=1.0):
-    """A bulb hanging from (x, y), glowing and twinkling."""
+    """A C9 bulb hanging from (x, y), glowing and twinkling: a ribbed socket,
+    then a ridged cone that narrows to a rounded tip."""
+    cone = "M-3.4 5 C-7 7 -7.4 12.5 -5 16.5 C-3.2 19.6 -1.4 22.4 0 23.4 C1.4 22.4 3.2 19.6 5 16.5 C7.4 12.5 7 7 3.4 5Z"
     return (
         f'<g transform="translate({f(x)} {f(y)}) scale({f(k)})">'
-        f'<ellipse cx="0" cy="11" rx="8" ry="10" fill="{color}" opacity=".22">{twinkle(dur, begin, 0)}</ellipse>'
-        '<rect x="-2.6" y="-1" width="5.2" height="5" rx="1" fill="#3A3A36"/>'
+        f'<path d="{cone}" transform="translate(0 -2) scale(1.3)" fill="{color}" opacity=".22">'
+        f'{twinkle(dur, begin, 0)}</path>'
         f'<g>{twinkle(dur, begin)}'
-        f'<ellipse cx="0" cy="11" rx="5" ry="7.6" fill="{color}"/>'
-        '<ellipse cx="-1.6" cy="8.4" rx="1.4" ry="2.8" fill="#fff" opacity=".6"/></g>'
+        f'<path d="{cone}" fill="{color}"/>'
+        '<path d="M-1.6 5.6 C-3.4 10 -2.6 16 0 23 M1.6 5.6 C3.4 10 2.6 16 0 23" fill="none" stroke="#000" '
+        'stroke-opacity=".18" stroke-width=".7"/>'
+        '<path d="M-3.6 7.5 C-5.2 10 -5 13.5 -3.4 16.5" fill="none" stroke="#fff" stroke-opacity=".6" '
+        'stroke-width="1.4" stroke-linecap="round"/></g>'
+        '<rect x="-3.4" y="-1.5" width="6.8" height="7" rx="1.2" fill="#2E4A2E"/>'
+        '<path d="M-3.4 1H3.4M-3.4 3.2H3.4" stroke="#1d2f1d" stroke-width=".8"/>'
         "</g>"
     )
 
@@ -363,7 +372,7 @@ BULB_COLOR = {"red": RED, "gold": GOLD, "green": GREEN, "blue": BLUE, "pink": PI
 
 def border_bulb(name):
     dur, begin = BULB_PACE[name]
-    return tw_bulb(15, 6, BULB_COLOR[name], dur, begin, 1.25), 30, 36
+    return tw_bulb(15, 6, BULB_COLOR[name], dur, begin, 1.05), 30, 36
 
 
 def garland_lights_twinkle():
