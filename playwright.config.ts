@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Build | playwright.config.ts
 ===============================================================================
- Version:   0.14.2
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
- Updated:   2026-11-08
+ Updated:   2026-11-28
 
  Purpose:
      Browser tests: the board as each screen sees it (tablet, wall, family
@@ -28,10 +28,17 @@
 
  0.14.2    2026-11-08   joshua    Two workers, each with its own board.
                         claude
+
+ 1.4.0     2026-11-28   joshua    BROWSER=firefox or webkit runs the same
+                        claude    tests in those browsers.
+
+                                  CHROMIUM_PATH only for Chromium.
 ===============================================================================
 */
 
 import { defineConfig } from '@playwright/test';
+
+const browserName = (process.env.BROWSER as 'chromium' | 'firefox' | 'webkit' | undefined) || 'chromium';
 
 export default defineConfig({
   testDir: 'test/e2e',
@@ -43,11 +50,14 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
+    // BROWSER=firefox or webkit (Safari's engine): the same tests in the other browsers the build targets (CI)
+    browserName,
     viewport: { width: 1180, height: 820 }, // an iPad in landscape
     hasTouch: true,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     // another Chromium than Playwright's own (a machine that has one installed already)
-    launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
+    launchOptions:
+      browserName === 'chromium' && process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
   }
 });

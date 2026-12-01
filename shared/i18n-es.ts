@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Shared | i18n-es.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
  Updated:   2026-11-28
@@ -35,6 +35,10 @@
 
  1.3.0    2026-11-26   joshua    The month arrows' setting.
                         claude
+
+ 1.4.0     2026-11-28   joshua    The words for kids & family: routines, My
+                        claude    day, timers until a time, big days, chalk
+                                  notes, the garland.
 ===============================================================================
 */
 
@@ -107,7 +111,6 @@ export const ES: Dict = {
   'Offline - showing what it had': 'Sin conexión: se muestra lo que tenía',
   'It’s today!': '¡Es hoy!',
   'to go': 'para que llegue',
-  'A paper chain with {0} links, one for each day': 'Una cadena de papel con {0} eslabones, uno por cada día',
   '30 minutes': '30 minutos',
   '1 hour': '1 hora',
   '1½ hours': '1½ horas',
@@ -1716,5 +1719,73 @@ export const ES: Dict = {
   'Delete “{0}”?': '¿Borrar “{0}”?',
   'Just {0}': 'Solo {0}',
   'Remove {0}': 'Quitar {0}',
-  'Saved “{0}” to Stamps': '“{0}” se guardó en Dibujos'
+  'Saved “{0}” to Stamps': '“{0}” se guardó en Dibujos',
+  // routines and picture chores (1.4.0)
+  'Any time': 'A cualquier hora',
+  Morning: 'Mañana',
+  Bedtime: 'Hora de dormir',
+  'Part of a routine': 'Parte de una rutina',
+  At: 'A las',
+  'A picture': 'Una imagen',
+  'Another picture': 'Otra imagen',
+  'No picture': 'Sin imagen',
+  'Find a picture': 'Buscar una imagen',
+  '{#0} mornings in a row': '{0} mañanas seguidas',
+  '{#0} bedtimes in a row': '{0} noches seguidas',
+  'Fills by itself when they finish a chore or a routine': 'Se llena sola cuando termina una tarea o una rutina',
+  Nobody: 'Nadie',
+  // 🌟 My day (1.4.0)
+  'My day': 'Mi día',
+  '{0}’s day': 'El día de {0}',
+  'Nothing just for you today': 'Hoy no hay nada solo para ti',
+  'Mark the kids in Chores (Change the list) to see their day.':
+    'Marca a los niños en Tareas (Cambiar la lista) para ver su día.',
+  // timers until a time (1.4.0)
+  'For some minutes': 'Unos minutos',
+  'Until a time': 'Hasta una hora',
+  // big days (1.4.0)
+  'Happy birthday!': '¡Feliz cumpleaños!',
+  'Big days: on a birthday, or a day starred ⭐ for a countdown, the board gets a border, the name big in Notes and a little confetti':
+    'Días especiales: en un cumpleaños, o un día marcado con ⭐ para una cuenta atrás, el tablero tiene un borde, el nombre en grande en Notas y un poco de confeti',
+  // chalk notes from a phone (1.4.0)
+  'Chalk note': 'Nota de tiza',
+  'Write a few words': 'Escribe unas palabras',
+  'Back at 6': 'Vuelvo a las 6',
+  'Or draw': 'O dibuja',
+  'Draw here': 'Dibuja aquí',
+  'On the wall now. It’s wiped by itself in a day.': 'Ya está en la pizarra. Se borra sola en un día.',
+  'Send to the wall': 'Enviar a la pizarra',
+  'Wipe it': 'Borrarla',
+  'Write or draw something first': 'Primero escribe o dibuja algo',
+  'That drawing is too big': 'Ese dibujo es demasiado grande',
+  'That drawing couldn’t be read': 'No se pudo leer ese dibujo',
+  Colorful: 'De colores',
+  'A garland with {#0} on it, one for each day': 'Una guirnalda con {0}, uno por cada día',
+  // a screen off through Home Assistant or FreeKiosk (1.4.0)
+  '📴 Screen off through:': '📴 Apagar la pantalla con:',
+  'Screen off through, on {0}': 'Apagar la pantalla con, en {0}',
+  'The screen itself (Fully Kiosk, or its own sleep)': 'La propia pantalla (Fully Kiosk, o su propio reposo)',
+  'Home Assistant entity for {0}': 'Entidad de Home Assistant para {0}',
+  'FreeKiosk address for {0}': 'Dirección de FreeKiosk para {0}',
+  'FreeKiosk API key for {0}': 'Clave de la API de FreeKiosk para {0}',
+  'Key saved (type to change)': 'Clave guardada (escribe para cambiarla)',
+  'API key (if it has one)': 'Clave de la API (si tiene)',
+  'Home Assistant can turn screens off only when the board is the Home Assistant app':
+    'Home Assistant solo puede apagar pantallas cuando el tablero es la app de Home Assistant',
+  'Type the entity, like switch.kitchen_tablet_screen': 'Escribe la entidad, como switch.kitchen_tablet_screen',
+  'Type the tablet’s address on your home network, like 192.168.1.40 (FreeKiosk shows it)':
+    'Escribe la dirección de la tableta en tu red de casa, como 192.168.1.40 (FreeKiosk la muestra)',
+  'That key doesn’t look right': 'Esa clave no parece correcta',
+  'Pick Home Assistant or FreeKiosk': 'Elige Home Assistant o FreeKiosk',
+  'FreeKiosk didn’t accept the key': 'FreeKiosk no aceptó la clave',
+  'FreeKiosk’s control commands are turned off': 'Los comandos de control de FreeKiosk están desactivados',
+  // the quick buttons beside the ☰ (Colby Way, 1.4.0)
+  'Back to today': 'Volver a hoy',
+  'Full screen': 'Pantalla completa',
+  'The quick buttons beside the ☰': 'Los botones rápidos junto al ☰',
+  'Up to {#0} quick buttons beside the ☰ (on the calendar): up to 4 in a row (smaller as there are more), then two rows of 3. Tap to add or take one away; a seventh takes the place of the first.':
+    'Hasta {0} botones rápidos junto al ☰ (en el calendario): hasta 4 en una fila (más pequeños cuantos más hay), luego dos filas de 3. Toca para añadir o quitar uno; un séptimo ocupa el lugar del primero.',
+  'Pick up to 6 quick buttons': 'Elige hasta 6 botones rápidos',
+  'Nothing in this style: try another word, or the other style':
+    'Nada en este estilo: prueba otra palabra, o el otro estilo'
 };

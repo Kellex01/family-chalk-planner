@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Month.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-26
+ Updated:   2026-11-30
 
  Purpose:
      The month: its name, the weekdays, and a box per day with its events,
@@ -78,6 +78,10 @@
 
  1.3.0    2026-11-26   joshua    The month arrows can fade when nobody's
                         claude    touching the screen. The grid by hand.
+
+ 1.4.0     2026-11-30   joshua    The border follows a taller board.
+                        colby
+                        claude
 ===============================================================================
 */
 
@@ -456,7 +460,7 @@ export function Month({
           {weeks}
           {handGrid && <HandGrid rows={nWeeks} color={handGrid.color} res={handGrid.res} seed={g.y * 100 + g.m} />}
         </div>
-        {border && <BorderLayer border={border} wide={wide} />}
+        {border && <BorderLayer border={border} wide={wide} extra={height - 642} />}
       </div>
       {under && <div className="under">{under}</div>}
     </div>
@@ -519,7 +523,7 @@ export type Border = { items: string[]; color: string; size: 's' | 'm' | 'l' };
 const BORDER_SZ = { s: 20, m: 26, l: 34 };
 const CAL_H = GRID_H + 28;
 export const borderSrc = (n: string, color: string) => clipSrc(n, color);
-function BorderLayer({ border: b, wide }: { border: Border; wide: boolean }) {
+function BorderLayer({ border: b, wide, extra }: { border: Border; wide: boolean; extra: number }) {
   const sz = BORDER_SZ[b.size] || 26;
   const half = (sz + 6) / 2;
   const gap = sz * 0.45;
@@ -535,7 +539,7 @@ function BorderLayer({ border: b, wide }: { border: Border; wide: boolean }) {
   // a border of only light bulbs is a string of lights: on a wire, every bulb pointing out
   const lights = b.items.every(n => n.startsWith('cp-bulb-'));
   const W = wide ? CAL_WIDE : CAL.w; // the calendar box in board pixels (wider with the Notes column off)
-  const H = CAL_H;
+  const H = CAL_H + extra; // (a taller slate: a taller calendar)
   side(half, half, W - half, half, 180);
   side(W - half, half, W - half, H - half, -90);
   side(W - half, H - half, half, H - half, 0);

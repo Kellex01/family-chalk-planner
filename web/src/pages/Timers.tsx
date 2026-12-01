@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Timers.tsx
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      Timers (from Colby Way's board): several at once, shared by every
@@ -27,6 +27,12 @@
                         claude    with changes.
                                   The timers' names stay as typed in another
                                   language.
+
+ 1.4.0     2026-11-28   joshua    A timer can count to a clock time; each
+                        claude    shows as a ring of chalk that shrinks.
+
+                                  A timer starts from this moment's time, even
+                                  after a while with nothing running.
 ===============================================================================
 */
 
@@ -35,7 +41,8 @@ import type { Timer } from '../../../shared/lists.ts';
 import { fmtLeft, left, say, setSpeaksHere, speaksHere, useTimers } from '../lib/timers.ts';
 import { RANK } from '../lib/who.ts';
 import type { Who } from '../lib/who.ts';
-import { Btn, Field } from '../ui/bits.tsx';
+import { Btn, Field, Segs } from '../ui/bits.tsx';
+import { TimerRing } from '../ui/TimerRing.tsx';
 import { Page } from '../ui/Page.tsx';
 import { Sheet, useChanged } from '../ui/Sheet.tsx';
 import './lists.css';
@@ -51,7 +58,7 @@ const QUICK = [1, 3, 5, 10, 15, 20, 30, 45, 60];
 // | The timers page | //
 // ------------------- //
 export function Timers({ who }: { who: Who | null }) {
-  const { timers, now, change, remove, loaded } = useTimers();
+  const { timers, now, clock, change, remove, loaded } = useTimers();
   const [adding, setAdding] = useState(false);
   const [speak, setSpeak] = useState(speaksHere());
   const [err, setErr] = useState('');
@@ -62,7 +69,9 @@ export function Timers({ who }: { who: Who | null }) {
       e => setErr((e as Error).message)
     );
   const start = (t: Timer) =>
-    act(change({ ...t, state: 'running', endsAt: now + (t.state === 'paused' ? t.left || t.duration : t.duration) }));
+    act(
+      change({ ...t, state: 'running', endsAt: clock() + (t.state === 'paused' ? t.left || t.duration : t.duration) })
+    );
   return (
     <Page
       id="timers"
@@ -84,8 +93,11 @@ export function Timers({ who }: { who: Who | null }) {
           return (
             <section className={'section timer ' + t.state} key={t.id}>
               <h3 translate="no">{t.name}</h3>
-              <div className="tleft chalk" aria-live={t.state === 'done' ? 'assertive' : 'off'}>
-                {t.state === 'done' ? 'Done!' : fmtLeft(ms)}
+              <div className="row trow">
+                <TimerRing t={t} now={now} size={84} label={false} />
+                <div className="tleft chalk" aria-live={t.state === 'done' ? 'assertive' : 'off'}>
+                  {t.state === 'done' ? 'Done!' : fmtLeft(ms)}
+                </div>
               </div>
               {can && (
                 <div className="segs">
@@ -120,9 +132,10 @@ export function Timers({ who }: { who: Who | null }) {
       {adding && (
         <NewTimer
           onClose={() => setAdding(false)}
-          onStart={(name, minutes) => {
-            const duration = Math.round(minutes * 60000);
-            act(change({ name, duration, state: 'running', endsAt: now + duration }));
+          onStart={(name, minutes, until) => {
+            const at = clock(); // (this moment: the page may have been open a while with nothing running)
+            const duration = until ? msUntil(until, at) : Math.round(minutes * 60000);
+            act(change({ name, duration, state: 'running', endsAt: at + duration }));
             setAdding(false);
           }}
         />
@@ -135,16 +148,34 @@ export function Timers({ who }: { who: Who | null }) {
 // --------------- //
 // | A new timer | //
 // --------------- //
-function NewTimer({ onClose, onStart }: { onClose: () => void; onStart: (name: string, minutes: number) => void }) {
+// For a number of minutes, or until a time ("until we leave at 8:15": the   //
+// next 8:15 on this screen's clock)                                         //
+export function msUntil(hm: string, now: number) {
+  const [h, m] = hm.split(':').map(Number);
+  const at = new Date(now);
+  at.setHours(h, m, 0, 0);
+  if (at.getTime() <= now) at.setDate(at.getDate() + 1);
+  return at.getTime() - now;
+}
+function NewTimer({
+  onClose,
+  onStart
+}: {
+  onClose: () => void;
+  onStart: (name: string, minutes: number, until?: string) => void;
+}) {
   const [name, setName] = useState('');
   const [min, setMin] = useState(10);
-  const changed = useChanged({ name, min }); // (✕ with changes: "Discard your changes?")
+  const [mode, setMode] = useState<'for' | 'until'>('for');
+  const [until, setUntil] = useState('');
+  const changed = useChanged({ name, min, until }); // (✕ with changes: "Discard your changes?")
   return (
     <Sheet title="A new timer" onClose={onClose} dirty={changed}>
       <form
         onSubmit={e => {
           e.preventDefault();
-          onStart(name.trim() || 'Timer', min);
+          if (mode === 'until' && !until) return;
+          onStart(name.trim() || 'Timer', min, mode === 'until' ? until : undefined);
         }}
         style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
       >
@@ -155,21 +186,43 @@ function NewTimer({ onClose, onStart }: { onClose: () => void; onStart: (name: s
           placeholder="Pasta"
           onChange={e => setName(e.target.value)}
         />
-        <div className="segs" aria-label="Minutes">
-          {QUICK.map(m => (
-            <button key={m} type="button" className={'seg' + (m === min ? ' on' : '')} onClick={() => setMin(m)}>
-              {m < 60 ? `${m} min` : '1 hour'}
-            </button>
-          ))}
-        </div>
-        <Field
-          label="Minutes"
-          type="number"
-          min={1}
-          max={1440}
-          value={min}
-          onChange={e => setMin(Math.max(1, +e.target.value || 1))}
+        <Segs
+          label="How long"
+          value={mode}
+          options={[
+            ['for', 'For some minutes'],
+            ['until', 'Until a time']
+          ]}
+          onChange={setMode}
         />
+        {mode === 'for' ? (
+          <>
+            <div className="segs" aria-label="Minutes">
+              {QUICK.map(m => (
+                <button key={m} type="button" className={'seg' + (m === min ? ' on' : '')} onClick={() => setMin(m)}>
+                  {m < 60 ? `${m} min` : '1 hour'}
+                </button>
+              ))}
+            </div>
+            <Field
+              label="Minutes"
+              type="number"
+              min={1}
+              max={1440}
+              value={min}
+              onChange={e => setMin(Math.max(1, +e.target.value || 1))}
+            />
+          </>
+        ) : (
+          <Field
+            label="Until"
+            id="tUntil"
+            type="time"
+            required
+            value={until}
+            onChange={e => setUntil(e.target.value)}
+          />
+        )}
         <div className="actions">
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn kind="go" type="submit">

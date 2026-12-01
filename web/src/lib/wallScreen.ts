@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Helpers | wallScreen.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-21
- Updated:   2026-11-26
+ Updated:   2026-11-28
 
  Purpose:
      What a screen on the wall needs from the browser (a paired screen with
@@ -35,9 +35,13 @@
                         claude    turns the screen off, or it isn't kept
                                   awake. awakeNow: whether it is, for the
                                   admin console.
+
+ 1.4.0     2026-11-28   joshua    Turning the screen off through Home
+                        claude    Assistant or FreeKiosk (the board does it).
 ===============================================================================
 */
 
+import { post } from './api.ts';
 import { useEffect } from 'react';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -105,10 +109,11 @@ function keepAwake() {
   };
 }
 
-// overnight, "turn the screen off": Fully Kiosk turns it off itself (and on again after); anywhere else the
-// screen is no longer kept awake, so it sleeps when the device's own setting says (black meanwhile)
+// overnight, "turn the screen off": Fully Kiosk turns it off itself (and on again after); the board turns it
+// off through Home Assistant or FreeKiosk when the admin console says how (server/screenpower.ts); anywhere
+// else the screen is no longer kept awake, so it sleeps when the device's own setting says (black meanwhile)
 type Fully = { turnScreenOff?: (keepAlive?: boolean) => void; turnScreenOn?: () => void };
-export function letScreenSleep(on: boolean) {
+export function letScreenSleep(on: boolean, until?: number | null) {
   const fully = (window as unknown as { fully?: Fully }).fully;
   try {
     if (on)
@@ -118,6 +123,8 @@ export function letScreenSleep(on: boolean) {
     /* an older Fully Kiosk: black, and the device's own sleep */
   }
   setSleepy(on);
+  // (until: when the board turns it on again by itself, in case this page is paused with the screen off)
+  void post('api/screen/power', on ? { off: true, until } : { off: false }).catch(() => {});
 }
 
 export function useWallScreen(on: boolean) {

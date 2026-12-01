@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Chores.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-26
+ Updated:   2026-11-28
 
  Purpose:
      Chores: today's, this week's and this month's, a column per person
@@ -51,6 +51,10 @@
  1.3.0    2026-11-26   joshua    Swipes through the pinned pages (lib/
                         claude    swipePages.ts), not just back; its 2
                                   quiet minutes are swipePages.ts' now.
+
+ 1.4.0     2026-11-28   joshua    Morning and bedtime routines above the
+                        claude    lists; a chore's picture; on a kid's tablet,
+                                  the timers running now.
 ===============================================================================
 */
 
@@ -67,6 +71,9 @@ import type { Who } from '../lib/who.ts';
 import { Btn } from '../ui/bits.tsx';
 import { Page } from '../ui/Page.tsx';
 import { ChoresEditor } from './ChoresEditor.tsx';
+import { Routines } from './Routines.tsx';
+import { RunningTimers } from '../ui/TimerRing.tsx';
+import { clipSrc } from '../board/clip.ts';
 import './chores.css';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -102,6 +109,9 @@ export function entries(d: ChoresView, every: Every): Entry[] {
   }
   return out;
 }
+
+// on the page's lists: routine steps are in their routines, above the lists
+const listed = (d: ChoresView, every: Every) => entries(d, every).filter(en => !en.c.routine);
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------------- //
@@ -139,7 +149,7 @@ export function Chores({ who }: { who: Who | null }) {
 
   const names = useMemo(() => Object.fromEntries((d?.people || []).map((p: Person) => [p.id, p.name])), [d]);
   const order = useMemo(() => Object.fromEntries((d?.people || []).map((p: Person, i: number) => [p.id, i])), [d]);
-  const have = d ? TABS.filter(([t]) => entries(d, t).length) : [];
+  const have = d ? TABS.filter(([t]) => listed(d, t).length) : [];
   const shown = have.some(([t]) => t === tab) ? tab : have[0]?.[0] || 'day';
   // ------------------------ //
   // | Who may tick it here | //
@@ -176,7 +186,7 @@ export function Chores({ who }: { who: Who | null }) {
   const groups = useMemo(() => {
     if (!d) return [];
     const map = new Map<string, { who: string[]; list: Entry[] }>();
-    for (const en of entries(d, shown)) {
+    for (const en of listed(d, shown)) {
       const w = [...en.who].sort((a, b) => order[a] - order[b]);
       const k = w.join(',');
       if (!map.has(k)) map.set(k, { who: w, list: [] });
@@ -224,10 +234,12 @@ export function Chores({ who }: { who: Who | null }) {
           <CountdownCard c={next} sleeps={sleeps} chain />
         </div>
       )}
+      {d?.mine && <RunningTimers />}
+      {d && <Routines d={d} can={can} tick={tick} big={!!d.mine} />}
       {d && have.length > 0 && (
         <div className="chtabs" id="chTabs">
           {have.map(([t, label]) => {
-            const left = entries(d, t).filter(en => en.done < en.c.times).length;
+            const left = listed(d, t).filter(en => en.done < en.c.times).length;
             return (
               <button key={t} type="button" className={t === shown ? 'on' : ''} onClick={() => setTab(t)}>
                 {label}
@@ -272,6 +284,7 @@ export function Chores({ who }: { who: Who | null }) {
                     <span className="box chbox" aria-hidden="true">
                       {full ? '✓' : ''}
                     </span>
+                    {c.icon && <img className="chpic" alt="" src={clipSrc(c.icon)} />}
                     <span className="t ct">
                       <span translate="no">{c.title}</span>
                       {c.times > 1 && (

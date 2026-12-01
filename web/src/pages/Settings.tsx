@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Settings.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-11-30
 
  Purpose:
      ⚙️ Settings on the board. Admins also get the calendar (Google
@@ -76,6 +76,13 @@
 
  1.3.0    2026-11-28   joshua    Which album shows beside the month's name,
                         claude    in the slideshow, a month and a time.
+
+ 1.4.0     2026-11-28   joshua    Birthdays: big days.
+                        claude
+
+ 1.4.0     2026-11-30   joshua    This screen: the quick buttons beside the ☰.
+                        colby
+                        claude
 ===============================================================================
 */
 
@@ -95,7 +102,7 @@ import { MONTHS } from '../board/Month.tsx';
 import { LookFields } from '../ui/LookCard.tsx';
 import { CloseX } from '../ui/Sheet.tsx';
 import { useShell } from '../ui/Shell.tsx';
-import { DOCK_BTNS, DOCK_MAX, MENU_STYLES, setMenuPref, useMenuPref } from '../lib/menuStyle.ts';
+import { DOCK_BTNS, DOCK_MAX, MENU_STYLES, QUICK_MAX, setMenuPref, useMenuPref } from '../lib/menuStyle.ts';
 import { setSleeps, useSleeps } from '../lib/countdowns.ts';
 import { SPACES, setWeekFrom, setWeekView, useWeekFrom, useWeekView } from '../lib/weekFrom.ts';
 import type { WeekView } from '../lib/weekFrom.ts';
@@ -529,12 +536,14 @@ function Holidays() {
 // ------------- //
 // | Birthdays | //
 // ------------- //
-// A cake on birthdays, and counting down to every one without starring it  //
+// A cake on birthdays, counting down to every one without starring it, and  //
+// big-day mode                                                              //
+type Bdays = { cake: boolean; countdown: boolean; bigday: boolean };
 function Birthdays() {
-  const b = useLive<{ cake: boolean; countdown: boolean }>('api/birthdays', ['calendar']);
+  const b = useLive<Bdays>('api/birthdays', ['calendar']);
   const sv = useSaved();
   if (!b.data) return null;
-  const set = (patch: Partial<{ cake: boolean; countdown: boolean }>) => {
+  const set = (patch: Partial<Bdays>) => {
     b.set({ ...b.data!, ...patch });
     sv.run(post('api/birthdays', patch));
   };
@@ -548,6 +557,18 @@ function Birthdays() {
         <input type="checkbox" checked={b.data.countdown} onChange={e => set({ countdown: e.target.checked })} />
         <span className="t">
           Count down to every birthday in Notes (otherwise only the ones starred ⭐ for a countdown)
+        </span>
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          id="bigdayOn"
+          checked={b.data.bigday}
+          onChange={e => set({ bigday: e.target.checked })}
+        />
+        <span className="t">
+          Big days: on a birthday, or a day starred ⭐ for a countdown, the board gets a border, the name big in Notes
+          and a little confetti
         </span>
       </label>
       {sv.line}
@@ -1095,15 +1116,33 @@ function ThisScreen() {
             </>
           )}
           {(pref.style === 'right' || pref.style === 'left') && (
-            <label className="check">
-              <input
-                id="menuStyle-draw"
-                type="checkbox"
-                checked={pref.draw}
-                onChange={e => void setMenuPref({ draw: e.target.checked })}
-              />
-              <span className="t">A ✏️ Draw button beside the ☰</span>
-            </label>
+            <>
+              <p className="dim small">
+                {`Up to ${QUICK_MAX} quick buttons beside the ☰ (on the calendar): up to 4 in a row (smaller as there are more), then two rows of 3. Tap to add or take one away; a seventh takes the place of the first.`}
+              </p>
+              <div className="segs" role="group" aria-label="The quick buttons beside the ☰">
+                {DOCK_BTNS.map(([b, icon, label]) => {
+                  const at = pref.quick.indexOf(b);
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      id={'quickPick-' + b}
+                      className={'seg' + (at >= 0 ? ' on' : '')}
+                      aria-pressed={at >= 0}
+                      onClick={() =>
+                        void setMenuPref({
+                          quick: at >= 0 ? pref.quick.filter(x => x !== b) : [...pref.quick, b].slice(-QUICK_MAX)
+                        })
+                      }
+                    >
+                      {at >= 0 && <b>{at + 1}. </b>}
+                      <span className="emoji">{icon}</span> {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           )}
         </>
       )}

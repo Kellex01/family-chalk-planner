@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | countdowns.spec.ts
 ===============================================================================
- Version:   1.2.3
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-17
- Updated:   2026-11-22
+ Updated:   2026-11-28
 
  Purpose:
      The fun countdowns: a starred event gets a picture and a badge on its
@@ -23,6 +23,15 @@
  1.2.3    2026-11-22   joshua    The starred event goes before the next
                         claude    holiday's countdown (Thanksgiving, 4 days
                                   out, was the next one instead).
+
+ 1.4.0     2026-11-28   joshua    Big days: turned on in Settings, a birthday
+                        claude    on the wall.
+
+                                  The garland suits the day.
+
+                                  The overnight hours always go back off.
+
+                                  Big-day confetti has its own class.
 ===============================================================================
 */
 
@@ -65,17 +74,22 @@ test('a starred event: its picture, a badge on its day, the big card and the pap
   await expect(card).toContainText('Grandma visits');
   await expect(card.locator('.cdnum')).toContainText(`${n} ${n === 1 ? 'sleep' : 'sleeps'} to go`);
   await expect(card.locator('.chain .link')).toHaveCount(n);
+  await expect(card.locator('.chain')).toHaveAttribute('data-garland', 'flags'); // (lights for Christmas, eggs for Easter…)
   if (process.env.SHOTS) await kid.screenshot({ path: 'test-results/cd-kid.png' });
 
   // ------------------------------------------- //
   // | The slideshow: the next one in a corner | //
   // ------------------------------------------- //
   await board.admin.post('/api/photos/settings', { night: true, from: '00:00', to: '23:59' });
-  const wall = await as('wall');
-  await expect(wall.locator('#cdCorner')).toContainText('Grandma visits');
-  await expect(wall.locator('#cdCorner')).toContainText(`${n} ${n === 1 ? 'day' : 'days'} to go`); // days on the wall
-  if (process.env.SHOTS) await wall.screenshot({ path: 'test-results/cd-slideshow.png' });
-  await board.admin.post('/api/photos/settings', { night: false, from: '21:00', to: '06:00' });
+  try {
+    const wall = await as('wall');
+    await expect(wall.locator('#cdCorner')).toContainText('Grandma visits');
+    await expect(wall.locator('#cdCorner')).toContainText(`${n} ${n === 1 ? 'day' : 'days'} to go`); // days on the wall
+    if (process.env.SHOTS) await wall.screenshot({ path: 'test-results/cd-slideshow.png' });
+  } finally {
+    // (always back off: the slideshow would cover the screens in the next tests)
+    await board.admin.post('/api/photos/settings', { night: false, from: '21:00', to: '06:00' });
+  }
 
   // ----------------------------- //
   // | On the day: "It's today!" | //
@@ -102,4 +116,29 @@ test('a starred event: its picture, a badge on its day, the big card and the pap
     await kid.screenshot({ path: 'test-results/cd-today.png' });
   }
   await board.admin.post('/api/events/delete', { ref: ev2.ref, scope: 'all', origDate: date });
+});
+
+test('big days: turned on in Settings, a birthday gets a border and the name big in Notes', async ({ as, board }) => {
+  const date = (await (await board.admin.api('/api/today')).json()).today;
+  const href = (await (await board.admin.post('/api/events', { title: 'Nora’s birthday', date, allDay: true })).json())
+    .href as string;
+  try {
+    const wall = await as('wall');
+    await expect(wall.locator('.notes h2')).toHaveText('Notes'); // off unless someone turns it on
+    await expect(wall.locator('#slate')).not.toHaveClass(/bigday/);
+    const tab = await as('tablet', { path: '/settings' });
+    await tab.locator('#bigdayOn').click();
+    await expect.poll(async () => (await (await board.admin.api('/api/birthdays')).json()).bigday).toBe(true);
+    await expect(wall.locator('#bigName')).toContainText('Nora');
+    await expect(wall.locator('#bigName')).toContainText('Happy birthday!');
+    await expect(wall.locator('#slate')).toHaveClass(/bigday/);
+    // with "reduce motion", no confetti
+    const still = await as('wall', { context: { reducedMotion: 'reduce' } });
+    await expect(still.locator('#bigName')).toBeVisible();
+    await expect(still.locator('.bigconfetti')).toHaveCount(0);
+    expect(wall.errors.concat(tab.errors, still.errors)).toEqual([]);
+  } finally {
+    await board.admin.post('/api/birthdays', { bigday: false });
+    await board.admin.post('/api/events/delete', { ref: { href }, origDate: date });
+  }
 });

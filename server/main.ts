@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | main.ts (the start)
 ===============================================================================
- Version:   1.2.8
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-24
+ Updated:   2026-11-28
 
  Purpose:
      Family Chalk Planner: a chalkboard-style family wall calendar. This
@@ -80,6 +80,14 @@
  1.2.8    2026-11-24   joshua    A limit on requests a minute, counted for
                         claude    each signed-in person, screen and Home
                                   Assistant person.
+
+ 1.4.0     2026-11-28   joshua    Finished chores and routines fill the
+                        claude    person's jar.
+
+                                  Chalk notes from a phone.
+
+                                  A screen's overnight screen off through Home
+                                  Assistant or FreeKiosk.
 ===============================================================================
 */
 
@@ -113,6 +121,8 @@ import * as jars from './jars.ts';
 import * as chores from './chores.ts';
 import * as reminders from './reminders.ts';
 import * as timers from './timers.ts';
+import * as chalkNotes from './chalknotes.ts';
+import * as screenPower from './screenpower.ts';
 import * as pantry from './pantry.ts';
 import * as media from './media.ts';
 import { makeHomeAssistant } from './homeassistant.ts';
@@ -406,9 +416,10 @@ const months = month.setup({ app, db, kv, broadcast, chalk: clipart.CHALK, pictu
 art.setup({ app, db, month: months, broadcast });
 theme.setup({ app, kv, broadcast });
 meals.setup({ app, db, broadcast });
-jars.setup({ app, db, broadcast });
+const jarsOf = jars.setup({ app, db, broadcast });
 chores.setup({
   app,
+  reward: jarsOf.reward,
   broadcast,
   weekStart: cfg.weekStart,
   db,
@@ -426,6 +437,16 @@ haTodos.setup({ app, ha, lists: cfg.haTodoLists, broadcast });
 // Reminders, timers and the pantry (from Colby Way's board).                //
 reminders.setup({ app, db, clock, broadcast });
 timers.setup({ app, db, broadcast });
+chalkNotes.setup({ app, db, broadcast, who: req => who.whoOf(req) }); // chalk notes from a phone
+// a screen's overnight "turn the screen off", through Home Assistant or FreeKiosk
+screenPower.setup({
+  app,
+  kv,
+  ha,
+  deviceOf: req => who.deviceOf(req),
+  seal: boardSettings.seal,
+  reveal: boardSettings.reveal
+});
 pantry.setup({ app, db, today: clock.today, broadcast });
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

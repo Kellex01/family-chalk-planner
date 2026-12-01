@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Server | settings.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
  Updated:   2026-11-28
@@ -59,6 +59,9 @@
 
  1.3.0    2026-11-28   joshua    MORE_ALBUMS: up to 8 more albums, each a
                         claude    link or an Immich album, kept private.
+
+ 1.4.0     2026-11-28   joshua    Sealing and revealing a secret, for a
+                        claude    FreeKiosk key.
 ===============================================================================
 */
 
@@ -512,7 +515,7 @@ export function setup({
     return isSealed(FIELDS[k]) ? reveal(cur[k]) : cur[k];
   }
 
-  return { view, save, get, FIELDS, lost };
+  return { view, save, get, FIELDS, lost, seal, reveal };
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

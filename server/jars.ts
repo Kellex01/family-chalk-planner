@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | jars.ts
 ===============================================================================
- Version:   0.13.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-07
+ Updated:   2026-11-28
 
  Purpose:
      Reward jars (up to 4, one per kid): pieces go in from the tablet or a
@@ -14,6 +14,9 @@
      Saved in the jars table. Adding or taking out a piece changes just
      that jar (/api/jars/piece), so two screens dropping pieces in at once
      both count; the whole set can still be sent at once.
+
+     A jar can belong to someone: each chore they finish, and each whole
+     routine, puts its next piece in (server/chores.ts calls reward()).
 
  Routes:
      GET    /api/jars
@@ -33,6 +36,9 @@
 
                                   Database migrations; chores, meals and jars
                                   in their own tables.
+
+ 1.4.0     2026-11-28   joshua    A jar can belong to someone, and their
+                        claude    finished chores and routines fill it.
 ===============================================================================
 */
 
@@ -73,14 +79,23 @@ export function setup({
   db: DatabaseSync;
   broadcast: (event: string, data: unknown) => void;
 }) {
-  type Row = { id: string; name: string; pieces: string; items: string; goal: number };
+  type Row = { id: string; name: string; pieces: string; items: string; goal: number; who: string | null };
   const toJar = (r: Row): Jar => {
     const items = JSON.parse(r.items) as JarPiece[];
-    return { id: r.id, name: r.name, pieces: JSON.parse(r.pieces), count: items.length, items, goal: r.goal };
+    return {
+      id: r.id,
+      name: r.name,
+      pieces: JSON.parse(r.pieces),
+      count: items.length,
+      items,
+      goal: r.goal,
+      ...(r.who ? { who: r.who } : {})
+    };
   };
   const q = {
-    all: db.prepare('SELECT id, name, pieces, items, goal FROM jars ORDER BY sort, rowid'),
-    one: db.prepare('SELECT id, name, pieces, items, goal FROM jars WHERE id = ?'),
+    all: db.prepare('SELECT id, name, pieces, items, goal, who FROM jars ORDER BY sort, rowid'),
+    one: db.prepare('SELECT id, name, pieces, items, goal, who FROM jars WHERE id = ?'),
+    whose: db.prepare('SELECT id, name, pieces, items, goal, who FROM jars WHERE who = ?'),
     setItems: db.prepare('UPDATE jars SET items = ? WHERE id = ?')
   };
   const getJars = () => (q.all.all() as Row[]).map(toJar); // jars are optional; added from the tablet
@@ -113,13 +128,18 @@ export function setup({
           .trim()
           .slice(0, 14) || 'Jar';
       const goal = Math.min(Math.max(Math.round(Number(j.goal)) || 20, 3), 100);
-      return { id, name, pieces, count, items, goal };
+      const who = typeof j.who === 'string' && /^[a-z0-9]{1,16}$/.test(j.who) ? j.who : undefined;
+      return { id, name, pieces, count, items, goal, ...(who ? { who } : {}) };
     });
     db.exec('BEGIN IMMEDIATE');
     try {
       db.exec('DELETE FROM jars');
-      const add = db.prepare('INSERT INTO jars (id, name, pieces, items, goal, sort) VALUES (?, ?, ?, ?, ?, ?)');
-      jars.forEach((j, i) => add.run(j.id, j.name, JSON.stringify(j.pieces), JSON.stringify(j.items), j.goal, i));
+      const add = db.prepare(
+        'INSERT INTO jars (id, name, pieces, items, goal, who, sort) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      );
+      jars.forEach((j, i) =>
+        add.run(j.id, j.name, JSON.stringify(j.pieces), JSON.stringify(j.items), j.goal, j.who ?? null, i)
+      );
       db.exec('COMMIT');
     } catch (e) {
       db.exec('ROLLBACK');
@@ -137,14 +157,26 @@ export function setup({
     const b = req.body || {};
     const r = typeof b.id === 'string' ? (q.one.get(b.id) as Row | undefined) : undefined;
     if (!r) return res.status(404).json({ error: 'That jar was removed' });
-    const jar = toJar(r);
-    const items = [...jar.items];
-    if (b.out) items.pop();
-    else if (items.length < MAX_IN)
-      items.push(isPiece(b.piece) ? b.piece : jar.pieces[items.length % jar.pieces.length]);
-    q.setItems.run(JSON.stringify(items), jar.id);
+    drop(toJar(r), b.out ? -1 : 1, b.piece);
     res.json(changed());
   });
+
+  // one piece in (the jar's next, unless one is picked) or the last one out
+  function drop(jar: Jar, n: 1 | -1, piece?: unknown) {
+    const items = [...jar.items];
+    if (n < 0) items.pop();
+    else if (items.length < MAX_IN) items.push(isPiece(piece) ? piece : jar.pieces[items.length % jar.pieces.length]);
+    q.setItems.run(JSON.stringify(items), jar.id);
+  }
+
+  return {
+    // a finished chore or routine: a piece into the person's jar(s), or out again when it's undone
+    reward(person: string, n: 1 | -1) {
+      const mine = q.whose.all(person) as Row[];
+      for (const r of mine) drop(toJar(r), n);
+      if (mine.length) changed();
+    }
+  };
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

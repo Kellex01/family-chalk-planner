@@ -1,0 +1,53 @@
+/* big-day mode (BigDay.tsx): a border of chalk colors round the board, the name big in Notes, confetti */
+.slate.bigday::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 7px solid transparent;
+  border-radius: 10px;
+  border-image: repeating-linear-gradient(
+      45deg,
+      #f6b3cb 0 18px,
+      #f2d479 18px 36px,
+      #9cc9e6 36px 54px,
+      #a9d8a0 54px 72px
+    )
+    7;
+  pointer-events: none;
+  z-index: 30;
+}
+.slate .notes h2.bigname {
+  font-size: 46px;
+  color: var(--yellow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slate .notes h2.bigname small {
+  display: block;
+  font-size: 0.5em;
+  color: #f6b3cb;
+  margin-top: 2px;
+}
+.bigconfetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 31;
+}
+.bigconfetti i {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation: confettifall 3s ease-in forwards;
+}
+@keyframes confettifall {
+  to {
+    transform: translateY(720px) rotate(var(--spin));
+    opacity: 0;
+  }
+}

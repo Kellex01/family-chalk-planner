@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Calendar | routes.ts
 ===============================================================================
- Version:   1.1.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-17
+ Updated:   2026-11-28
 
  Purpose:
      What the screens ask the calendar for: a month (with holidays and the
@@ -59,6 +59,15 @@
                                   What Apple's or Google's status page says,
                                   with the month's problem and in ⚙️'s
                                   calendar status.
+
+ 1.4.0     2026-11-28   joshua    Up next can give all of today's events with
+                        claude    their calendar's name, for a kid's 🌟 My day.
+
+                                  Big days (/api/bigday). Removing an event
+                                  removes its countdown too.
+
+                                  Today's events: each calendar's own, even
+                                  with the same name.
 ===============================================================================
 */
 
@@ -159,6 +168,21 @@ export interface CalendarRouteDeps {
 // -------------- //
 // | The routes | //
 // -------------- //
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------ //
+// | Whose birthday it is | //
+// ------------------------ //
+// The name in a birthday's title: "Theo's birthday" → "Theo", "Birthday -   //
+// Nora 🎂" → "Nora", "Grandma's 80th bday" → "Grandma's 80th"               //
+export function bigName(title: string) {
+  const name = title
+    .replace(/🎂/g, ' ')
+    .replace(/(['’]s)?\s*(birthday|bday)\b(\s*(party|today))?/gi, ' ')
+    .replace(/^[\s\-–—:,.!]+|[\s\-–—:,.!]+$/g, '')
+    .replace(/\s+/g, ' ');
+  return name || title.trim();
+}
+
 export function registerCalendarRoutes({
   app,
   source,
@@ -181,8 +205,8 @@ export function registerCalendarRoutes({
   // birthdays: a 🎂 on them, and counting down to every one without starring it (both off unless asked)
   const isBirthday = (t: string) => /birthday|bday|🎂/i.test(t);
   const bdays = () => {
-    const v = (kvGet('birthdays') || {}) as { cake?: boolean; countdown?: boolean };
-    return { cake: !!v.cake, countdown: !!v.countdown };
+    const v = (kvGet('birthdays') || {}) as { cake?: boolean; countdown?: boolean; bigday?: boolean };
+    return { cake: !!v.cake, countdown: !!v.countdown, bigday: !!v.bigday };
   };
   // this occurrence's setting, else the whole series'
   const forEvent = <T>(all: Record<string, T>, ref: EventRef) => all[keyOf(ref)] ?? all[`${ref.href}|`];
@@ -255,15 +279,24 @@ export function registerCalendarRoutes({
   // | Up next | //
   // ----------- //
   // "Up next": the next events from today on (two weeks ahead), for the     //
-  // bottom of the Notes column                                              //
-  app.get('/api/upnext', async (_req, res) => {
+  // bottom of the Notes column. ?today=1: all of today's, the ones already  //
+  // over too, with their calendar's name (a kid's 🌟 My day)                //
+  app.get('/api/upnext', async (req, res) => {
     try {
       const now = clock.zoned(new Date());
       const today = now.dateStr;
-      const nowMin = now.h * 60 + now.mi;
-      const until = addDays(today, 14);
+      const onlyToday = req.query.today === '1';
+      const nowMin = onlyToday ? -1 : now.h * 60 + now.mi;
+      const until = onlyToday ? today : addDays(today, 14);
       const col = colors();
-      const all: { date: string; title: string; time: string | null; sort: number; color: string | null }[] = [];
+      const all: {
+        date: string;
+        title: string;
+        time: string | null;
+        sort: number;
+        color: string | null;
+        cal?: string;
+      }[] = [];
       for (const ym of new Set([today.slice(0, 7), until.slice(0, 7)])) {
         for (const e of await source.eventsForMonth(ym)) {
           if (e.end < today || e.start > until) continue;
@@ -273,7 +306,8 @@ export function registerCalendarRoutes({
             title: e.title,
             time: e.allDay ? null : e.time,
             sort: e.allDay ? -1 : e.sort,
-            color: (e.ref && forEvent(col, e.ref)) || e.calColor || null
+            color: (e.ref && forEvent(col, e.ref)) || e.calColor || null,
+            ...(onlyToday && e.cal ? { cal: e.cal } : {})
           });
         }
       }
@@ -281,12 +315,12 @@ export function registerCalendarRoutes({
       const list = all
         .sort((a, b) => (a.date === b.date ? a.sort - b.sort : a.date < b.date ? -1 : 1))
         .filter(e => {
-          const k = e.date + e.title + e.time;
+          const k = e.date + e.title + e.time + (onlyToday ? '|' + (e.cal || '') : ''); // (today: each calendar's own)
           if (seen.has(k)) return false;
           seen.add(k);
           return true;
         })
-        .slice(0, 12);
+        .slice(0, onlyToday ? 40 : 12);
       res.json({ today, events: list });
     } catch (e) {
       res.json({ today: clock.today(), events: [], error: (e as Error).message });
@@ -364,7 +398,8 @@ export function registerCalendarRoutes({
     const v = {
       ...bdays(),
       ...('cake' in b ? { cake: !!b.cake } : {}),
-      ...('countdown' in b ? { countdown: !!b.countdown } : {})
+      ...('countdown' in b ? { countdown: !!b.countdown } : {}),
+      ...('bigday' in b ? { bigday: !!b.bigday } : {})
     };
     kvSet('birthdays', v);
     broadcast('calendar', {});
@@ -417,6 +452,37 @@ export function registerCalendarRoutes({
     res.json(req.query.all === '1' ? list : list.slice(0, 3));
   });
 
+  // ------------ //
+  // | Big days | //
+  // ------------ //
+  // Big-day mode (Settings → Birthdays, off unless asked): today's day      //
+  // starred ⭐ for a countdown, else today's birthday in the calendar. The   //
+  // board shows its name big, a border and confetti.                        //
+  app.get('/api/bigday', async (_req, res) => {
+    if (!bdays().bigday) return res.json({ day: null });
+    const today = clock.today();
+    const starred = Object.values(countdowns()).find(m => m.date === today);
+    if (starred) {
+      const bd = isBirthday(starred.title);
+      return res.json({
+        day: {
+          icon: starred.icon || (bd ? '🎂' : '⭐'),
+          name: bd ? bigName(starred.title) : starred.title,
+          birthday: bd
+        }
+      });
+    }
+    try {
+      const e = (await source.eventsForMonth(today.slice(0, 7))).find(
+        e => e.start <= today && e.end >= today && isBirthday(e.title)
+      );
+      if (e) return res.json({ day: { icon: '🎂', name: bigName(e.title), birthday: true } });
+    } catch {
+      /* the calendar is down: no big day */
+    }
+    res.json({ day: null });
+  });
+
   // ------------------- //
   // | Adding an event | //
   // ------------------- //
@@ -462,6 +528,14 @@ export function registerCalendarRoutes({
     try {
       await source.changeEvent(ref, scope === 'one' ? 'one' : 'all', null);
       if (isDate(origDate)) broadcast('calendar', { ym: origDate.slice(0, 7) });
+      // its countdown goes with it (it kept counting down, and could be a big day)
+      const all = countdowns();
+      const gone = Object.keys(all).filter(k => (scope === 'one' ? k === keyOf(ref) : k.startsWith(ref.href + '|')));
+      if (gone.length) {
+        for (const k of gone) delete all[k];
+        kvSet('countdowns', all);
+        broadcast('countdowns', {});
+      }
       res.json({ ok: true });
     } catch (err) {
       res.status(conflict(err)).json({ error: (err as Error).message });

@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | household.test.ts
 ===============================================================================
- Version:   1.2.4
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-22
+ Updated:   2026-11-28
 
  Purpose:
      Reminders, timers, the pantry and the right-hand column's pages (from
@@ -37,6 +37,9 @@
 
  1.2.4    2026-11-22   joshua    notes.weekSet.
                         claude
+
+ 1.4.0     2026-11-28   joshua    Quick buttons keep their order and refuse a
+                        claude    seventh (drafted by CodeRabbit).
 ===============================================================================
 */
 
@@ -271,24 +274,34 @@ test('the Notes column: each screen its own on the month and the week; the wall�
 });
 
 test('each screen keeps its own menu on the board (the cork, or the ☰ button on either side)', async () => {
+  const dock = ['add', 'slides', 'week'];
   assert.deepEqual(await (await fam.api('/api/menustyle')).json(), {
     style: 'cork',
     draw: false,
-    dock: ['add', 'slides', 'week'],
+    dock,
+    quick: [],
     saved: true
   });
   let r = await fam.post('/api/menustyle', { style: 'right' });
-  assert.deepEqual(await r.json(), { style: 'right', draw: false, dock: ['add', 'slides', 'week'], saved: true });
-  // the ✏️ Draw button beside it, sent on its own
+  assert.deepEqual(await r.json(), { style: 'right', draw: false, dock, quick: [], saved: true });
+  // the ✏️ Draw button beside it, sent on its own (an older screen): it's one of the quick buttons
   r = await fam.post('/api/menustyle', { draw: true });
-  assert.deepEqual(await r.json(), { style: 'right', draw: true, dock: ['add', 'slides', 'week'], saved: true });
+  assert.deepEqual(await r.json(), { style: 'right', draw: true, dock, quick: ['draw'], saved: true });
   // the same screen asking again (a cleared browser has nothing but its pairing) gets it back
   assert.deepEqual(await (await fam.api('/api/menustyle')).json(), {
     style: 'right',
     draw: true,
-    dock: ['add', 'slides', 'week'],
+    dock,
+    quick: ['draw'],
     saved: true
   });
+  // quick buttons (Colby Way): up to 6 of the known ones, in the order picked
+  r = await fam.post('/api/menustyle', { quick: ['today', 'settings', 'fullscreen', 'draw'] });
+  assert.deepEqual((await r.json()).quick, ['today', 'settings', 'fullscreen', 'draw']);
+  assert.equal((await fam.post('/api/menustyle', { quick: ['today', 'nope'] })).status, 400);
+  assert.equal((await fam.post('/api/menustyle', { quick: Array(7).fill('today') })).status, 400);
+  r = await fam.post('/api/menustyle', { draw: false });
+  assert.deepEqual((await r.json()).quick, ['today', 'settings', 'fullscreen'], 'an older screen’s ✏️ off');
   // another screen (or person) has its own
   assert.equal((await (await ed.api('/api/menustyle')).json()).style, 'cork');
   assert.equal((await fam.post('/api/menustyle', { style: 'top' })).status, 400);
@@ -299,7 +312,31 @@ test('each screen keeps its own menu on the board (the cork, or the ☰ button o
   assert.deepEqual(await (await fam.api('/api/menustyle')).json(), {
     style: 'cork',
     draw: false,
-    dock: ['add', 'slides', 'week'],
+    dock,
+    quick: [],
     saved: true
   });
+});
+
+test('quick buttons keep order, ignore duplicates, and reject a seventh without changing the saved menu', async () => {
+  const quick = ['today', 'settings', 'fullscreen', 'draw', 'timers', 'jars'];
+  try {
+    const saved = await fam.post('/api/menustyle', {
+      style: 'left',
+      quick: [...quick.slice(0, 4), 'today'],
+      draw: false
+    });
+    assert.equal(saved.status, 200);
+    const menu = await saved.json();
+    assert.deepEqual(menu.quick, quick.slice(0, 4));
+    assert.equal(menu.draw, true, 'the explicit quick list wins over the older draw setting');
+
+    const six = await fam.post('/api/menustyle', { quick });
+    assert.equal(six.status, 200);
+    assert.deepEqual((await six.json()).quick, quick);
+    assert.equal((await fam.post('/api/menustyle', { quick: [...quick, 'week'] })).status, 400);
+    assert.deepEqual((await (await fam.api('/api/menustyle')).json()).quick, quick);
+  } finally {
+    await fam.post('/api/menustyle', { style: 'cork' });
+  }
 });

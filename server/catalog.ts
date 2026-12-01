@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Server | catalog.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
  Updated:   2026-11-28
@@ -44,6 +44,9 @@
 
  1.3.0    2026-11-28   joshua    Doodles in the order a subject's looks are
                         claude    offered (after Garland & trims).
+
+ 1.4.0     2026-11-28   joshua    A search says which set each look is from,
+                        claude    so a picker can keep to one style.
 ===============================================================================
 */
 
@@ -71,6 +74,7 @@ export interface Found {
   label: string;
   id: string;
   looks: string[];
+  sets: string[]; // each look's set ('' Fluent, 'gi' chalk drawings…), so a picker can keep to one style
 }
 
 // the order a subject's looks are offered in (the first is the one shown)
@@ -205,7 +209,7 @@ export function search(all: Picture[], q: string, max = 120): Found[] {
     .slice(0, max)
     .map(([subject, b]) => {
       const pics = b.pics.sort((x, y) => order(x.set) - order(y.set));
-      return { subject, label: pics[0].label, id: pics[0].id, looks: pics.map(p => p.id) };
+      return { subject, label: pics[0].label, id: pics[0].id, looks: pics.map(p => p.id), sets: pics.map(p => p.set) };
     });
 }
 

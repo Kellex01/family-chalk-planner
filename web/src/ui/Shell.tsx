@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | UI | Shell.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-11-30
 
  Purpose:
      The bar that stays at the bottom while the pages change. A family
@@ -68,6 +68,10 @@
 
  1.3.0    2026-11-28   joshua    A pinned 📷 Albums only with more than one
                         claude    album.
+
+ 1.4.0     2026-11-30   joshua    The screen's quick buttons.
+                        colby
+                        claude
 ===============================================================================
 */
 
@@ -122,7 +126,7 @@ export interface CorkAt {
 interface ShellState {
   kind: ShellKind;
   side: 'left' | 'right' | null; // the ☰ button and its drawer instead of the cork: which side (else null)
-  drawBtn: boolean; // and a ✏️ Draw button beside it
+  quick: DockBtn[] | null; // and these quick buttons beside it (up to 6, this screen's pick)
   dock: DockBtn[] | null; // or the ☰ (on the right) and these buttons in the Notes column's last row
   who: Who | null;
   here: string;
@@ -136,7 +140,7 @@ interface ShellState {
 const Ctx = createContext<ShellState>({
   kind: 'none',
   side: null,
-  drawBtn: false,
+  quick: null,
   dock: null,
   who: null,
   here: 'board',
@@ -161,7 +165,7 @@ export function Shell({ who, here, children }: { who: Who | null; here: string; 
   useEffect(() => applyUiLook({ look: lk, accent, size }), [lk, accent, size]);
   // (the Notes column is on the right: its buttons' ☰ opens the drawer from there, and elsewhere floats there)
   const side = kind === 'cork' && pref.style !== 'cork' ? (pref.style === 'notes' ? 'right' : pref.style) : null;
-  const drawBtn = !!side && pref.draw; // a ✏️ Draw button beside the ☰ (on the calendar)
+  const quick = side && pref.style !== 'notes' ? pref.quick : null; // quick buttons beside the ☰ (on the calendar)
   const dock = kind === 'cork' && pref.style === 'notes' ? pref.dock : null;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [navH, setNavH] = useState(0);
@@ -211,7 +215,7 @@ export function Shell({ who, here, children }: { who: Who | null; here: string; 
       value={{
         kind,
         side,
-        drawBtn,
+        quick,
         dock,
         who,
         here,

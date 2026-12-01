@@ -1,6 +1,8 @@
 # A real Home Assistant for the board's tests (test/real-homeassistant). Started by CI as a container
 # (.github/workflows/ci.yml); the test then sets it up like a new family would: onboarding, an admin and
 # a second person, a Local Calendar and a Local To-do list.
+# input_boolean.board_screen stands in for a tablet's screen (its FreeKiosk or Fully Kiosk integration's
+# switch): the board turns it off overnight and on again (server/screenpower.ts).
 homeassistant:
   name: Test Home
   time_zone: America/New_York
@@ -9,3 +11,7 @@ homeassistant:
 default_config:
 logger:
   default: warning
+input_boolean:
+  board_screen:
+    name: Board screen
+    initial: true

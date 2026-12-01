@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | homeassistant.ts
 ===============================================================================
- Version:   1.0.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-11-14
+ Updated:   2026-11-28
 
  Purpose:
      Talking to Home Assistant, when the board runs as its app: who its
@@ -29,6 +29,9 @@
  -------   ----------   -------   --------------------------------------------
  1.0.0     2026-11-14   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    A service call (turning a screen off and
+                        claude    on).
 ===============================================================================
 */
 
@@ -247,7 +250,11 @@ export function makeHomeAssistant({
       body: { entity_id: entity, item: uid, status: done ? 'completed' : 'needs_action' }
     });
 
+  // a service call: { domain: 'homeassistant', name: 'turn_off', data: { entity_id } }
+  const service = (domain: string, name: string, data: Record<string, unknown>) =>
+    rest(`/services/${domain}/${name}`, { method: 'POST', body: data });
   return {
+    service,
     listPeople,
     person,
     calendars,

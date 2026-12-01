@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Screens | routes.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Updated:   2026-11-28
 
@@ -33,6 +33,11 @@
 
  1.3.0    2026-11-28   joshua    📷 Albums (with more than one album).
                         claude
+
+ 1.4.0     2026-11-28   joshua    🌟 My day.
+                        claude
+
+                                  ✏️ Chalk note.
 ===============================================================================
 */
 
@@ -59,6 +64,8 @@ export const PAGES: PageDef[] = [
   { id: 'edit', title: 'Edit the board', icon: '✏️', href: 'edit', need: RANK.family, group: 'board' },
   { id: 'week', title: 'Week', icon: '🗓️', href: 'week', need: RANK.view, group: 'pages' },
   { id: 'chores', title: 'Chores', icon: '🧹', href: 'chores', need: RANK.view, group: 'pages' },
+  { id: 'myday', title: 'My day', icon: '🌟', href: 'myday', need: RANK.view, group: 'pages' },
+  { id: 'note', title: 'Chalk note', icon: '✏️', href: 'note', need: RANK.family, group: 'pages' },
   { id: 'meals', title: 'Meal plan', icon: '🍽️', href: 'meals', need: RANK.view, group: 'pages' },
   { id: 'reminders', title: 'Reminders', icon: '🔔', href: 'reminders', need: RANK.view, group: 'pages' },
   { id: 'timers', title: 'Timers', icon: '⏲️', href: 'timers', need: RANK.view, group: 'pages' },

@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | app-pages.spec.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Updated:   2026-11-28
 
@@ -74,12 +74,26 @@
 
  1.3.0    2026-11-28   joshua    📷 Albums.
                         claude
+
+ 1.4.0     2026-11-28   joshua    A timer until a time, with its ring, and big
+                        claude    on a kid's tablet.
+
+                                  A chalk note from a phone, on the wall.
+
+                                  The overnight hours are off again after each
+                                  test.
 ===============================================================================
 */
 
 import { test, expect, thisMonth, longPress } from './fixtures.ts';
 
 const noSideScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+
+// a test that turns the overnight hours on and stops partway leaves them off again (the slideshow would cover
+// the screens in the next tests)
+test.afterEach(async ({ board }) => {
+  await board.admin.post('/api/photos/settings', { night: false });
+});
 
 test('meal plan: plan a meal on a day, tick it off; the wall only shows it', async ({ as, board }) => {
   const phone = await as('phone', { path: '/meals' });
@@ -118,6 +132,70 @@ test('reminders: one until it’s done, and one at a time every day', async ({ a
   await fam.locator('.check', { hasText: 'Library books' }).click();
   await expect(fam.locator('.check', { hasText: 'Library books' })).toHaveAttribute('aria-pressed', 'true');
   expect(fam.errors).toEqual([]);
+});
+
+test("a timer until a time (“until we leave”): a shrinking chalk ring, big on a kid's tablet", async ({
+  as,
+  board
+}) => {
+  const phone = await as('phone', { path: '/timers' });
+  await phone.getByRole('button', { name: '+ Timer' }).click();
+  await phone.getByLabel('What for').fill('We leave');
+  await phone.getByRole('radio', { name: 'Until a time' }).click();
+  // half an hour from now on this screen's clock
+  const at = await phone.evaluate(() => {
+    const d = new Date(Date.now() + 30 * 60e3);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  });
+  await phone.locator('#tUntil').fill(at);
+  await phone.getByRole('button', { name: 'Start' }).click();
+  const card = phone.locator('.timer', { hasText: 'We leave' });
+  await expect(card.locator('.tleft')).toHaveText(/^(30:00|29:\d\d)$/);
+  await expect(card.locator('.tring .left')).toHaveCSS('stroke-dasharray', /^\d/); // the ring, nearly whole
+  try {
+    const kid = await as('kid:kid1');
+    await expect(kid.locator('#runningTimers')).toContainText('We leave');
+    await expect(kid.locator('#runningTimers .tringt')).toHaveText(/^(30:00|29:\d\d)$/);
+    expect(kid.errors.concat(phone.errors)).toEqual([]);
+  } finally {
+    const t = (await (await board.admin.api('/api/timers')).json()).items.find(x => x.name === 'We leave');
+    await board.admin.post('/api/timers/item/delete', { id: t.id });
+  }
+});
+
+test('a chalk note from a phone: words and a drawing, on the wall; wiped with ✕', async ({ as }) => {
+  const phone = await as('phone', { path: '/note' });
+  await phone.locator('#noteText').fill('Back at 6');
+  await phone.getByRole('radio', { name: 'Pink' }).click();
+  await phone.locator('#notePad').scrollIntoViewIfNeeded(); // (the mouse only reaches what's on the screen)
+  const pad = (await phone.locator('#notePad').boundingBox())!;
+  await phone.mouse.move(pad.x + 20, pad.y + 20);
+  await phone.mouse.down();
+  await phone.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2, { steps: 5 });
+  await phone.mouse.move(pad.x + pad.width - 20, pad.y + 20, { steps: 5 });
+  await phone.mouse.up();
+  await expect(phone.locator('#notePad path')).toHaveCount(1);
+  await phone.locator('#noteSend').click();
+  await expect(phone.locator('#noteList')).toContainText('Back at 6');
+  await expect(phone.locator('#noteText')).toHaveValue('');
+  const wall = await as('wall');
+  const note = wall.locator('#chalkNote');
+  await expect(note).toContainText('Back at 6');
+  await expect(note.locator('svg path')).toHaveCount(1);
+  await expect(note.locator('.noteart')).toHaveCSS('color', 'rgb(246, 179, 203)');
+  // the wall only shows them
+  expect(
+    await wall.evaluate(() =>
+      fetch('api/chalknotes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Chalk': '1' },
+        body: JSON.stringify({ text: 'hi' })
+      }).then(r => r.status)
+    )
+  ).toBe(403);
+  await phone.getByRole('button', { name: 'Wipe it' }).click();
+  await expect(note).toHaveCount(0);
+  expect(phone.errors.concat(wall.errors)).toEqual([]);
 });
 
 test('timers: shared by every screen; one that ends is marked done', async ({ as, board }) => {

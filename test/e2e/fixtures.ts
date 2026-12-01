@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | fixtures.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Updated:   2026-11-28
 
@@ -39,12 +39,23 @@
 
  1.3.0    2026-11-28   joshua    A second album, Our trip.
                         claude
+
+ 1.4.0     2026-11-28   joshua    In WebKit, requests cut short by going to
+                        claude    another page aren't errors.
+
+                                  Firefox's phone has no isMobile (Firefox has
+                                  no phone mode, and with it its mouse sent no
+                                  pointer events).
+
+                                  A board that doesn't start says why, and has
+                                  30 seconds.
 ===============================================================================
 */
 
 import * as base from '@playwright/test';
 import type { BrowserContext, BrowserContextOptions, Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -72,14 +83,18 @@ function fakeWeather(port: number): Promise<http.Server> {
   });
   return new Promise(r => srv.listen(port, '127.0.0.1', () => r(srv)));
 }
-async function waitUp(url: string) {
-  for (let i = 0; i < 100; i++) {
+// the board answers (up to 30 seconds, for a busy machine); if it stops first, or never answers, the
+// error says why, with the end of what it printed
+async function waitUp(url: string, proc: ChildProcess, log: () => string) {
+  for (let i = 0; i < 200; i++) {
+    if (proc.exitCode !== null || proc.signalCode)
+      throw new Error(`the board stopped as it started (${proc.exitCode ?? proc.signalCode}):\n${log().slice(-2000)}`);
     try {
       if ((await fetch(url)).ok) return;
     } catch {}
     await new Promise(r => setTimeout(r, 150));
   }
-  throw new Error('the board did not start');
+  throw new Error('the board did not start in 30 seconds:\n' + log().slice(-2000));
 }
 const toCookies = (cookie: string, url: string) =>
   cookie
@@ -132,7 +147,7 @@ async function startBoard(workerIndex: number) {
   proc.stderr.on('data', d => {
     log += d;
   });
-  await waitUp(url + '/api/today');
+  await waitUp(url + '/api/today', proc, () => log);
   const adm = await makeAdmin(url, data);
   const admin = client(url, adm.cookie);
   await admin.post('/api/photos/sync', {});
@@ -235,7 +250,12 @@ const test = base.test.extend<{ as: OpenAs }, { board: Board }>({
       const phone = kind.startsWith('phone');
       const ctx = await browser.newContext({
         ...(phone
-          ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true }
+          ? {
+              viewport: { width: 390, height: 844 },
+              deviceScaleFactor: 2,
+              // (Firefox has no phone mode: with it set, the mouse sends no pointer events there)
+              isMobile: browser.browserType().name() !== 'firefox'
+            }
           : { viewport: { width: 1180, height: 820 } }),
         hasTouch: true,
         userAgent: ANDROID_UA,
@@ -249,7 +269,11 @@ const test = base.test.extend<{ as: OpenAs }, { board: Board }>({
         await ctx.addCookies(toCookies(await board.pairScreen(kind === 'wall' ? 'view' : kind), board.url));
       const page = (await ctx.newPage()) as BoardPage;
       page.errors = [];
-      page.on('pageerror', e => page.errors.push(e.message));
+      // (WebKit reports the requests a page had on their way when the test goes to another page as "… due to
+      // access control checks"; the screens only ask the board itself, so it's never a real block)
+      page.on('pageerror', e => {
+        if (!/due to access control checks/.test(e.message)) page.errors.push(e.message);
+      });
       page.on('dialog', d => d.accept()); // "Are you sure?" -> yes
       if (opts.time) await page.clock.setFixedTime(opts.time); // the screen's clock (the board's own "today" comes from the server)
       const path =
@@ -312,8 +336,9 @@ async function menuStyle(page: Page, v: 'cork' | 'right' | 'left' | 'draw') {
   if (!(await page.locator('#menuPanel').count()))
     await ((await page.locator('#menuFab').count()) ? page.locator('#menuFab') : page.locator('#menuBtn')).click();
   await page.locator('#thisScreenBtn').click();
-  await page.locator('#menuStyle-' + v).click();
-  if (v === 'draw') await base.expect(page.locator('#menuStyle-draw')).toBeChecked();
+  // ('draw': the ✏️ among the quick buttons beside the ☰)
+  await page.locator(v === 'draw' ? '#quickPick-draw' : '#menuStyle-' + v).click();
+  if (v === 'draw') await base.expect(page.locator('#quickPick-draw')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#settingsCard .shead .closex').click();
   await base.expect(page.locator('#settingsCard')).toHaveCount(0);
 }

@@ -1,0 +1,65 @@
+/* chalk notes from a phone (NoteArt.tsx, pages/Note.tsx) */
+.noteart {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.notetext {
+  font: 700 1.5em var(--hand);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.noteart svg,
+svg.notepad {
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  display: block;
+}
+.noteart path,
+.notepad path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* on the wall: the newest, at the top of Notes */
+.slate .notes .chalknote {
+  margin: 4px 0 6px;
+  padding: 6px 10px;
+  border: 2px dashed rgba(237, 234, 224, 0.35);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.slate .notes .chalknote svg {
+  max-height: 96px;
+}
+.chalknote .notemore {
+  display: block;
+  text-align: right;
+  opacity: 0.7;
+}
+/* the phone: write or draw */
+.notepad {
+  border: 2px dashed var(--faint);
+  border-radius: 12px;
+  touch-action: none;
+  background: rgba(0, 0, 0, 0.15);
+}
+.notelist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.notelist .section {
+  margin: 0;
+}
+/* a chalk color to pick */
+.notedot {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  vertical-align: middle;
+}

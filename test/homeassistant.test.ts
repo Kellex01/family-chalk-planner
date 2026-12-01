@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | homeassistant.test.ts
 ===============================================================================
- Version:   1.0.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-11-14
+ Updated:   2026-11-28
 
  Purpose:
      The board as the Home Assistant app, against a pretend Home Assistant
@@ -23,6 +23,9 @@
  -------   ----------   -------   --------------------------------------------
  1.0.0     2026-11-14   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    A screen's overnight screen off through a
+                        claude    Home Assistant entity.
 ===============================================================================
 */
 
@@ -301,4 +304,27 @@ test('Home Assistant’s to-do lists are on the Chores page', async () => {
     403
   );
   await post(admin, '/api/ha/people', { id: 'u-kid', role: null });
+});
+
+test('a screen’s overnight “turn the screen off”, through a Home Assistant entity', async () => {
+  const r = await fetch(base + '/api/pair/start', { method: 'POST', headers: { 'X-Chalk': '1' } });
+  const pairCookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  const { code } = await r.json();
+  assert.equal((await post(admin, '/api/devices/approve', { code, name: 'Hall', role: 'view' })).status, 200);
+  const s = await fetch(base + '/api/pair/status', { headers: { cookie: pairCookie } });
+  const screen = s.headers.getSetCookie()[0].split(';')[0];
+  const id = (await (await admin('/api/devices')).json()).devices.find(d => d.name === 'Hall').id;
+  const value = { how: 'ha', entity: 'switch.hall_tablet_screen' };
+  assert.equal((await post(admin, '/api/devices/screenpower', { id, value })).status, 200);
+  assert.equal((await (await admin('/api/devices/screenpower')).json()).ha, true, 'the console offers it');
+  const power = (off: boolean) =>
+    fetch(base + '/api/screen/power', {
+      method: 'POST',
+      headers: { cookie: screen, 'Content-Type': 'application/json', 'X-Chalk': '1' },
+      body: JSON.stringify({ off, until: Date.now() + 3600e3 })
+    });
+  ha.state().calls.length = 0;
+  assert.equal((await power(true)).status, 200);
+  assert.equal((await power(false)).status, 200);
+  assert.deepEqual(ha.state().calls, ['turn_off switch.hall_tablet_screen', 'turn_on switch.hall_tablet_screen']);
 });

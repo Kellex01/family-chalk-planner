@@ -1,13 +1,17 @@
 # Roadmap
 
-Plans for the next releases. Nothing here is built yet. The working plan for 1.3.0 is [PLAN-1.3.0.md](PLAN-1.3.0.md).
+Plans for the next releases. The working plan for 1.4.0 is [PLAN-1.4.0.md](PLAN-1.4.0.md).
 
 ## Where things went
-- **1.3.0: the screens, the photos and the chalk look**, as first planned. The screens work and the photos
-  (more albums, which album shows where, 📷 Albums) and the chalk look (board styles, picture looks, lettering,
-  flight paths, doodles) are built; the release is next. Details:
-  [PLAN-1.3.0.md](PLAN-1.3.0.md).
-- **After 1.3.0:** the demo on the site, then kids & family.
+- **1.3.0: the screens, the photos and the chalk look**: released. Details: [PLAN-1.3.0.md](PLAN-1.3.0.md).
+  Most of "1.5.0 — Photos" below came in it too (more albums, Immich people, 📷 Albums, an album for a month,
+  videos and memories).
+- **1.4.0: kids & family** (below): routines and picture chores, jars that fill themselves with streaks, 🌟 My
+  day, countdowns between activities, big days and chalk notes are built; Firefox and WebKit run in CI.
+  Details: [PLAN-1.4.0.md](PLAN-1.4.0.md).
+- **Still to do from 1.3.0:** trying the screen off on a real FreeKiosk tablet (built and tested in 1.4.0, against
+  FreeKiosk's API and a real Home Assistant), a processor-use budget, and the design pass at 1440p, 4K and on the
+  Apolosign (each needs hardware), and the demo on the site.
 
 ## 1.3.0 and after — Screens, kids & family (as first planned)
 

@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Server | pages.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
  Updated:   2026-11-28
@@ -69,6 +69,11 @@
 
  1.3.0    2026-11-28   joshua    /albums: the 📷 Albums page.
                         claude
+
+ 1.4.0     2026-11-28   joshua    /myday: a kid's 🌟 My day.
+                        claude
+
+                                  /note: a chalk note from a phone.
 ===============================================================================
 */
 
@@ -135,7 +140,19 @@ const fontsMissing = () =>
 // opens full-screen at "/", the iPad at "/edit", and each page at its own   //
 // address.                                                                  //
 type Kind =
-  'wall' | 'edit' | 'week' | 'chores' | 'meals' | 'reminders' | 'timers' | 'pantry' | 'jars' | 'albums' | 'settings';
+  | 'wall'
+  | 'edit'
+  | 'week'
+  | 'chores'
+  | 'myday'
+  | 'note'
+  | 'meals'
+  | 'reminders'
+  | 'timers'
+  | 'pantry'
+  | 'jars'
+  | 'albums'
+  | 'settings';
 const app = (name: string, path: string) => ({
   name,
   short_name: name,
@@ -145,7 +162,18 @@ const app = (name: string, path: string) => ({
   orientation: 'any'
 });
 // the screens (React). The board as it was before them stays at classic/ for a while, just in case.
-export const APP_PAGES = ['week', 'meals', 'reminders', 'timers', 'pantry', 'jars', 'albums', 'settings'];
+export const APP_PAGES = [
+  'week',
+  'myday',
+  'note',
+  'meals',
+  'reminders',
+  'timers',
+  'pantry',
+  'jars',
+  'albums',
+  'settings'
+];
 const manifests = (title: string): Record<Kind, Record<string, string>> => ({
   week: app('Week', 'week'),
   meals: app('Meal plan', 'meals'),
@@ -154,6 +182,8 @@ const manifests = (title: string): Record<Kind, Record<string, string>> => ({
   pantry: app('Pantry', 'pantry'),
   jars: app('Reward jars', 'jars'),
   albums: app('Albums', 'albums'),
+  myday: app('My day', 'myday'),
+  note: app('Chalk note', 'note'),
   settings: app('Settings', 'settings'),
   wall: {
     name: title,

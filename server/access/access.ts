@@ -2,7 +2,7 @@
 ===============================================================================
  Family Chalk Planner | Server | Access | access.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
  Updated:   2026-11-28
@@ -121,6 +121,17 @@
                                   overnight. /screen-status: what a screen
                                   shows now, for the console. /backafter: how
                                   soon a page goes back to the calendar.
+
+ 1.4.0     2026-11-28   joshua    📷 Albums and 🌟 My day get the same strict
+                        claude    security rules as the other pages (Albums
+                                  had the looser ones).
+
+                                  Chalk notes: family screens and signed-in
+                                  people send and wipe them; /note gets the
+                                  strict rules.
+
+                                  A paired screen may ask for its own screen
+                                  off and on (/api/screen/power).
 ===============================================================================
 */
 
@@ -597,7 +608,8 @@ export function setup(
   // the new screens (React): no inline scripts at all
   const CSP_APP =
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
-  const APP_PATHS = /^\/(|edit|week|chores|settings|meals|reminders|timers|pantry|jars|next\/[a-z-]+)$/;
+  const APP_PATHS =
+    /^\/(|edit|week|chores|myday|note|settings|meals|reminders|timers|pantry|jars|albums|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
   const CSP_OTHER = "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
   app.use((req, res, next) => {
     res.set({
@@ -716,6 +728,8 @@ export function setup(
     '/timers',
     '/timers/item',
     '/timers/item/delete',
+    '/chalknotes', // a chalk note from a phone, and wiping one
+    '/chalknotes/delete',
     '/pantry',
     '/pantry/item',
     '/pantry/item/delete',
@@ -770,8 +784,8 @@ export function setup(
         ? RANK.view
         : FAMILY_POSTS.has(req.path)
           ? RANK.family
-          : req.path === '/screen-error' || req.path === '/screen-status'
-            ? RANK.view
+          : req.path === '/screen-error' || req.path === '/screen-status' || req.path === '/screen/power'
+            ? RANK.view // (a screen's own: what it reports, and its screen off and on: server/screenpower.ts)
             : RANK.editor;
     const have = rankOf(req);
     if (have >= need) return next();

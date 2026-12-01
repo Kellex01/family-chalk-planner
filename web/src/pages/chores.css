@@ -33,16 +33,19 @@
   gap: 0 28px;
 }
 #chCols .section + .section,
-#chHa .section + .section {
+#chHa .section + .section,
+.routines .section + .section {
   margin-top: 0;
 }
 @media (min-width: 700px) {
   #chCols .section + .section,
-  #chHa .section + .section {
+  #chHa .section + .section,
+  .routines .section + .section {
     border-top: none;
   }
 }
-.chitem .cn {
+.chitem .cn,
+.routine .step .cn {
   font-size: 0.75em;
   color: var(--yellow);
   white-space: nowrap;
@@ -54,4 +57,137 @@
 /* a kid's tablet: the next countdown above their chores */
 .chcd {
   margin: 0 0 16px;
+}
+/* a chore's picture (for kids who can't read yet) */
+.chpic {
+  width: 1.6em;
+  height: 1.6em;
+  flex: none;
+  object-fit: contain;
+}
+/* morning and bedtime routines: the steps in order, the next one marked */
+.routines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 0 28px;
+  margin-bottom: 8px;
+}
+.routine ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.routine .step {
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+}
+.routine .step .pic {
+  width: 2em;
+  height: 2em;
+  flex: none;
+  object-fit: contain;
+}
+.routine .step.next {
+  outline: 3px dashed var(--yellow);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.routine .step.done .pic {
+  opacity: 0.45;
+}
+.routine .step .tick {
+  margin-left: auto;
+  color: var(--green, #8fd18f);
+  font-size: 1.4em;
+}
+.routine .step .at {
+  color: var(--yellow);
+  font-size: 0.75em;
+  white-space: nowrap;
+}
+.routine .step:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.routine .streak {
+  font: 700 1em var(--hand);
+  color: var(--yellow);
+  margin: -4px 0 8px;
+}
+/* a kid's tablet: big steps and big pictures */
+.routines.big .step {
+  min-height: 72px;
+  font-size: 1.25em;
+}
+.routines.big .step .pic {
+  width: 2.6em;
+  height: 2.6em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .routine .step.next .pic {
+    animation: stepnudge 2.4s ease-in-out infinite;
+  }
+}
+@keyframes stepnudge {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  88% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+}
+/* 🌟 My day: extra large */
+#myday .mddate {
+  font: 700 1.5em var(--hand);
+  color: var(--yellow);
+  margin: 0 0 12px;
+}
+.mdtoday ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mdtoday li {
+  font: 700 1.6em var(--hand);
+  line-height: 1.2;
+}
+.mdtoday .mdtime {
+  color: var(--yellow);
+  margin-right: 0.5em;
+  white-space: nowrap;
+}
+/* the chores editor: a chore's picture, and finding one */
+.chedpic img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex: none;
+}
+.chedpics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chedpics .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+.chedpics .tiles .seg {
+  padding: 6px;
+  min-height: 56px;
+}
+.chedpics .tiles img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
 }

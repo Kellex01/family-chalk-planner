@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | screens.spec.ts
 ===============================================================================
- Version:   1.2.3
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-22
+ Updated:   2026-11-28
 
  Purpose:
      The other kinds of screen: the wall (view only), a family touch
@@ -36,6 +36,9 @@
 
  1.2.3    2026-11-22   joshua    The family screen's event goes on the 21st
                         claude    when today is the 22nd (today fills up).
+
+ 1.4.0     2026-11-28   joshua    The wall test starts with the overnight
+                        claude    hours off.
 ===============================================================================
 */
 
@@ -43,6 +46,7 @@ import { test, expect, thisMonth } from './fixtures.ts';
 
 test('the wall: no buttons, a tapped day shows its events, and it can’t change anything', async ({ as, board }) => {
   const { date } = thisMonth();
+  await board.admin.post('/api/photos/settings', { night: false }); // (the wall by day, whatever ran before)
   await board.admin.post('/api/events', { title: 'Wall test event', date, allDay: true });
   const wall = await as('wall');
   await expect(wall.locator('body')).toHaveClass(/display/);

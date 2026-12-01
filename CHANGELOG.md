@@ -4,6 +4,39 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## 1.4.0 — Kids & family
+- **New: morning and bedtime routines.** A daily chore can be part of the morning or bedtime routine, at a time.
+  A routine shows as its steps in order, the next one marked, with how many days in a row it was finished
+  (“⭐ 5 mornings in a row”).
+- **New: pictures on chores**, from ⭐ Pictures, for kids who can't read yet: big in a routine on a kid's tablet.
+  The picker keeps to one style, Colorful or Chalk, so a routine's steps match.
+- **New: jars that fill themselves.** A jar can belong to someone: each chore they finish, and each whole
+  routine, drops a piece in. Undoing it takes the piece back out.
+- **New: 🌟 My day**, a kid's day, extra large: today's events with their name (and the family's), their
+  routines, and the next countdown in sleeps.
+- **New: countdowns between activities.** A timer can count to a clock time (“We leave” until 8:15), and every
+  timer shows as a ring of chalk that shrinks as the time runs out; a kid's tablet shows the running ones big.
+- **New: big days.** ⚙️ Settings → Birthdays → Big days: on a birthday, or a day starred for a countdown, the
+  board gets a border, the name big in Notes, and a little confetti.
+- **New: chalk notes from a phone.** ✏️ Chalk note: write a few words or draw with a finger, and it shows at the
+  top of the Notes column on the wall. Each is wiped by itself a day later.
+- **A festive garland** under a kid's countdown instead of the paper chain: lights for Christmas, eggs for Easter,
+  pumpkins for Halloween, hearts for Valentine's, balloons for a birthday, flags for anything else.
+- **New: quick buttons beside the ☰** (by Colby Way). With the ☰ in a corner, a screen can have up to 6 quick
+  buttons beside it (⚙️ Settings → This screen): ✏️ Decorate, 📍 Back to today, ⚙️ Settings, ⛶ Full screen, a page,
+  ↻ Reload and more. 📍, ⚙️ and ⛶ can go in the Notes column's row too.
+- **Fixed:** a holiday border now goes all the way round a taller board (by Colby Way).
+- **New: the screen off for real through FreeKiosk or Home Assistant.** Admin console → 📺 Screens → 📴 Screen off
+  through: a FreeKiosk tablet's address (its REST API), or a Home Assistant switch (in the Home Assistant app).
+  The board turns it off when the overnight hours start and on again when they end.
+- **Firefox and WebKit** (Safari's engine) run the browser tests in CI too, and they all pass. What they found:
+  - **Fixed:** a swipe through the slideshow could crash the page in Safari's engine (it tried to drag the photo).
+  - **Fixed:** in Firefox, a long press on a menu tile didn't pin it (Firefox dragged the link instead).
+- **Fixed:** removing an event that was starred for a countdown left its countdown behind.
+- **Fixed:** the admin console's Updates could still say “Update now to v1.2.3” after the board was updated
+  another way (Docker, Home Assistant, install.sh): an old status is no longer shown.
+- **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
+
 ## 1.3.0 — Screens that look after themselves, and more albums
 - **New: what each screen does overnight.** In the overnight hours a screen can show the slideshow (as before), the
   calendar dimmed, a big dim **night clock**, a black screen, **turn the screen off**, or do nothing. A family screen

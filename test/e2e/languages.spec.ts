@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | languages.spec.ts
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
- Updated:   2026-11-21
+ Updated:   2026-11-28
 
  Purpose:
      The board in Spanish: a screen picks its language (⚙️ Settings → This
@@ -20,13 +20,24 @@
  -------   ----------   -------   --------------------------------------------
  1.2.0    2026-11-21   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    🌟 My day in Spanish too.
+                        claude
+
+                                  ✏️ Chalk note in Spanish too.
+
+                                  Changing the language waits for the screen
+                                  to reload itself.
 ===============================================================================
 */
 
 import { test, expect } from './fixtures.ts';
 
-const setLang = (p, lang: string | null) =>
-  p.evaluate(
+// this screen's language; a screen reloads itself in its new language, and the test waits for that and for it to
+// settle (in Firefox, opening another page right then is sometimes cut short). The admin console doesn't reload.
+const setLang = async (p, lang: string | null, reloads = true) => {
+  const reloaded = reloads ? p.waitForEvent('load') : null;
+  await p.evaluate(
     l =>
       fetch('api/lang', {
         method: 'POST',
@@ -35,6 +46,23 @@ const setLang = (p, lang: string | null) =>
       }),
     lang
   );
+  await reloaded;
+  // and settles, as when a test opens a screen: no request on its way for a moment (<html data-busy> is gone)
+  if (reloads)
+    await p.waitForFunction(
+      () =>
+        new Promise<boolean>(done => {
+          let quiet = 0;
+          const t = setInterval(() => {
+            quiet = document.documentElement.dataset.busy ? 0 : quiet + 1;
+            if (quiet >= 3) {
+              clearInterval(t);
+              done(true);
+            }
+          }, 100);
+        })
+    );
+};
 
 // English words still on the page (outside translate="no"), leaving out names, brands and addresses
 const english = p =>
@@ -87,7 +115,7 @@ test('a tablet in Spanish: the app pages', async ({ as, board }) => {
   const t = await as('tablet');
   await setLang(t, 'es');
   await expect(t.locator('html')).toHaveAttribute('lang', 'es');
-  for (const page of ['/chores', '/meals', '/reminders', '/timers', '/pantry']) {
+  for (const page of ['/chores', '/myday', '/note', '/meals', '/reminders', '/timers', '/pantry']) {
     await t.goto(board.url + page);
     await expect(t.locator('html')).toHaveAttribute('lang', 'es');
     await t.waitForTimeout(300);
@@ -99,7 +127,7 @@ test('a tablet in Spanish: the app pages', async ({ as, board }) => {
 
 test('the admin console in Spanish', async ({ as }) => {
   const a = await as('admin', { path: '/admin' });
-  await setLang(a, 'es');
+  await setLang(a, 'es', false);
   await a.reload(); // (the console doesn't follow along live: it's read when it opens)
   await expect(a.locator('html')).toHaveAttribute('lang', 'es');
   for (const tab of ['screens', 'people', 'security', 'board']) {
@@ -107,6 +135,6 @@ test('the admin console in Spanish', async ({ as }) => {
     await a.waitForTimeout(300);
     expect(await english(a), tab).toEqual([]);
   }
-  await setLang(a, null);
+  await setLang(a, null, false);
   expect(a.errors).toEqual([]);
 });

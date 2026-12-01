@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Strip.tsx
 ===============================================================================
- Version:   1.2.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-21
+ Updated:   2026-11-30
 
  Purpose:
      The cork under the board when it's being changed: on a family
@@ -39,10 +39,14 @@
  1.2.0    2026-11-21   colby     The menu in the Notes column (Colby Way's
                         joshua    dock): the ☰ and the buttons this screen
                         claude    picked, in the column's last row.
+
+ 1.4.0     2026-11-30   joshua    Quick buttons beside the ☰ in a corner: a
+                        colby     row of up to 4, then two rows of 3.
+                        claude
 ===============================================================================
 */
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Menu } from '../ui/Menu.tsx';
@@ -50,6 +54,7 @@ import { CorkNav, MenuFab, useBarZoom, useShell } from '../ui/Shell.tsx';
 import { DOCK_BTNS } from '../lib/menuStyle.ts';
 import type { DockBtn } from '../lib/menuStyle.ts';
 import { navigate } from '../lib/nav.ts';
+import { showSettings } from '../pages/Settings.tsx';
 
 // what the Notes column's buttons do on the calendar (the pages' ones just go there)
 export interface DockActions {
@@ -57,8 +62,30 @@ export interface DockActions {
   slides?: () => void; // ▶ the slideshow (when there are photos)
   week?: () => void; // 🗓️ the week, or 📅 back to the month
   weekly?: boolean; // (on the week now)
+  today?: () => void; // 📍 back to this month (or week)
 }
 const PAGE_BTNS: DockBtn[] = ['chores', 'meals', 'reminders', 'timers', 'pantry', 'jars'];
+
+// ⛶ full screen, on and off again: only where the browser can (none on an iPhone; an older iPad has only
+// Safari's own webkit… calls). A "no" from the browser does nothing.
+type WebkitDoc = Document & {
+  webkitFullscreenEnabled?: boolean;
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => void;
+};
+type WebkitEl = HTMLElement & { webkitRequestFullscreen?: () => void };
+function fullScreen() {
+  const doc = document as WebkitDoc;
+  const el = document.documentElement as WebkitEl;
+  if (!doc.fullscreenEnabled && !doc.webkitFullscreenEnabled) return undefined; // (no ⛶ at all)
+  return () => {
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => {});
+      else doc.webkitExitFullscreen?.();
+    } else if (el.requestFullscreen) void el.requestFullscreen().catch(() => {});
+    else el.webkitRequestFullscreen?.();
+  };
+}
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ------------- //
@@ -184,7 +211,7 @@ function SideStrip({
   actions: DockActions;
   children: ReactNode;
 }) {
-  const { who, here, drawBtn, dock: picked } = useShell();
+  const { who, here, quick, dock: picked } = useShell();
   const [open, setOpen] = useState(false); // the drawer
   const [shown, setShown] = useState(true); // the drawing tools' pop-over
   const z = useBarZoom();
@@ -200,41 +227,50 @@ function SideStrip({
   // (Colby Way's dock) The buttons this screen picked, then the ☰, in the   //
   // Notes column's last row; drawing, ✏️ Done and 🎨 are in the corner.     //
   const inDock = !!(dock && picked) && !drawing;
+  // one quick button (in the Notes column's row, or beside the ☰ in the corner)
+  const btn = (b: DockBtn) => {
+    const [, icon, name] = DOCK_BTNS.find(([x]) => x === b)!;
+    const label = b === 'draw' ? drawLabel : name;
+    const page = PAGE_BTNS.includes(b);
+    const run =
+      b === 'add'
+        ? actions.add
+        : b === 'slides'
+          ? actions.slides
+          : b === 'week'
+            ? actions.week
+            : b === 'draw'
+              ? onDraw
+              : b === 'reload'
+                ? () => location.reload()
+                : b === 'today'
+                  ? actions.today
+                  : b === 'settings'
+                    ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
+                    : b === 'fullscreen'
+                      ? fullScreen()
+                      : page
+                        ? () => navigate(b)
+                        : undefined;
+    if (!run) return null; // (no photos yet: no ▶; no full screen here: no ⛶)
+    const week = b === 'week' && actions.weekly;
+    return (
+      <button
+        key={b}
+        type="button"
+        className="menufab inrow"
+        id={'dock-' + b}
+        aria-label={b === 'week' ? (week ? 'The month' : 'The week') : label}
+        title={b === 'week' ? (week ? 'The month' : 'The week') : label}
+        onClick={run}
+      >
+        <span aria-hidden="true">{b === 'week' && week ? '📅' : icon}</span>
+      </button>
+    );
+  };
   const dockRow = inDock && (
     <div className="dockrow">
-      {picked!.map(b => {
-        const [, icon, label] = DOCK_BTNS.find(([x]) => x === b)!;
-        const page = PAGE_BTNS.includes(b);
-        const run =
-          b === 'add'
-            ? actions.add
-            : b === 'slides'
-              ? actions.slides
-              : b === 'week'
-                ? actions.week
-                : b === 'draw'
-                  ? onDraw
-                  : b === 'reload'
-                    ? () => location.reload()
-                    : page
-                      ? () => navigate(b)
-                      : undefined;
-        if (!run) return null; // (no photos yet: no ▶)
-        const week = b === 'week' && actions.weekly;
-        return (
-          <button
-            key={b}
-            type="button"
-            className="menufab inrow"
-            id={'dock-' + b}
-            aria-label={b === 'week' ? (week ? 'The month' : 'The week') : label}
-            title={b === 'week' ? (week ? 'The month' : 'The week') : label}
-            onClick={run}
-          >
-            <span aria-hidden="true">{b === 'week' && week ? '📅' : icon}</span>
-          </button>
-        );
-      })}
+      {picked!.map(btn)}
       <MenuFab side={side} open={open} onClick={() => setOpen(true)} label="Menu and the calendar's tools" inRow />
     </div>
   );
@@ -267,10 +303,18 @@ function SideStrip({
             </>
           ) : inDock ? null : (
             <>
-              {drawBtn && onDraw && (
-                <button type="button" className="menufab inrow" id="drawFab" aria-label={drawLabel} onClick={onDraw}>
-                  <span aria-hidden="true">✏️</span>
-                </button>
+              {quick && quick.length > 0 && (
+                <div
+                  className="quickgrid"
+                  style={
+                    {
+                      '--cols': quick.length <= 4 ? quick.length : 3,
+                      '--qs': (quick.length <= 3 ? 58 : quick.length === 4 ? 50 : 48) + 'px'
+                    } as CSSProperties
+                  }
+                >
+                  {quick.map(btn)}
+                </div>
               )}
               <MenuFab
                 side={side}

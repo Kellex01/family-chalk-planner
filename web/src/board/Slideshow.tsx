@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Slideshow.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-26
+ Updated:   2026-11-28
 
  Purpose:
      The overnight slideshow on the wall: a photo, or a collage of 2-3,
@@ -52,6 +52,9 @@
                                   is in night.ts, with days and more times;
                                   the night clock. Videos: a slide of their
                                   own, playing, the next when one ends.
+
+ 1.4.0     2026-11-28   joshua    When the night ends, for a screen that's
+                        claude    turned off.
 ===============================================================================
 */
 
@@ -67,7 +70,7 @@ import { useCountdowns, useSleeps } from '../lib/countdowns.ts';
 import { locale } from '../../../shared/i18n.ts';
 import type { Photo, PhotoCfg, Photos } from './photos.ts';
 import type { OffMode } from '../lib/offHours.ts';
-import { nightNow } from './night.ts';
+import { nightEnds, nightNow } from './night.ts';
 import './slides.css';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -95,6 +98,8 @@ export function useSlides(photos: Photos | null, wall: boolean, mode: OffMode = 
   return {
     on,
     cover,
+    // "turn the screen off": when the overnight hours end, so the board can turn it on again if the page can't
+    until: cover === 'off' ? nightEnds(photos?.cfg) : null,
     night, // the overnight hours (for this screen: not when it does nothing then)
     // a tap on the slideshow: leave it (at night, for 5 minutes)
     tapSlides: useCallback(() => {

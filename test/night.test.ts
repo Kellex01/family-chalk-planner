@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | night.test.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-26
- Updated:   2026-11-26
+ Updated:   2026-11-28
 
  Purpose:
      The overnight hours (web/src/board/night.ts): a window on every day
@@ -18,12 +18,16 @@
  -------   ----------   -------   --------------------------------------------
  1.3.0     2026-11-26   joshua    New file.
                         claude
+
+ 1.4.0     2026-11-28   joshua    When the night ends: windows that meet, and
+                        claude    the night the clocks go back (drafted by
+                                  CodeRabbit, with the case that was wrong).
 ===============================================================================
 */
 
 import test from 'node:test';
 import assert from 'node:assert';
-import { nightNow } from '../web/src/board/night.ts';
+import { nightEnds, nightNow } from '../web/src/board/night.ts';
 
 // 2026-11-27 is a Friday; the times are the screen's own
 const at = (day: number, time: string) => new Date(`2026-11-${String(day).padStart(2, '0')}T${time}:00`);
@@ -61,4 +65,38 @@ test('more than one window', () => {
   assert.equal(nightNow(cfg, at(FRI, '10:00')), true, 'a weekday, while everyone is out');
   assert.equal(nightNow(cfg, at(SAT, '10:00')), false);
   assert.equal(nightNow(cfg, at(SAT, '02:00')), true, 'the first window still counts');
+});
+
+test('wake time joins adjacent and overlapping windows but stops at a gap', () => {
+  const cfg = {
+    night: true,
+    from: '21:00',
+    to: '06:00',
+    days: [5],
+    more: [
+      { from: '05:30', to: '07:00', days: [6] },
+      { from: '07:00', to: '08:00', days: [6] },
+      { from: '08:01', to: '09:00', days: [6] }
+    ]
+  };
+  assert.equal(nightEnds(cfg, at(FRI, '23:30')), at(SAT, '08:00').getTime());
+  assert.equal(nightEnds(cfg, at(SAT, '08:00')), at(SAT, '08:00').getTime());
+  assert.equal(nightEnds(cfg, at(SAT, '08:01')), at(SAT, '09:00').getTime());
+});
+
+test('a wake after the fall clock change includes the repeated hour', () => {
+  const previous = process.env.TZ;
+  process.env.TZ = 'America/New_York';
+  try {
+    const cfg = { night: true, from: '21:00', to: '02:15', days: [6] };
+    const expected = Date.parse('2026-11-01T02:15:00-05:00');
+    assert.equal(nightEnds(cfg, new Date('2026-11-01T01:30:00-04:00')), expected);
+    assert.equal(nightEnds(cfg, new Date('2026-11-01T01:30:00-05:00')), expected);
+    // ending inside the repeated hour, seen the second time round: not an hour early (local clock fields did that)
+    const inside = { night: true, from: '22:00', to: '01:30', days: [6] };
+    assert.equal(nightEnds(inside, new Date('2026-11-01T01:15:30-05:00')), Date.parse('2026-11-01T01:30:00-05:00'));
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });
