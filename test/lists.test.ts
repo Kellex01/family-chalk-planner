@@ -269,6 +269,64 @@ test('a shared chore undone on another kid’s tablet takes the piece from whoev
   await ed.post('/api/chores/item/delete', { id: 's1' });
 });
 
+test('a shared routine step finishes only the people who have completed their own steps', async () => {
+  assert.equal(
+    (
+      await ed.post('/api/chores/people', {
+        people: [
+          { id: 'k1', name: 'Theo', kid: true },
+          { id: 'k2', name: 'Nora', kid: true }
+        ]
+      })
+    ).status,
+    200
+  );
+  const add = async (chore: Record<string, unknown>) => {
+    assert.equal((await ed.post('/api/chores/item', { chore })).status, 200);
+  };
+  // Both kids have the same bedtime routine, with personal and shared work.
+  const step = { who: ['k1', 'k2'], every: 'day', routine: 'bedtime' };
+  await add({ ...step, id: 'b1', title: 'Pack two things', each: true, times: 2 });
+  await add({ ...step, id: 'b2', title: 'Turn out the light' });
+  assert.equal(
+    (
+      await ed.post('/api/jars', {
+        jars: [
+          { id: 'jt', name: 'Theo', pieces: ['star'], count: 0, who: 'k1' },
+          { id: 'jn', name: 'Nora', pieces: ['star'], count: 0, who: 'k2' },
+          { id: 'other', name: 'Family', pieces: ['star'], count: 0 }
+        ]
+      })
+    ).status,
+    200
+  );
+  const counts = async () => Object.fromEntries((await (await ed.api('/api/jars')).json()).map(j => [j.id, j.count]));
+  const check = async (id: string, options = {}) => {
+    const r = await ed.post('/api/chores/check', { id, ...options });
+    assert.equal(r.status, 200);
+    return (await r.json()).streaks;
+  };
+  try {
+    await check('b1', { person: 'k1' });
+    await check('b1', { person: 'k1' });
+    await check('b1', { person: 'k2' });
+    assert.equal((await check('b2'))['k1:bedtime'], 1);
+    assert.deepEqual(await counts(), { jt: 1, jn: 0, other: 0 });
+
+    const finished = await check('b1', { person: 'k2' });
+    assert.deepEqual([finished['k1:bedtime'], finished['k2:bedtime']], [1, 1]);
+    await check('b2');
+    assert.deepEqual(await counts(), { jt: 1, jn: 1, other: 0 });
+
+    const undone = await check('b2', { undo: true });
+    assert.deepEqual([undone['k1:bedtime'], undone['k2:bedtime']], [undefined, undefined]);
+    assert.deepEqual(await counts(), { jt: 0, jn: 0, other: 0 });
+  } finally {
+    await ed.post('/api/chores/item/delete', { id: 'b1' });
+    await ed.post('/api/chores/item/delete', { id: 'b2' });
+  }
+});
+
 test('a streak counts days in a row, from today or (today not done yet) from yesterday', async () => {
   const { streak } = await import('../server/chores.ts');
   const days = new Set(['2026-11-25', '2026-11-26', '2026-11-27']);

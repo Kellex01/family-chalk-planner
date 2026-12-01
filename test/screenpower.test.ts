@@ -30,6 +30,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import http from 'node:http';
+import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { client, makeAdmin, startServer } from './helpers.ts';
@@ -71,6 +72,7 @@ test.before(async () => {
 test.after(async () => {
   await board.stop();
   kiosk.close();
+  fs.rmSync(board.data, { recursive: true, force: true });
 });
 
 const screenId = async () =>
@@ -173,4 +175,35 @@ test('saving again without the key keeps it; a wrong key says so', async () => {
   assert.match(board.output(), /couldn't turn Kitchen's screen on/, 'and it’s in the log');
   await admin.post('/api/devices/screenpower', { id, value: null });
   assert.deepEqual(await (await wall.post('/api/screen/power', { off: true })).json(), { how: null });
+});
+
+test('an overdue wake survives a board restart and is cleared after turning the screen on', async () => {
+  const id = await screenId();
+  const data = board.data;
+  const address = '127.0.0.1:' + KIOSK;
+  assert.equal(
+    (await admin.post('/api/devices/screenpower', { id, value: { how: 'freekiosk', address, key: 's3cret' } })).status,
+    200
+  );
+  calls.length = 0;
+  assert.equal((await wall.post('/api/screen/power', { off: true, until: until(60e3) })).status, 200);
+  assert.deepEqual(calls, ['off s3cret']);
+  assert.ok(wakeOf(id)?.at > Date.now());
+  await board.stop();
+
+  // Move the stored deadline into the past while the board is offline.
+  const db = new DatabaseSync(path.join(data, 'chalkboard.db'));
+  try {
+    const row = db.prepare("SELECT data FROM kv WHERE key = 'screenwake'").get() as { data: string };
+    const queued = JSON.parse(row.data);
+    queued[id].at = Date.now() - 1000;
+    db.prepare("UPDATE kv SET data = ? WHERE key = 'screenwake'").run(JSON.stringify(queued));
+  } finally {
+    db.close();
+  }
+  board = await startServer(PORT, {}, data);
+  assert.ok(board.up, board.output());
+  for (let i = 0; i < 40 && wakeOf(id); i++) await new Promise(resolve => setTimeout(resolve, 100));
+  assert.deepEqual(calls, ['off s3cret', 'on s3cret']);
+  assert.equal(wakeOf(id), undefined);
 });

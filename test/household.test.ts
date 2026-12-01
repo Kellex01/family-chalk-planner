@@ -314,3 +314,26 @@ test('each screen keeps its own menu on the board (the cork, or the ☰ button o
     saved: true
   });
 });
+
+test('quick buttons keep order, ignore duplicates, and reject a seventh without changing the saved menu', async () => {
+  const quick = ['today', 'settings', 'fullscreen', 'draw', 'timers', 'jars'];
+  try {
+    const saved = await fam.post('/api/menustyle', {
+      style: 'left',
+      quick: [...quick.slice(0, 4), 'today'],
+      draw: false
+    });
+    assert.equal(saved.status, 200);
+    const menu = await saved.json();
+    assert.deepEqual(menu.quick, quick.slice(0, 4));
+    assert.equal(menu.draw, true, 'the explicit quick list wins over the older draw setting');
+
+    const six = await fam.post('/api/menustyle', { quick });
+    assert.equal(six.status, 200);
+    assert.deepEqual((await six.json()).quick, quick);
+    assert.equal((await fam.post('/api/menustyle', { quick: [...quick, 'week'] })).status, 400);
+    assert.deepEqual((await (await fam.api('/api/menustyle')).json()).quick, quick);
+  } finally {
+    await fam.post('/api/menustyle', { style: 'cork' });
+  }
+});
