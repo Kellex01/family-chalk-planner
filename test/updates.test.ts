@@ -21,6 +21,9 @@
 
  1.4.0     2026-11-28   joshua    The database's version is whatever the
                         claude    newest migration is.
+
+                                  A status from before this version isn't
+                                  shown.
 ===============================================================================
 */
 
@@ -66,6 +69,31 @@ test('Update now: admins only; it leaves a request for the update service and sh
   assert.equal(u.status.available, 'v9.9.9');
   const log = await (await ed.api('/api/security')).json();
   assert.ok(log.log.some(e => e.event === 'update.requested'));
+});
+
+test('a status from before this version isn’t shown (the board was updated another way)', async () => {
+  const write = (st: Record<string, unknown>) =>
+    fs.writeFileSync(path.join(board.data, 'update-status.json'), JSON.stringify(st));
+  const shown = async () => (await (await ed.api('/api/updates')).json()).status;
+  write({ state: 'available', message: 'v1.2.3 is available', available: 'v1.2.3' });
+  assert.equal(await shown(), null, 'no “Update now to v1.2.3” on a newer board');
+  write({ state: 'available', message: `v${pkg.version} is available`, available: 'v' + pkg.version });
+  assert.equal(await shown(), null, 'nor to the version it’s running');
+  write({ state: 'updated', message: 'Updated to v1.2.3', from: 'v1.2.2', to: 'v1.2.3', available: null });
+  assert.equal(await shown(), null, 'nor “Updated to v1.2.3”');
+  write({
+    state: 'rolledback',
+    message: 'v99.0.0 didn’t start properly',
+    from: 'v' + pkg.version,
+    to: 'v99.0.0',
+    available: 'v99.0.0'
+  });
+  assert.equal((await shown()).available, 'v99.0.0', 'a newer one still shows');
+  const { older } = await import('../server/updates.ts');
+  assert.deepEqual(
+    [older('v1.2.3', 'v1.4.0'), older('v1.10.0', 'v1.9.0'), older('v1.4.0', 'v1.4.0'), older('v1.4.0', 'v1.4.0', true)],
+    [true, false, false, true]
+  );
 });
 
 test('without the update service (Docker): says how to update instead', async () => {

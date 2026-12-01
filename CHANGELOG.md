@@ -33,6 +33,8 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   - **Fixed:** a swipe through the slideshow could crash the page in Safari's engine (it tried to drag the photo).
   - **Fixed:** in Firefox, a long press on a menu tile didn't pin it (Firefox dragged the link instead).
 - **Fixed:** removing an event that was starred for a countdown left its countdown behind.
+- **Fixed:** the admin console's Updates could still say “Update now to v1.2.3” after the board was updated
+  another way (Docker, Home Assistant, install.sh): an old status is no longer shown.
 - **Fixed:** 📷 Albums had the looser security rules of the board's other files instead of the pages' strict ones.
 
 ## 1.3.0 — Screens that look after themselves, and more albums

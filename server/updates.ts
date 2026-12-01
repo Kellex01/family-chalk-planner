@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Server | updates.ts
 ===============================================================================
- Version:   0.17.1
+ Version:   1.4.0
  Author:    Joshua D. Miller, Claude
- Updated:   2026-11-14
+ Updated:   2026-11-28
 
  Purpose:
      Updates, from the admin console. The board can't update itself (it
@@ -31,6 +31,10 @@
 
  0.17.1    2026-11-14   joshua    Says when Home Assistant updates the board
                         claude    (the app: UPDATER=homeassistant).
+
+ 1.4.0     2026-11-28   joshua    A status from before the version running
+                        claude    (the board updated another way) isn't shown:
+                                  no Update now to an older version.
 ===============================================================================
 */
 
@@ -39,6 +43,19 @@ import path from 'node:path';
 import type { Express, Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
 import { SCHEMA_VERSION } from './migrations.ts';
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// -------------------------- //
+// | Which version is older | //
+// -------------------------- //
+// "v1.2.3" before "v1.4.0" (orEqual: the same one counts too)               //
+export function older(a: string, b: string, orEqual = false) {
+  const n = (v: string) => (/(\d+)\.(\d+)\.(\d+)/.exec(v) || []).slice(1).map(Number);
+  const [x, y] = [n(a), n(b)];
+  if (x.length !== 3 || y.length !== 3) return false; // (not a version: never thrown away)
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return orEqual;
+}
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // -------------- //
@@ -84,12 +101,20 @@ export function setup({
   // The status update.sh last wrote, and whether this server can update     //
   // from the console (installed with deploy/install.sh, UPDATER=systemd).   //
   // Update now writes a request file; the root service does the rest.       //
+  // (left out when it's from before the version running now: the board was updated another way, by
+  // Docker, Home Assistant or install.sh, and the file still offered "Update now to v1.2.3")
   const status = () => {
+    let st: { available?: string | null; to?: string; message?: string } | null;
     try {
-      return JSON.parse(fs.readFileSync(statusFile, 'utf8'));
+      st = JSON.parse(fs.readFileSync(statusFile, 'utf8'));
     } catch {
       return null;
     }
+    if (!st) return null;
+    const mentioned = [st.to, ...(String(st.message || '').match(/v\d+\.\d+\.\d+/g) || [])];
+    if (st.available && older(st.available, version, true)) return null;
+    if (mentioned.some(v => v && older(v, version))) return null;
+    return st;
   };
   // admin console → ⚙️ Board → Updates
   app.get('/api/updates', (_req, res) => {
