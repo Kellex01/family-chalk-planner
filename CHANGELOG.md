@@ -4,6 +4,10 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## 1.4.3 — Fixes
+- **Fixed:** in 🗓️ Week's Split View, a border's pictures (the lights) went over the Meal Plan and the other spaces
+  under the week. The border now goes round the week and the spaces together, with the spaces inside it.
+
 ## 1.4.2 — The C9 lights, on every screen
 - **Fixed:** after 1.4.1, a screen that had shown the lights before kept the old round bulbs: screens keep a
   picture for a year. A picture's address now changes with each update, so a picture redrawn in an update

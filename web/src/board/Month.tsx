@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Month.tsx
 ===============================================================================
- Version:   1.4.0
+ Version:   1.4.3
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-30
+ Updated:   2026-12-01
 
  Purpose:
      The month: its name, the weekdays, and a box per day with its events,
@@ -82,6 +82,10 @@
  1.4.0     2026-11-30   joshua    The border follows a taller board.
                         colby
                         claude
+
+ 1.4.3     2026-12-01   joshua    Split View: the spaces under the week sit
+                        claude    inside the border too (its bulbs went over
+                                  the Meal Plan).
 ===============================================================================
 */
 
@@ -273,7 +277,7 @@ export function Month({
   // (Split View: the week's band is SPLIT_BAND of the height, the spaces under it the rest)
   const gridAll = GRID_H + (height - 642); // (a taller slate: taller days)
   const gridH = under ? (gridAll + 28) * SPLIT_BAND - 28 : gridAll;
-  const cellH = (gridH - 2 * pad) / nWeeks;
+  const cellH = (gridH - (under ? 1 : 2) * pad) / nWeeks; // (Split View: the border's bottom is under the spaces)
   const big = week ? 1.35 : 1; // a week has the room for bigger writing
   const single = data.events.filter(e => e.start === e.end);
   const multi = data.events.filter(e => e.start !== e.end);
@@ -462,7 +466,11 @@ export function Month({
         </div>
         {border && <BorderLayer border={border} wide={wide} extra={height - 642} />}
       </div>
-      {under && <div className="under">{under}</div>}
+      {under && (
+        <div className={'under' + (border ? ' bordered' : '')} style={{ '--bpad': pad + 'px' } as CSSProperties}>
+          {under}
+        </div>
+      )}
     </div>
   );
 }

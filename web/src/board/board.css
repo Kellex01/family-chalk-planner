@@ -381,6 +381,13 @@ body.boardpage {
 .slate .calbody.bordered {
   padding: var(--bpad, 0px);
 }
+/* Split View: the border goes round the week and the spaces under it, so the spaces sit inside it too */
+.slate .calbody.bordered.band {
+  padding-bottom: 0;
+}
+.slate .under.bordered {
+  padding: 0 var(--bpad, 0px) var(--bpad, 0px);
+}
 .slate .borderLayer {
   position: absolute;
   inset: 0;
