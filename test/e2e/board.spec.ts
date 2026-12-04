@@ -715,7 +715,17 @@ test('🗓️ Split View: the spaces moved and resized, and a long list that scr
   await expect(page.locator('.slate .under .space')).toHaveCount(2);
   await expect(card.locator('.wkgrid .wkcell')).toHaveCount(2);
 
-  // the meal plan is picked; make it wider and watch the board follow
+  // a week nobody has arranged fills the grid, so nothing can grow until something
+  // shrinks: the editor says so rather than letting the press do nothing
+  await card.locator('.wkcell').first().click();
+  await expect(card.getByRole('button', { name: 'Wider' })).toBeDisabled();
+
+  // so make room: shrink the space beside it and slide it over
+  await card.locator('.wkcell').nth(1).click();
+  for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Narrower' }).click();
+  for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Move right' }).click();
+
+  // now the meal plan can take that room, and the board follows
   await card.locator('.wkcell').first().click();
   await card.getByRole('button', { name: 'Wider' }).click();
   await card.getByRole('button', { name: 'Wider' }).click();

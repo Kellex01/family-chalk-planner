@@ -1405,6 +1405,13 @@ function WeekLayout({
     onErr('');
     onChange(ok);
   };
+  // A week nobody has arranged fills the grid, so nothing can grow until something
+  // shrinks. Offer that as unavailable rather than letting a press do nothing.
+  const Nudge = ({ label, next, children }: { label: string; next: Partial<Cell>; children: ReactNode }) => (
+    <Btn aria-label={label} disabled={!tryCells(at, next)} onClick={() => apply(at, next)}>
+      {children}
+    </Btn>
+  );
 
   // dragging: whole columns and rows, worked out from the picture's own size
   const drag = useRef<{ i: number; x: number; y: number; from: Cell; size: boolean } | null>(null);
@@ -1489,33 +1496,33 @@ function WeekLayout({
           </h5>
           <div className="wkrow" role="group" aria-label="Move this space">
             <span className="dim small">Move</span>
-            <Btn aria-label="Move left" onClick={() => apply(at, { x: cur.x - 1 })}>
+            <Nudge label="Move left" next={{ x: cur.x - 1 }}>
               ←
-            </Btn>
-            <Btn aria-label="Move right" onClick={() => apply(at, { x: cur.x + 1 })}>
+            </Nudge>
+            <Nudge label="Move right" next={{ x: cur.x + 1 }}>
               →
-            </Btn>
-            <Btn aria-label="Move up" onClick={() => apply(at, { y: cur.y - 1 })}>
+            </Nudge>
+            <Nudge label="Move up" next={{ y: cur.y - 1 }}>
               ↑
-            </Btn>
-            <Btn aria-label="Move down" onClick={() => apply(at, { y: cur.y + 1 })}>
+            </Nudge>
+            <Nudge label="Move down" next={{ y: cur.y + 1 }}>
               ↓
-            </Btn>
+            </Nudge>
           </div>
           <div className="wkrow" role="group" aria-label="Make this space bigger or smaller">
             <span className="dim small">Size</span>
-            <Btn aria-label="Narrower" onClick={() => apply(at, { w: cur.w - 1 })}>
+            <Nudge label="Narrower" next={{ w: cur.w - 1 }}>
               ⇤
-            </Btn>
-            <Btn aria-label="Wider" onClick={() => apply(at, { w: cur.w + 1 })}>
+            </Nudge>
+            <Nudge label="Wider" next={{ w: cur.w + 1 }}>
               ⇥
-            </Btn>
-            <Btn aria-label="Shorter" onClick={() => apply(at, { h: cur.h - 1 })}>
+            </Nudge>
+            <Nudge label="Shorter" next={{ h: cur.h - 1 }}>
               ⇧
-            </Btn>
-            <Btn aria-label="Taller" onClick={() => apply(at, { h: cur.h + 1 })}>
+            </Nudge>
+            <Nudge label="Taller" next={{ h: cur.h + 1 }}>
               ⇩
-            </Btn>
+            </Nudge>
             {shown.length > 1 && (
               <Btn kind="warn" onClick={() => drop(cur.s)}>
                 Take out

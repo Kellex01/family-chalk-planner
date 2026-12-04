@@ -224,7 +224,16 @@ export function MealsPage() {
   // instead of running into the page below (as the board did before)
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || scrolls) return; // scrolling: the whole list is there to scroll through
+    if (!el) return;
+    // scrolling: the whole list is there to scroll through, so put back whatever an
+    // earlier fit hid or shrank — it left those on the elements, not in React's markup
+    if (scrolls) {
+      el.querySelectorAll<HTMLElement>('li').forEach(li => (li.style.display = ''));
+      const was = el.querySelector<HTMLElement>('.more');
+      if (was) was.style.display = 'none';
+      el.style.removeProperty('--mealsz');
+      return;
+    }
     const fit = () => {
       const ul = el.querySelector('ul')!;
       const more = el.querySelector<HTMLElement>('.more')!;
