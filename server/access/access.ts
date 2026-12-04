@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Access | access.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.5.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-28
+ Updated:   2026-12-04
 
  Purpose:
      Who may do what.
@@ -132,6 +132,10 @@
 
                                   A paired screen may ask for its own screen
                                   off and on (/api/screen/power).
+
+ 1.5.0     2026-12-04   joshua    /section-names: what this family calls each
+                        claude    section, the same rank as the Notes column's
+                                  own pages.
 ===============================================================================
 */
 
@@ -745,7 +749,8 @@ export function setup(
     '/arrows', // its month arrows: always, or fading when nobody's touching it
     '/offhours', // what it does overnight: the slideshow, dimmed, black or nothing
     '/backafter', // how soon a page swiped to goes back to the calendar
-    '/weekview', // its 🗓️ Week: Split View, and what's under the week
+    '/weekview', // its 🗓️ Week: Split View, how its spaces are arranged, and whether they scroll
+    '/section-names', // what this family calls each section (the board's, like /right-pages)
     '/boardfit', // fill the screen, and the wooden frame
     '/lang', // its language
     '/clip/favorites', // ★ a picture into Favorites

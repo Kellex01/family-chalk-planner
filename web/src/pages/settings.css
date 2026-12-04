@@ -203,3 +203,90 @@
   margin-top: 10px;
   padding-top: 10px;
 }
+
+/* -------------------------------------------------------------------------
+   🗓️ Week: arranging the spaces under the week
+   A small picture of the week's bottom half, 12 across and 6 down. A space
+   is dragged to move it and its corner to resize it; the buttons under do
+   the same without dragging.
+   ------------------------------------------------------------------------- */
+.wklayout {
+  margin: 0 0 10px;
+}
+.wkgrid {
+  display: grid;
+  gap: 4px;
+  aspect-ratio: 16 / 7; /* about the shape of the real space under the week */
+  max-width: 420px;
+  padding: 4px;
+  border: 1.5px dashed rgba(var(--ink, 255, 255, 255), 0.3);
+  border-radius: 10px;
+  touch-action: none; /* a drag here arranges the spaces; it doesn't scroll the page */
+}
+.wkcell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 0.78em;
+  line-height: 1.15;
+  text-align: center;
+  color: inherit;
+  background: rgba(var(--ink, 255, 255, 255), 0.09);
+  border: 1.5px solid rgba(var(--ink, 255, 255, 255), 0.35);
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+.wkcell.on {
+  background: rgba(var(--ink, 255, 255, 255), 0.2);
+  border-color: var(--yellow);
+}
+.wkcell:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+/* the corner to drag: a big enough target for a finger, drawn small */
+.wkgrip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+}
+.wkgrip::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(var(--ink, 255, 255, 255), 0.6);
+  border-bottom: 2px solid rgba(var(--ink, 255, 255, 255), 0.6);
+}
+.wkctl h5 {
+  margin: 10px 0 4px;
+  font-size: 0.95em;
+  font-weight: normal;
+}
+.wkrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.wkrow .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.wkrow > .small {
+  min-width: 42px;
+}
+.wkadd {
+  margin-top: 8px;
+}

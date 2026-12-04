@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Server | favorites.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.5.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-30
+ Updated:   2026-12-04
 
  Purpose:
      Favorites: the few things each person (and each family screen) uses
@@ -44,7 +44,19 @@
      two spaces under it: photos, room to draw, the meal plan, the pantry,
      the jars, chores, reminders or up next):
        kv 'weekview'  { 'p:...' | 's:...': { split: true, a: 'photos',
-           b: 'draw' | 'none' } }
+           b: 'draw' | 'none', cells?: [{ s, x, y, w, h }],
+           scroll?: true } }
+           'cells': the spaces arranged on shared/spaces.ts's grid, each
+               moved and resized where the family put it. Left out until
+               someone arranges the week, so a week nobody has touched
+               shows the same two spaces it always did. While it is there
+               a and b hold its first two spaces, so an older screen and
+               the console's two pickers still show something sensible;
+               sending a or b, or cells: null, goes back to the simple
+               split.
+           'scroll': the spaces scroll to the rest of a long list instead
+               of trimming it ("+3 more"). Off unless asked for, because
+               a wall nobody touches should show no half-scrolled list.
      And whether its board fills the screen (a taller calendar on a 16:9
      or 16:10 screen, instead of bands above and below), and whether it
      hides the wooden frame (a screen in a frame of its own):
@@ -128,12 +140,20 @@
                         colby     older screen's ✏️ is one of them); 📍 today,
                         claude    ⚙️ Settings and ⛶ full screen can go in the
                                   Notes column too.
+
+ 1.5.0     2026-12-04   joshua    🗓️ Week's Split View: the spaces arranged on
+                        claude    a grid (moved and resized), and scrolling
+                                  instead of trimming. The space list now
+                                  comes from shared/spaces.ts, so the server,
+                                  the screens and the console share one copy.
 ===============================================================================
 */
 
 import type { Express, Request } from 'express';
 import type { Kv } from './kv.ts';
 import { rightPages } from './extras.ts';
+import { SPACE_KEYS, cleanCells } from '../shared/spaces.ts';
+import type { Cell } from '../shared/spaces.ts';
 
 const MAX = 3; // pinned to the bar (Home, 3 pages and More on a phone)
 
@@ -533,27 +553,52 @@ export function setup({
   // The week as a band across the top and one or two spaces under it, or   //
   // the week in the whole height (nothing saved). Per screen (or person);  //
   // the admin console sets any screen's, the wall's too.                    //
-  const SPACES = ['photos', 'draw', 'meals', 'pantry', 'jars', 'chores', 'reminders', 'upnext'];
+  const SPACES: string[] = [...SPACE_KEYS];
   interface WeekView {
     split: boolean;
     a: string;
     b: string;
+    cells?: Cell[]; // arranged on the grid; left out until someone moves or resizes something
+    scroll?: boolean; // the spaces scroll instead of trimming what doesn't fit
   }
   const weekViews = () => kv.get<Record<string, WeekView>>('weekview') || {};
-  const viewOf = (v: Partial<WeekView> | undefined): WeekView => ({
-    split: !!v?.split,
-    a: v?.a && SPACES.includes(v.a) ? v.a : 'photos',
-    b: v?.b === 'none' || (v?.b && SPACES.includes(v.b)) ? v.b : 'draw'
-  });
+  const viewOf = (v: Partial<WeekView> | undefined): WeekView => {
+    const out: WeekView = {
+      split: !!v?.split,
+      a: v?.a && SPACES.includes(v.a) ? v.a : 'photos',
+      b: v?.b === 'none' || (v?.b && SPACES.includes(v.b)) ? v.b : 'draw'
+    };
+    // a layout that no longer makes sense (a bad write by hand, say) is left out rather than
+    // shown wrong: the week falls back to the two spaces, which is what it showed before
+    const cells = v?.cells ? cleanCells(v.cells) : null;
+    if (cells) out.cells = cells;
+    if (v?.scroll) out.scroll = true;
+    return out;
+  };
   const checkView = (b: Record<string, unknown>, now: WeekView): WeekView | null => {
     const next = { ...now, ...b } as WeekView;
     if (typeof next.split !== 'boolean' || !SPACES.includes(next.a)) return null;
     if (next.b !== 'none' && !SPACES.includes(next.b)) return null;
-    return { split: next.split, a: next.a, b: next.b === next.a ? 'none' : next.b }; // (not the same thing twice)
+    if (next.scroll !== undefined && typeof next.scroll !== 'boolean') return null;
+    const out: WeekView = { split: next.split, a: next.a, b: next.b === next.a ? 'none' : next.b }; // (not the same thing twice)
+    if (next.scroll) out.scroll = true;
+    // 'cells': null, and picking a space in the two pickers, both put the week back to
+    // the two spaces side by side
+    if (('cells' in b && b.cells === null) || b.a || b.b) return out;
+    if (next.cells) {
+      const cells = cleanCells(next.cells);
+      if (!cells) return null;
+      out.cells = cells;
+      // the first two spaces are kept in a and b as well, so a screen on an older
+      // release (and the admin console's two pickers) still show what's under the week
+      out.a = cells[0].s;
+      out.b = cells[1]?.s || 'none';
+    }
+    return out;
   };
   const setWeekView = (k: string, v: WeekView) => {
     const map = weekViews();
-    if (v.split || v.a !== 'photos' || v.b !== 'draw') map[k] = v;
+    if (v.split || v.a !== 'photos' || v.b !== 'draw' || v.cells || v.scroll) map[k] = v;
     else delete map[k];
     kv.set('weekview', map);
     broadcast('weekview', {});

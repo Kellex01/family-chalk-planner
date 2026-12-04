@@ -2,18 +2,18 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Settings.tsx
 ===============================================================================
- Version:   1.4.0
+ Version:   1.5.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-30
+ Updated:   2026-12-04
 
  Purpose:
      ⚙️ Settings on the board. Admins also get the calendar (Google
      sign-in and which calendars) and trash day; the rest of the board's
      settings are in the admin console. Everyone signed in: holidays,
-     birthdays, the photos and the overnight slideshow, and the Notes
-     column. Every screen with a menu (a family screen too): 🗓️ Week and
-     🖥️ This screen.
+     birthdays, the photos and the overnight slideshow, the Notes
+     column and 🏷️ Section names. Every screen with a menu (a family
+     screen too): 🗓️ Week and 🖥️ This screen.
 
      A card over the board, its parts down the side, on a wall or family
      screen and a computer (openSettings, shown by the Shell's
@@ -83,13 +83,19 @@
  1.4.0     2026-11-30   joshua    This screen: the quick buttons beside the ☰.
                         colby
                         claude
+
+ 1.5.0     2026-12-04   joshua    🗓️ Week: the spaces under the week arranged
+                        claude    on a grid (dragged, or moved and resized
+                                  with buttons), and what a list too long for
+                                  its space does. 🏷️ Section names: what this
+                                  family calls each part of the board.
 ===============================================================================
 */
 
 import { NOTES_PAGES, boardCol, setMyCol, useMyCols } from '../lib/notesCol.ts';
 import type { BoardNotes, Col, NotesView } from '../lib/notesCol.ts';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { post } from '../lib/api.ts';
 import { useLive } from '../lib/live.ts';
 import { navigate } from '../lib/nav.ts';
@@ -104,8 +110,23 @@ import { CloseX } from '../ui/Sheet.tsx';
 import { useShell } from '../ui/Shell.tsx';
 import { DOCK_BTNS, DOCK_MAX, MENU_STYLES, QUICK_MAX, setMenuPref, useMenuPref } from '../lib/menuStyle.ts';
 import { setSleeps, useSleeps } from '../lib/countdowns.ts';
-import { SPACES, setWeekFrom, setWeekView, useWeekFrom, useWeekView } from '../lib/weekFrom.ts';
-import type { WeekView } from '../lib/weekFrom.ts';
+import {
+  CELLS_MAX,
+  CELL_MIN_H,
+  CELL_MIN_W,
+  COLS,
+  ROWS,
+  SPACE_KEYS,
+  setWeekFrom,
+  setWeekView,
+  useWeekFrom,
+  useWeekView,
+  weekCells
+} from '../lib/weekFrom.ts';
+import type { Cell, WeekView } from '../lib/weekFrom.ts';
+import { NAME_MAX, sectionLabels, setSectionNames, useSectionNames } from '../lib/sectionNames.tsx';
+import type { SectionNames } from '../lib/sectionNames.tsx';
+import { SECTIONS as ALL_SECTIONS, cleanCells, sectionName } from '../../../shared/spaces.ts';
 import { setHideZoom, useHideZoom } from '../lib/zoomControls.ts';
 import { arrowsDefault, setArrows, useMyArrows } from '../lib/arrows.ts';
 import { BACK_AFTER, setBackAfter, useBackAfter } from '../lib/swipePages.ts';
@@ -124,7 +145,7 @@ import './settings.css';
 // the board's parts, 🗓️ Week and 🖥️ This screen every screen with a menu   //
 // (a family screen too).                                                    //
 export type SectionId =
-  'calendar' | 'holidays' | 'birthdays' | 'photos' | 'hours' | 'trash' | 'notes' | 'week' | 'screen';
+  'calendar' | 'holidays' | 'birthdays' | 'photos' | 'hours' | 'trash' | 'notes' | 'week' | 'names' | 'screen';
 interface Section {
   id: SectionId;
   icon: string;
@@ -145,6 +166,7 @@ export const SECTIONS: Section[] = [
   { id: 'trash', icon: '🗑️', title: 'Trash', show: isAdmin, El: () => <Trash /> },
   { id: 'notes', icon: '🗒️', title: 'Notes column', show: editor, El: () => <RightColumn /> },
   { id: 'week', icon: '🗓️', title: 'Week', show: screen, El: () => <WeekPart /> },
+  { id: 'names', icon: '🏷️', title: 'Section names', show: editor, El: () => <SectionNamesPart /> },
   { id: 'screen', icon: '🖥️', title: 'This screen', show: screen, El: () => <ThisScreen /> }
 ];
 // an admin signed in on the board, but not in the admin console: the calendar and trash day wait for that
@@ -1255,13 +1277,16 @@ function ThisScreen() {
 // | The week | //
 // ------------ //
 // 🗓️ Week on this screen: from the board's first day, or from today; the  //
-// whole height, or Split View and what goes under the week.                 //
+// whole height, or Split View, what goes under the week, how the spaces    //
+// are arranged, and what a list too long for its space does.               //
 function WeekPart() {
   const weekFrom = useWeekFrom();
   const view = useWeekView();
+  const names = useSectionNames();
+  const spaces = sectionLabels(SPACE_KEYS, names);
   const first = DAY_NAMES[useLive<{ weekStart?: number }>('api/today', ['calendar']).data?.weekStart || 0];
   const [err, setErr] = useState('');
-  const change = (c: Partial<WeekView>) => {
+  const change = (c: Partial<WeekView> | { cells: null }) => {
     setErr('');
     setWeekView(c).catch(e => setErr((e as Error).message));
   };
@@ -1290,18 +1315,47 @@ function WeekPart() {
       {view.split && (
         <>
           <p className="dim small">
-            The week across the top, and one or two things under it. The Notes column shows the weather, trash day and
+            The week across the top, and the spaces you pick under it. The Notes column shows the weather, trash day and
             countdowns.
           </p>
-          <h4>Under the week, on the left</h4>
-          <Segs label="Under the week, on the left" value={view.a} options={SPACES} onChange={a => change({ a })} />
-          <h4>And on the right</h4>
+          {view.cells ? (
+            <>
+              <h4>The spaces</h4>
+              <WeekLayout cells={view.cells} names={names} onChange={cells => change({ cells })} onErr={setErr} />
+              <Btn onClick={() => change({ cells: null })}>↩︎ Back to two spaces side by side</Btn>
+            </>
+          ) : (
+            <>
+              <h4>Under the week, on the left</h4>
+              <Segs label="Under the week, on the left" value={view.a} options={spaces} onChange={a => change({ a })} />
+              <h4>And on the right</h4>
+              <Segs
+                label="Under the week, on the right"
+                value={view.b}
+                options={[['none', 'Nothing (the left one is wider)'], ...spaces.filter(([v]) => v !== view.a)]}
+                onChange={b => change({ b })}
+              />
+              <h4>Arrange them yourself</h4>
+              <p className="dim small">
+                {`Move each space and make it bigger or smaller, and put up to ${CELLS_MAX} of them under the week. You can always come back to two side by side.`}
+              </p>
+              <Btn onClick={() => change({ cells: weekCells(view) })}>⊞ Arrange the spaces</Btn>
+            </>
+          )}
+          <h4>A long list</h4>
           <Segs
-            label="Under the week, on the right"
-            value={view.b}
-            options={[['none', 'Nothing (the left one is wider)'], ...SPACES.filter(([v]) => v !== view.a)]}
-            onChange={b => change({ b })}
+            label="A list too long for its space"
+            value={view.scroll ? 'scroll' : 'trim'}
+            options={[
+              ['trim', 'Ends with “+3 more”'],
+              ['scroll', 'Scrolls to the rest']
+            ]}
+            onChange={v => change({ scroll: v === 'scroll' })}
           />
+          <p className="dim small">
+            Scrolling suits a screen someone touches. A wall nobody touches is better off trimming, so it never sits
+            half way down a list.
+          </p>
         </>
       )}
       <div className="err">{err}</div>
@@ -1309,4 +1363,221 @@ function WeekPart() {
   );
 }
 
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// --------------------------------------- //
+// | Arranging the spaces under the week | //
+// --------------------------------------- //
+// A small picture of what's under the week, COLS across and ROWS down.     //
+// Drag a space to move it, drag its corner to resize it; the buttons under //
+// do the same for anyone who can't drag or is using a keyboard. Anything   //
+// that would land outside the week, sit on top of another space or get too //
+// small to read is refused, so there is no arrangement the board can't     //
+// draw.                                                                    //
+function WeekLayout({
+  cells,
+  names,
+  onChange,
+  onErr
+}: {
+  cells: Cell[];
+  names: SectionNames;
+  onChange: (cells: Cell[]) => void;
+  onErr: (e: string) => void;
+}) {
+  const [sel, setSel] = useState<string>(cells[0]?.s || '');
+  const [live, setLive] = useState<Cell[] | null>(null); // while a finger is down
+  const box = useRef<HTMLDivElement>(null);
+  const shown = live || cells;
+  const at = shown.findIndex(c => c.s === sel);
+  const cur = shown[at];
+  // a name the family typed is their words, so it is never translated
+  const Name = ({ k, which = 'label' }: { k: string; which?: 'label' | 'heading' }) => {
+    const { text, own } = sectionName(names, k, which);
+    return own ? <span translate="no">{text}</span> : <>{text}</>;
+  };
+
+  // one changed space, if the board can draw the result
+  const tryCells = (i: number, next: Partial<Cell>) =>
+    cleanCells(shown.map((c, j) => (j === i ? { ...c, ...next } : c)));
+  const apply = (i: number, next: Partial<Cell>) => {
+    const ok = tryCells(i, next);
+    if (!ok) return;
+    onErr('');
+    onChange(ok);
+  };
+
+  // dragging: whole columns and rows, worked out from the picture's own size
+  const drag = useRef<{ i: number; x: number; y: number; from: Cell; size: boolean } | null>(null);
+  const down = (i: number, size: boolean) => (e: ReactPointerEvent) => {
+    if (!e.isPrimary) return;
+    e.stopPropagation(); // the corner's drag resizes; it doesn't also move
+    setSel(shown[i].s);
+    drag.current = { i, x: e.clientX, y: e.clientY, from: shown[i], size };
+    box.current?.setPointerCapture(e.pointerId);
+  };
+  const move = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    const el = box.current;
+    if (!d || !el) return;
+    const dx = Math.round((e.clientX - d.x) / (el.clientWidth / COLS));
+    const dy = Math.round((e.clientY - d.y) / (el.clientHeight / ROWS));
+    const next = d.size ? { w: d.from.w + dx, h: d.from.h + dy } : { x: d.from.x + dx, y: d.from.y + dy };
+    const ok = tryCells(d.i, next);
+    if (ok) setLive(ok);
+  };
+  const up = () => {
+    const was = drag.current;
+    drag.current = null;
+    if (was && live) {
+      onErr('');
+      onChange(live);
+    }
+    setLive(null);
+  };
+
+  const spare = SPACE_KEYS.filter(v => !shown.some(c => c.s === v));
+  const add = (s: string) => {
+    // the first square big enough for it, left to right then top to bottom
+    for (let y = 0; y + CELL_MIN_H <= ROWS; y++)
+      for (let x = 0; x + CELL_MIN_W <= COLS; x++) {
+        const ok = cleanCells([...shown, { s, x, y, w: CELL_MIN_W, h: CELL_MIN_H }]);
+        if (ok) {
+          onErr('');
+          setSel(s);
+          return onChange(ok);
+        }
+      }
+    onErr('There’s no room left under the week — make a space smaller first');
+  };
+  const drop = (s: string) => {
+    const left = shown.filter(c => c.s !== s);
+    if (!left.length) return onErr('The week needs at least one space under it');
+    onErr('');
+    setSel(left[0].s);
+    onChange(left);
+  };
+
+  return (
+    <div className="wklayout">
+      <div
+        className="wkgrid"
+        ref={box}
+        style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)` }}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+      >
+        {shown.map((c, i) => (
+          <button
+            key={c.s}
+            type="button"
+            className={'wkcell' + (c.s === sel ? ' on' : '')}
+            style={{ gridColumn: `${c.x + 1} / span ${c.w}`, gridRow: `${c.y + 1} / span ${c.h}` }}
+            aria-pressed={c.s === sel}
+            onPointerDown={down(i, false)}
+            onClick={() => setSel(c.s)}
+          >
+            <Name k={c.s} />
+            <span className="wkgrip" aria-hidden="true" onPointerDown={down(i, true)} />
+          </button>
+        ))}
+      </div>
+      {cur && (
+        <div className="wkctl">
+          <h5>
+            <Name k={cur.s} />
+          </h5>
+          <div className="wkrow" role="group" aria-label="Move this space">
+            <span className="dim small">Move</span>
+            <Btn aria-label="Move left" onClick={() => apply(at, { x: cur.x - 1 })}>
+              ←
+            </Btn>
+            <Btn aria-label="Move right" onClick={() => apply(at, { x: cur.x + 1 })}>
+              →
+            </Btn>
+            <Btn aria-label="Move up" onClick={() => apply(at, { y: cur.y - 1 })}>
+              ↑
+            </Btn>
+            <Btn aria-label="Move down" onClick={() => apply(at, { y: cur.y + 1 })}>
+              ↓
+            </Btn>
+          </div>
+          <div className="wkrow" role="group" aria-label="Make this space bigger or smaller">
+            <span className="dim small">Size</span>
+            <Btn aria-label="Narrower" onClick={() => apply(at, { w: cur.w - 1 })}>
+              ⇤
+            </Btn>
+            <Btn aria-label="Wider" onClick={() => apply(at, { w: cur.w + 1 })}>
+              ⇥
+            </Btn>
+            <Btn aria-label="Shorter" onClick={() => apply(at, { h: cur.h - 1 })}>
+              ⇧
+            </Btn>
+            <Btn aria-label="Taller" onClick={() => apply(at, { h: cur.h + 1 })}>
+              ⇩
+            </Btn>
+            {shown.length > 1 && (
+              <Btn kind="warn" onClick={() => drop(cur.s)}>
+                Take out
+              </Btn>
+            )}
+          </div>
+        </div>
+      )}
+      {!!spare.length && shown.length < CELLS_MAX && (
+        <div className="wkrow wkadd" role="group" aria-label="Put another space under the week">
+          <span className="dim small">Add</span>
+          {spare.map(v => (
+            <Btn key={v} onClick={() => add(v)}>
+              <Name k={v} />
+            </Btn>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------------------- //
+// | What this family calls a section | //
+// ------------------------------------- //
+// "School lunch" in place of "Meal Plan". One name per section for the      //
+// whole board, so it reads the same on the wall, in the Notes column and    //
+// under the week. An empty box puts the built-in name back — and that name  //
+// still follows the board's language, which a name a family typed never     //
+// does.                                                                     //
+function SectionNamesPart() {
+  const saved = useSectionNames();
+  const [draft, setDraft] = useState<SectionNames | null>(null);
+  const { run, line } = useSaved();
+  const names = draft || saved;
+  const set = (k: string, v: string) => setDraft({ ...names, [k]: v });
+  const save = () => {
+    const body: SectionNames = {};
+    for (const k of Object.keys(ALL_SECTIONS)) body[k] = (names[k] || '').trim();
+    void run(setSectionNames(body)).then(() => setDraft(null));
+  };
+  return (
+    <Card title="Section names" id="namesPart">
+      <p className="dim small">
+        What this family calls each part of the board. Leave one empty for the name it comes with.
+      </p>
+      {Object.entries(ALL_SECTIONS).map(([k, s]) => (
+        <Field
+          key={k}
+          label={s.label}
+          value={names[k] || ''}
+          placeholder={s.label}
+          maxLength={NAME_MAX}
+          onChange={e => set(k, e.target.value)}
+        />
+      ))}
+      <Btn kind="go" onClick={save}>
+        Save
+      </Btn>
+      {line}
+    </Card>
+  );
+}
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

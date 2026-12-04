@@ -759,8 +759,14 @@ body.boardpage {
   display: grid;
   gap: 16px;
 }
-.slate .spaces.n2 {
+/* two spaces and nobody has arranged them: side by side as they always were */
+.slate .spaces.n2:not(.laid) {
   grid-template-columns: 1.15fr 1fr;
+}
+/* arranged: every space sits on the grid where the family put it (the columns and
+   rows come from shared/spaces.ts, set on the element itself) */
+.slate .spaces.laid {
+  grid-auto-flow: row;
 }
 .slate .space {
   position: relative;
@@ -777,6 +783,39 @@ body.boardpage {
   border-radius: 10px;
   font-size: 1.1em;
 }
+/* a space that scrolls to the rest of a long list, instead of trimming it. No
+   scrollbar (the board has none anywhere), and the board keeps the drag: a finger
+   up and down scrolls the space and starts no chalk stroke. */
+.slate .spaces.scrolls .space:not(.space-draw, .space-photos) {
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain; /* the end of the list doesn't pull the page (it reloads the board) */
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+.slate .spaces.scrolls .space::-webkit-scrollbar {
+  display: none;
+}
+/* a page inside a space that scrolls grows to its list instead of being squeezed */
+.slate .spaces.scrolls .space > .npage {
+  flex: none;
+  min-height: 0;
+}
+.slate .spaces.scrolls .space > .npage > ul {
+  overflow: visible;
+}
+/* a wall told not to move (a low-power screen) and anyone who asked for less
+   motion get the same scrolling, without the glide */
+@media (prefers-reduced-motion: reduce) {
+  .slate .spaces.scrolls .space {
+    scroll-behavior: auto;
+  }
+}
+.lowpower .slate .spaces.scrolls .space {
+  scroll-behavior: auto;
+}
+
 /* the photos: the whole photo, centered, never stretched or cropped */
 .slate .sphoto {
   flex: 1;

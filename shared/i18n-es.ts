@@ -779,12 +779,50 @@ export const ES: Dict = {
   'The week shows': 'La semana muestra',
   'The week, full height': 'La semana, a toda la altura',
   'Split View': 'Vista dividida',
-  'The week across the top, and one or two things under it. The Notes column shows the weather, trash day and countdowns.':
-    'La semana arriba, y una o dos cosas debajo. La columna de Notas muestra el tiempo, el día de la basura y las cuentas regresivas.',
+  'The week across the top, and the spaces you pick under it. The Notes column shows the weather, trash day and countdowns.':
+    'La semana arriba, y los espacios que elijas debajo. La columna de Notas muestra el tiempo, el día de la basura y las cuentas regresivas.',
   'Under the week, on the left': 'Debajo de la semana, a la izquierda',
   'And on the right': 'Y a la derecha',
   'Under the week, on the right': 'Debajo de la semana, a la derecha',
   'Nothing (the left one is wider)': 'Nada (el de la izquierda queda más ancho)',
+  // 🗓️ Week: arranging the spaces under the week
+  'The spaces': 'Los espacios',
+  'Arrange them yourself': 'Colócalos tú',
+  'Move each space and make it bigger or smaller, and put up to {#0} of them under the week. You can always come back to two side by side.':
+    'Mueve cada espacio y hazlo más grande o más pequeño, y pon hasta {0} debajo de la semana. Siempre puedes volver a dos, uno al lado del otro.',
+  '⊞ Arrange the spaces': '⊞ Colocar los espacios',
+  '↩︎ Back to two spaces side by side': '↩︎ Volver a dos espacios, uno al lado del otro',
+  'Move this space': 'Mover este espacio',
+  'Make this space bigger or smaller': 'Hacer este espacio más grande o más pequeño',
+  'Put another space under the week': 'Poner otro espacio debajo de la semana',
+  Move: 'Mover',
+  'Move left': 'Mover a la izquierda',
+  'Move right': 'Mover a la derecha',
+  'Move up': 'Mover arriba',
+  'Move down': 'Mover abajo',
+  Narrower: 'Más estrecho',
+  Wider: 'Más ancho',
+  Shorter: 'Más bajo',
+  Taller: 'Más alto',
+  'There’s no room left under the week — make a space smaller first':
+    'Ya no queda sitio debajo de la semana: haz un espacio más pequeño primero',
+  'The week needs at least one space under it': 'La semana necesita al menos un espacio debajo',
+  '{#0} spaces, arranged on the screen': '{0} espacios, colocados en la pantalla',
+  'Back to two side by side': 'Volver a dos, uno al lado del otro',
+  // 🗓️ Week: a long list
+  'A long list': 'Una lista larga',
+  'A list too long for its space': 'Una lista que no cabe en su espacio',
+  'Ends with “+3 more”': 'Termina con “+3 más”',
+  'Scrolls to the rest': 'Se desplaza hasta el resto',
+  'Scrolling suits a screen someone touches. A wall nobody touches is better off trimming, so it never sits half way down a list.':
+    'El desplazamiento va bien en una pantalla que alguien toca. En una pared que nadie toca es mejor recortar, para que nunca se quede a medias en una lista.',
+  'Long lists: “+3 more”': 'Listas largas: “+3 más”',
+  'Long lists: scroll': 'Listas largas: desplazar',
+  // 🏷️ Section names
+  'Section names': 'Nombres de las secciones',
+  'What this family calls each part of the board. Leave one empty for the name it comes with.':
+    'Cómo llama esta familia a cada parte del tablero. Deja uno vacío para el nombre con el que viene.',
+  'That name is for a section the board doesn’t have': 'Ese nombre es de una sección que el tablero no tiene',
   '+ Timer': '+ Temporizador',
   'No timers running': 'No hay temporizadores',
   '— tap + Timer.': '— toca + Temporizador.',

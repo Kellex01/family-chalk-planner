@@ -2,18 +2,24 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Split.tsx
 ===============================================================================
- Version:   1.2.0
+ Version:   1.5.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-21
- Updated:   2026-11-21
+ Updated:   2026-12-04
 
  Purpose:
-     🗓️ Week's Split View: what goes under the week, in one or two spaces
-     this screen picked (⚙️ Settings → Week). Photos one at a time, as they
+     🗓️ Week's Split View: what goes under the week, in the spaces this
+     screen picked (⚙️ Settings → Week). Photos one at a time, as they
      are (centered, never stretched), a swipe for the next or the last;
      room to draw (the chalkboard itself: drawings stay with the week); or
      one of the Notes column's pages: the meal plan, the pantry, the jars,
      chores, reminders or up next.
+
+     The spaces sit where the family put them: a week nobody has arranged
+     shows two side by side as it always did, and one that has been
+     arranged places each space on shared/spaces.ts's grid, moved and
+     resized. A space can also be told to scroll to the rest of a long
+     list instead of trimming it.
 
  How it fits:
      Board.tsx hands it to Month.tsx as `under` on a screen whose week is
@@ -29,13 +35,17 @@
  1.2.0    2026-11-21   joshua    New file (Colby Way's week and photos side
                         colby     by side, with a choice of what's beside the
                         claude    week). A tap on a jar opens the big jar.
+
+ 1.5.0    2026-12-04   joshua    The spaces arranged on a grid (moved and
+                        claude    resized), and spaces that scroll.
 ===============================================================================
 */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { useLive } from '../lib/live.ts';
-import type { Space, WeekView } from '../lib/weekFrom.ts';
+import { COLS, ROWS, Scrolling, weekCells } from '../lib/weekFrom.ts';
+import type { WeekView } from '../lib/weekFrom.ts';
 import { ChoresPage, JarsPage, MealsPage, PantryPage, RemindersPage, UpNext } from './Notes.tsx';
 import { photoSrc, shuffleBag } from './photos.ts';
 import { useBigJar } from '../ui/JarZoom.tsx';
@@ -58,25 +68,51 @@ export function Split({
 }) {
   // a tap on a jar here opens the big jar too (a screen that edits, not while drawing)
   const { onJar, big } = useBigJar(edit && !drawing);
-  const spaces = [view.a, view.b].filter((x): x is Space => x !== 'none');
+  const scrolls = !!view.scroll;
+  // A week nobody has arranged keeps the two spaces side by side exactly as before
+  // (no grid of its own, so the left one stays a little wider); one that has been
+  // arranged places each space on the grid where the family put it.
+  const cells = view.cells;
+  const spaces = cells ? cells.map(c => c.s) : weekCells(view).map(c => c.s);
+  const where = (i: number) => {
+    const c = cells?.[i];
+    return c ? { gridColumn: `${c.x + 1} / span ${c.w}`, gridRow: `${c.y + 1} / span ${c.h}` } : undefined;
+  };
   return (
-    <div className={'spaces n' + spaces.length}>
-      {spaces.map(s => (
-        <div key={s} className={'space space-' + s} data-space={s}>
-          {s === 'photos' && <SplitPhotos />}
-          {s === 'draw' && edit && <span className="drawhint">✏️ Room to draw</span>}
-          {s === 'meals' && <MealsPage />}
-          {s === 'pantry' && <PantryPage />}
-          {s === 'jars' && <JarsPage onJar={onJar} />}
-          {s === 'chores' && <ChoresPage />}
-          {s === 'reminders' && <RemindersPage time24={time24} />}
-          {s === 'upnext' && <UpNext />}
-        </div>
-      ))}
-      {big}
-    </div>
+    <Scrolling value={scrolls}>
+      <div
+        className={'spaces n' + spaces.length + (cells ? ' laid' : '') + (scrolls ? ' scrolls' : '')}
+        style={
+          cells ? { gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)` } : undefined
+        }
+      >
+        {spaces.map((s, i) => (
+          <div
+            key={s}
+            className={'space space-' + s}
+            data-space={s}
+            style={where(i)}
+            // a finger dragged inside a space that scrolls is scrolling it, not drawing a
+            // chalk stroke (swipePages.ts already leaves a mostly-up-and-down drag alone)
+            onPointerDown={scrolls && s !== 'draw' ? stopHere : undefined}
+          >
+            {s === 'photos' && <SplitPhotos />}
+            {s === 'draw' && edit && <span className="drawhint">✏️ Room to draw</span>}
+            {s === 'meals' && <MealsPage />}
+            {s === 'pantry' && <PantryPage />}
+            {s === 'jars' && <JarsPage onJar={onJar} />}
+            {s === 'chores' && <ChoresPage />}
+            {s === 'reminders' && <RemindersPage time24={time24} />}
+            {s === 'upnext' && <UpNext />}
+          </div>
+        ))}
+        {big}
+      </div>
+    </Scrolling>
   );
 }
+
+const stopHere = (e: PointerEvent) => e.stopPropagation();
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ---------- //

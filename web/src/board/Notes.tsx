@@ -2,15 +2,20 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Notes.tsx
 ===============================================================================
- Version:   1.4.0
+ Version:   1.5.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-12-04
 
  Purpose:
      The right-hand column: up to 3 pages, chosen in ⚙️ Settings (weather,
      trash and countdowns; the meal plan; reward jars; up next; reminders;
      chores; timers; the pantry)
+
+     Each page writes the heading this family gave it (⚙️ Settings →
+     Section names; nobody renamed it: its built-in one). The same pages
+     go under the week in Split View, where they can be told to scroll
+     to the rest of a long list instead of trimming it.
 
  Used by:
      web/src/board/Board.tsx
@@ -68,6 +73,10 @@
                         claude
 
                                   The newest chalk note at the top.
+
+ 1.5.0     2026-12-04   joshua    Each page's heading is the one this family
+                        claude    gave it; the pages that trim a long list
+                                  leave it whole in a space that scrolls.
 ===============================================================================
 */
 
@@ -78,6 +87,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ChoresView } from '../../../shared/chores.ts';
 import type { Jar, Meals, PantryItem, RemindersView } from '../../../shared/lists.ts';
+import { SectionHeading, useSectionNames } from '../lib/sectionNames.tsx';
+import { useScrolling } from '../lib/weekFrom.ts';
 import { entries } from '../pages/Chores.tsx';
 import { JarRow } from '../ui/JarArt.tsx';
 import { useBigJar } from '../ui/JarZoom.tsx';
@@ -205,13 +216,15 @@ function Info({ x }: { x: Extras }) {
 // Each page the right-hand column can show.                                 //
 export function MealsPage() {
   const m = useLive<Meals>('api/meals', ['meals']);
-  const items = (m.data?.items || []).slice(0, 20);
+  const names = useSectionNames();
+  const scrolls = useScrolling();
+  const items = scrolls ? m.data?.items || [] : (m.data?.items || []).slice(0, 20);
   const box = useRef<HTMLDivElement>(null);
   // Shrink the list a little until it fits the space it has; if it still can't, it ends with "+N more"
   // instead of running into the page below (as the board did before)
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el || scrolls) return; // scrolling: the whole list is there to scroll through
     const fit = () => {
       const ul = el.querySelector('ul')!;
       const more = el.querySelector<HTMLElement>('.more')!;
@@ -245,10 +258,10 @@ export function MealsPage() {
       ro.disconnect();
       document.fonts?.removeEventListener('loadingdone', later);
     };
-  }, [items.map(it => it.id + (it.done ? '1' : '') + it.t + (it.day || '')).join('|')]);
+  }, [items.map(it => it.id + (it.done ? '1' : '') + it.t + (it.day || '')).join('|'), scrolls]);
   return (
     <div className="npage meals" ref={box}>
-      <h3 className="mh">Meal Plan</h3>
+      <SectionHeading k="meals" names={names} />
       <ul>
         {items.map(it => (
           <li key={it.id} className={it.done ? 'done' : ''}>
@@ -263,11 +276,12 @@ export function MealsPage() {
 }
 export function JarsPage({ onJar }: { onJar?: (jar: Jar, el: HTMLElement) => void }) {
   const j = useLive<Jar[]>('api/jars', ['jars']);
+  const names = useSectionNames();
   if (!j.data) return null;
   if (!j.data.length) return <UpNext todayOnly />; // no jars: today's events, as the current board does
   return (
     <div className="npage">
-      <h3 className="mh">Reward Jars</h3>
+      <SectionHeading k="jars" names={names} />
       <JarRow jars={j.data} onJarClick={onJar} />
     </div>
   );
@@ -280,6 +294,8 @@ export function UpNext({ todayOnly = false }: { todayOnly?: boolean }) {
     today: string;
     events: { date: string; title: string; time: string | null; color?: string | null; calColor?: string | null }[];
   }>('api/upnext', ['calendar']);
+  const names = useSectionNames();
+  const scrolls = useScrolling();
   const ref = useRef<HTMLUListElement>(null);
   const d = u.data;
   const rows: { k: string; cls: string; text: ReactNode; color?: string }[] = [];
@@ -319,13 +335,14 @@ export function UpNext({ todayOnly = false }: { todayOnly?: boolean }) {
     if (!ul) return;
     const items = Array.from(ul.children) as HTMLElement[];
     items.forEach(li => (li.style.display = ''));
+    if (scrolls) return; // scrolling: every line stays, to scroll through
     let i = items.length - 1;
     for (; i > 0 && ul.scrollHeight > ul.clientHeight + 1; i--) items[i].style.display = 'none';
     if (items[i]?.classList.contains('d')) items[i].style.display = 'none'; // no day heading left on its own
-  }, [d, todayOnly]);
+  }, [d, todayOnly, scrolls]);
   return (
     <div className="npage grow">
-      <h3 className="mh">{todayOnly ? 'Today' : 'Up Next'}</h3>
+      <SectionHeading k={todayOnly ? 'today' : 'upnext'} names={names} />
       <ul className="upnext" ref={ref}>
         {rows.map(r => (
           <li key={r.k} className={r.cls} style={r.color ? { color: r.color } : undefined}>
@@ -365,13 +382,14 @@ function PhotoPage() {
 // today's chores still to do, and who they're for
 export function ChoresPage() {
   const v = useLive<ChoresView>('api/chores', ['chores']).data;
+  const titles = useSectionNames(); // (this page's own `names` below are the people's)
   if (!v) return null;
   const names = Object.fromEntries(v.people.map(p => [p.id, p.name]));
   const list = entries(v, 'day');
   const left = list.filter(e => e.done < e.c.times);
   return (
     <div className="npage grow">
-      <h3 className="mh">Chores</h3>
+      <SectionHeading k="chores" names={titles} />
       <ul className="upnext">
         {left.map((e, i) => (
           <li key={i} className="chalk">
@@ -387,11 +405,12 @@ export function ChoresPage() {
 // the pantry: what's been there longest, first
 export function PantryPage() {
   const v = useLive<{ items: PantryItem[] }>('api/pantry', ['pantry']).data;
+  const names = useSectionNames();
   if (!v) return null;
   const items = v.items.slice().sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div className="npage grow">
-      <h3 className="mh">Pantry</h3>
+      <SectionHeading k="pantry" names={names} />
       <ul className="upnext">
         {items.map(it => (
           <li key={it.id} className="chalk">
@@ -406,14 +425,16 @@ export function PantryPage() {
 }
 export function RemindersPage({ time24 }: { time24: boolean }) {
   const r = useLive<RemindersView>('api/reminders', ['reminders']);
+  const names = useSectionNames();
+  const scrolls = useScrolling();
   const v = r.data;
   return (
     <div className="npage">
-      <h3 className="mh">Reminders</h3>
+      <SectionHeading k="reminders" names={names} />
       <ul className="nlist">
         {(v?.items || [])
           .filter(x => !isDone(x, v!.today))
-          .slice(0, 6)
+          .slice(0, scrolls ? undefined : 6)
           .map(x => (
             <li key={x.id}>
               {x.important && '❗ '}
@@ -427,9 +448,10 @@ export function RemindersPage({ time24 }: { time24: boolean }) {
 }
 function TimersPage() {
   const { timers, now } = useTimers();
+  const names = useSectionNames();
   return (
     <div className="npage">
-      <h3 className="mh">Timers</h3>
+      <SectionHeading k="timers" names={names} />
       <ul className="nlist">
         {timers.map(t => (
           <li key={t.id}>
