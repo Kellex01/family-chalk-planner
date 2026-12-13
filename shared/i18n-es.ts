@@ -2063,7 +2063,9 @@ const ES: Dict = {
   'Loading {#0} month outlook…': 'Cargando los próximos {0} meses…',
   'The rest of this screen’s outlook is set in the admin console → 📺 Screens.':
     'El resto de esta vista se ajusta en la consola de administración → 📺 Pantallas.',
-  '📆 6 month outlook:': '📆 Próximos 6 meses:'
+  '📆 6 month outlook:': '📆 Próximos 6 meses:',
+  'Months in the outlook on {0}': 'Meses que se ven en {0}',
+  'Size of the outlook’s events on {0}': 'Tamaño de los eventos de los próximos meses en {0}'
 };
 
 export default ES;

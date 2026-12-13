@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | style-title.spec.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-28
+ Updated:   2026-12-13
 
  Purpose:
      Board style (background, presets) and the month title card.
@@ -41,6 +41,10 @@
                                   Colorblind-safe; your styles.
 
  1.3.0    2026-11-28   joshua    The Chalk tab.
+                        claude
+
+ 1.6.0    2026-12-13   colby     Event size is one of the Events tab's rows.
+                        joshua
                         claude
 ===============================================================================
 */
@@ -202,7 +206,7 @@ test('board style: its parts on tabs, with Save and Cancel always in reach', asy
   // each tab shows only its own rows
   const rows: [string, string[]][] = [
     ['Days', ['Day numbers', 'Number boxes', 'Today', 'Weekday names']],
-    ['Events', ['Events', 'All-day events', 'Holidays']],
+    ['Events', ['Events', 'Event size', 'All-day events', 'Holidays']],
     ['Notes', ['Headings', '“Notes” color', '“Meal Plan” color', 'Notes text']],
     ['Lines', ['Calendar lines']]
   ];
