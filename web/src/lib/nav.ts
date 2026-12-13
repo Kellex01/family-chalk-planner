@@ -33,6 +33,7 @@ export const APP_IDS = new Set([
   'board',
   'edit',
   'week',
+  'outlook',
   'chores',
   'stickers',
   'meals',

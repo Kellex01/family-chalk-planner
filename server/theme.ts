@@ -72,6 +72,7 @@ export const TWEAKS: Record<string, 'color' | 'font' | string[]> = {
   wkC: 'color',
   evF: 'font',
   evC: 'color',
+  evS: ['xs', 'sm', 'normal', 'lg'],
   alldayC: 'color',
   holC: 'color',
   headF: 'font',

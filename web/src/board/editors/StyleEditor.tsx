@@ -337,6 +337,20 @@ const ROWS: { label: string; parts: Part[] }[] = [
       ['evC', 'color']
     ]
   },
+  {
+    label: 'Event size',
+    parts: [
+      [
+        'evS',
+        [
+          ['xs', 'Tiny'],
+          ['sm', 'Small'],
+          ['normal', 'Normal'],
+          ['lg', 'Large']
+        ]
+      ]
+    ]
+  },
   { label: 'All-day events', parts: [['alldayC', 'color']] },
   { label: 'Holidays', parts: [['holC', 'color']] },
   { label: 'Headings', parts: [['headF', 'font']] },
@@ -448,6 +462,7 @@ const TAB_OF: Record<string, Tab> = {
   Today: 'days',
   'Weekday names': 'days',
   Events: 'events',
+  'Event size': 'events',
   'All-day events': 'events',
   Holidays: 'events',
   Headings: 'notes',

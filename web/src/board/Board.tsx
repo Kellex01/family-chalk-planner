@@ -248,7 +248,7 @@ import { post, url as apiUrl } from '../lib/api.ts';
 import { CLIENT } from './draw/useArt.ts';
 import { RANK } from '../lib/who.ts';
 import type { ArtItem as Item } from './Art.tsx';
-import { monthVals, themeCss } from './theme.ts';
+import { EV_SCALE, monthVals, themeCss } from './theme.ts';
 import type { Theme } from './theme.ts';
 import { Confetti, useBigDay } from './BigDay.tsx';
 import { lunchEvents, useLunchDays, useShownMenus } from '../lib/lunch.ts';
@@ -1221,6 +1221,7 @@ export function Board({
               data={m}
               height={slateH}
               wide={!notesOn}
+              evScale={EV_SCALE[tv.evS] ?? 1}
               handGrid={tv.grid === 'hand' ? { color: tv.lineC, res } : undefined}
               bins={extras?.bins || null}
               bg={sf.lum}

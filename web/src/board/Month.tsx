@@ -253,6 +253,7 @@ export function Month({
   under = null,
   height = 642,
   wide = false,
+  evScale = 1,
   handGrid
 }: {
   data: MonthData;
@@ -266,6 +267,7 @@ export function Month({
   under?: ReactNode; // Split View: the week as a band across the top, and this under it
   height?: number; // the slate's height on this screen (taller where it fills the screen)
   wide?: boolean; // the Notes column is left off: the calendar is wider
+  evScale?: number; // board style's event font scale (🎨 Board style → Events)
   onDay?: (date: string) => void;
   onEvent?: (ev: BoardEvent) => void;
   title?: ReactNode;
@@ -333,22 +335,30 @@ export function Month({
         );
       const b = binsFor(ds, bins);
       const same = bins?.recycle?.mode === 'same';
+      // a starred event's day, within the next 60: "⭐ 5 days" (or sleeps), "🎉 Today!" on the day
+      const star = data.events.find(e => e.countdown && e.start === ds);
+      const starDays = star ? Math.round((Date.parse(ds) - Date.parse(data.today)) / 864e5) : -1;
+      const hasStar = Boolean(star && starDays >= 0 && starDays <= 60);
+      const hasTop = b.length > 0 || hasStar;
       const lanesHere = dayLanes[d];
       const list = single.filter(e => e.start === ds);
-      // room for events, in pixels: a normal line is 15px; Large / Extra large ones take more
-      const room = cellH - 5 - 24 - lanesHere * 24 - 4;
+      // room for events, in pixels: a normal line is 15px * evScale; Large / Extra large ones take more.
+      // When .top is empty, events start right at the top next to the day number.
+      const lineH = 15 * evScale * big;
+      const room = cellH - 5 - (hasTop ? 24 : 0) - lanesHere * 24 - 4;
       const need = (e: BoardEvent) =>
-        15 * big * (e.size ? EV_SIZE[e.size] : 1) * (e.size && evText(e, data.cake).length > 12 ? 2 : 1);
+        lineH * (e.size ? EV_SIZE[e.size] : 1) * (e.size && evText(e, data.cake).length > 12 ? 2 : 1);
       let show = 0;
       let used = 0;
       for (let k = 0; k < list.length; k++) {
         const n = need(list[k]);
         const rest = k < list.length - 1;
-        if (used + n + (rest ? 15 : 0) > room && (rest || used + n > room)) break;
+        if (used + n + (rest ? lineH : 0) > room && (rest || used + n > room)) break;
         used += n;
         show++;
       }
       if (!show && list.length) show = 1;
+      let topY = 0;
       days.push(
         <button
           key={ds}
@@ -360,42 +370,45 @@ export function Month({
           onClick={onDay && (() => onDay(ds))}
         >
           <div className="num">{Number(ds.slice(8))}</div>
-          <div className="top">
-            {b.length > 0 && (
-              <>
-                {b.includes('trash') ? <Trash /> : '♻️'}
-                {b.length === 2 && !same ? 'Trash + recycling' : b[0] === 'trash' ? 'Trash' : 'Recycling'}
-              </>
-            )}
-            {(() => {
-              // a starred event's day, within the next 60: "⭐ 5 days" (or sleeps), "🎉 Today!" on the day
-              const star = data.events.find(e => e.countdown && e.start === ds);
-              const n = Math.round((Date.parse(ds) - Date.parse(data.today)) / 864e5);
-              if (!star || n < 0 || n > 60) return null;
-              return (
-                <span className={'cdb' + (n === 0 ? ' today' : '')} title={star.title}>
-                  {n === 0 ? '🎉 Today!' : `${star.cdIcon || '⭐'} ${howLong(n, sleeps)}`}
+          {hasTop && (
+            <div className="top">
+              {b.length > 0 && (
+                <>
+                  {b.includes('trash') ? <Trash /> : '♻️'}
+                  {b.length === 2 && !same ? 'Trash + recycling' : b[0] === 'trash' ? 'Trash' : 'Recycling'}
+                </>
+              )}
+              {hasStar && star && (
+                <span className={'cdb' + (starDays === 0 ? ' today' : '')} title={star.title}>
+                  {starDays === 0 ? '🎉 Today!' : `${star.cdIcon || '⭐'} ${howLong(starDays, sleeps)}`}
                 </span>
-              );
-            })()}
-          </div>
+              )}
+            </div>
+          )}
           {lanesHere > 0 && <div style={{ height: lanesHere * 24, flex: 'none' }} />}
           {list.slice(0, show).map((ev, i) => {
             const full = evText(ev, data.cake);
             const at = !ev.allDay && !ev.holiday ? full.lastIndexOf(' @ ') : -1;
+            const besideNum = !hasTop && lanesHere === 0 && topY < 22;
+            topY += need(ev);
             return (
               <div
                 key={i}
                 className={
                   'ev chalk' +
                   (ev.holiday ? ' holiday' : ev.allDay ? ' allday' : '') +
-                  (ev.size ? ' sz-' + ev.size : '')
+                  (ev.size ? ' sz-' + ev.size : '') +
+                  (besideNum ? ' beside-num' : '')
                 }
                 title={full}
                 translate={ev.holiday ? undefined : 'no'}
                 style={{
                   color: color(ev),
-                  fontSize: ev.size ? 13 * big * EV_SIZE[ev.size] : week ? 13 * big : undefined
+                  fontSize: ev.size
+                    ? 13 * evScale * big * EV_SIZE[ev.size]
+                    : week
+                      ? 13 * evScale * big
+                      : undefined
                 }}
                 onClick={
                   onEvent &&

@@ -183,6 +183,9 @@ body.boardpage {
   word-break: break-word;
   flex: none;
 }
+.slate .day .ev.beside-num {
+  padding-right: 30px;
+}
 .slate .day .ev .tm {
   white-space: nowrap;
 }

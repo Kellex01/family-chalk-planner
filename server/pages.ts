@@ -158,6 +158,7 @@ type Kind =
   | 'wall'
   | 'edit'
   | 'week'
+  | 'outlook'
   | 'chores'
   | 'myday'
   | 'note'
@@ -182,6 +183,7 @@ const app = (name: string, path: string) => ({
 // the screens (React). The board as it was before them stays at classic/ for a while, just in case.
 export const APP_PAGES = [
   'week',
+  'outlook',
   'myday',
   'note',
   'meals',
@@ -197,6 +199,7 @@ export const APP_PAGES = [
 ];
 const manifests = (title: string): Record<Kind, Record<string, string>> => ({
   week: app('Week', 'week'),
+  outlook: app('6 month outlook', 'outlook'),
   meals: app('Meal plan', 'meals'),
   lunch: app('School lunch', 'lunch'),
   'home-assistant': app('Home Assistant', 'home-assistant'),
