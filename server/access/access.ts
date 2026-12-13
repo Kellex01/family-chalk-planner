@@ -166,7 +166,10 @@
 
  1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's) is one
                         colby     of the screens' pages, with their strict
-                        claude    rules; a family screen sets its own.
+                        kellex01  rules; a family screen sets its own.
+                        claude    /section-names (Kellex01's): what this
+                                  family calls each section, the same rank
+                                  as the Notes column's own pages.
 ===============================================================================
 */
 
@@ -795,8 +798,9 @@ export function setup(
     '/monthin', // the month drawing itself in
     '/idleoff', // when nobody's around (server/favorites.ts)
     '/lunchshow', // the school lunch menus it shows
-    '/weekview', // its 🗓️ Week: Split View, and what's under the week
+    '/weekview', // its 🗓️ Week: Split View, how its spaces are arranged, and whether they scroll
     '/outlook', // its 📆 6 month outlook: months, size, font, wrapping
+    '/section-names', // what this family calls each section (the board's, like /right-pages)
     '/boardfit', // fill the screen, and the wooden frame
     '/lang', // its language
     '/clip/favorites', // ★ a picture into Favorites

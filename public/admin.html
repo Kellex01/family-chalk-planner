@@ -1305,8 +1305,14 @@ button:disabled{opacity:.5;cursor:default}
     box.appendChild(sel);
     return box;
   }
-  // 🗓️ Week: the whole height, or Split View and what goes under the week (left, then right)
+  // 🗓️ Week: the whole height, or Split View and what goes under the week (left, then right).
+  // (shared/spaces.ts is the real list; this script isn't a module, so it can't import it)
   var SPACES = [['photos', '📷 Photos'], ['draw', '✏️ Room to draw'], ['meals', '🍽️ Meal plan'], ['pantry', '🥫 Pantry'], ['jars', '🫙 Reward jars'], ['chores', '🧹 Chores'], ['reminders', '🔔 Reminders'], ['upnext', '📅 Up next']];
+  var sectionNames = {}; // what this family calls each section (/api/extras)
+  // the names in a list, this family's where they gave one
+  function spaceOpts(list) {
+    return list.map(function (o) { return [o[0], sectionNames[o[0]] || o[1]]; });
+  }
   function weekViewLine(x, cur) {
     cur = cur || { split: false, a: 'photos', b: 'draw' };
     var box = el('div', 'nbot');
@@ -1316,16 +1322,30 @@ button:disabled{opacity:.5;cursor:default}
       opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; sel.appendChild(op); });
       sel.value = val;
       sel.addEventListener('change', function () {
-        var body = { id: x.id }; body[key] = key === 'split' ? sel.value === 'split' : sel.value;
+        var body = { id: x.id };
+        if (key === 'split') body.split = sel.value === 'split';
+        else if (key === 'scroll') body.scroll = sel.value === 'scroll';
+        else body[key] = sel.value;
         api('api/devices/weekview', body).then(loadScreens).catch(function (e) { $('dvErr').textContent = e.message; });
       });
       box.appendChild(sel);
     };
     pick('What the week shows', [['week', 'The week, full height'], ['split', 'Split View']], cur.split ? 'split' : 'week', 'split');
-    if (cur.split) {
-      pick('Under the week, on the left', SPACES, cur.a, 'a');
-      pick('Under the week, on the right', [['none', 'Nothing']].concat(SPACES.filter(function (o) { return o[0] !== cur.a; })), cur.b, 'b');
+    if (cur.split && cur.cells) {
+      // the spaces were arranged on the screen itself: the two pickers would undo that,
+      // so the console says so and offers to put the simple split back
+      box.appendChild(el('span', 'dim', cur.cells.length + ' spaces, arranged on the screen'));
+      var back = el('button', null, 'Back to two side by side');
+      back.type = 'button';
+      back.addEventListener('click', function () {
+        api('api/devices/weekview', { id: x.id, cells: null }).then(loadScreens).catch(function (e) { $('dvErr').textContent = e.message; });
+      });
+      box.appendChild(back);
+    } else if (cur.split) {
+      pick('Under the week, on the left', spaceOpts(SPACES), cur.a, 'a');
+      pick('Under the week, on the right', [['none', 'Nothing']].concat(spaceOpts(SPACES).filter(function (o) { return o[0] !== cur.a; })), cur.b, 'b');
     }
+    if (cur.split) pick('A list too long for its space', [['trim', 'Long lists: “+3 more”'], ['scroll', 'Long lists: scroll']], cur.scroll ? 'scroll' : 'trim', 'scroll');
     return box;
   }
   // filling the screen (a taller calendar instead of bands), and the wooden frame
