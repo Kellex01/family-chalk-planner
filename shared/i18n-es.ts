@@ -63,7 +63,7 @@
                         claude    Assistant app.
 
  1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's).
-                        claude
+                        claude    ✍️ Writing in the days.
 ===============================================================================
 */
 
@@ -2103,7 +2103,28 @@ const ES: Dict = {
     'El resto de esta vista se ajusta en la consola de administración → 📺 Pantallas.',
   '📆 6 month outlook:': '📆 Próximos 6 meses:',
   'Months in the outlook on {0}': 'Meses que se ven en {0}',
-  'Size of the outlook’s events on {0}': 'Tamaño de los eventos de los próximos meses en {0}'
+  'Size of the outlook’s events on {0}': 'Tamaño de los eventos de los próximos meses en {0}',
+  '✍️ Write in': '✍️ Escribir',
+  '✍️ Done writing': '✍️ Listo',
+  'Write in the days': 'Escribir en los días',
+  'Write here… (swim 6, piano 4-4:30)': 'Escribe aquí… (natación 6, piano 4-4:30)',
+  'Write an event on {0}': 'Escribir un evento el {0}',
+  'AM?': '¿a. m.?',
+  'PM?': '¿p. m.?',
+  '↵ Save · Tab: next day · Esc: done': '↵ Guardar · Tab: día siguiente · Esc: listo',
+  'Fixed by you: the board will remember': 'Corregido por ti: el tablero lo recordará',
+  'the time you wrote': 'la hora que escribiste',
+  'you fixed this before': 'lo corregiste antes',
+  '{0} is usually then on your calendar': '{0} suele ser a esa hora en tu calendario',
+  'a guess: {0} has been both morning and afternoon': 'una suposición: {0} ha sido de mañana y de tarde',
+  'a guess': 'una suposición',
+  'no time: all day': 'sin hora: todo el día',
+  'its usual length': 'su duración de siempre',
+  'Writing in the days': 'Escribir en los días',
+  'Tap ✍️ Write in, then a day, and write “swim 6” or “piano 4-4:30”. A time with no am or pm is read from your calendar first; when the calendar can’t tell, this picks.':
+    'Toca ✍️ Escribir, luego un día, y escribe “natación 6” o “piano 4-4:30”. Una hora sin a. m. ni p. m. se lee primero de tu calendario; cuando el calendario no lo sabe, decide esto.',
+  'A bare number is the morning from': 'Un número solo es de mañana desde',
+  '{#0} to 11': 'de {0} a 11'
 };
 
 export default ES;

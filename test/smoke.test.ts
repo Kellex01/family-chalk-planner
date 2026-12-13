@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | smoke.test.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      End-to-end smoke test: real server + mock CalDAV + mock photo album,
@@ -108,6 +108,9 @@
                                   A stamp saved into a pack; a made-up pack
                                   refused; one no longer there reads as Your
                                   designs.
+
+ 1.6.0    2026-12-13   joshua    ✍️ Writing in a day: /api/when.
+                        claude
 ===============================================================================
 */
 
@@ -194,6 +197,32 @@ test('month view merges calendar events and holidays', async () => {
   assert.ok(titles.includes('Dentist'));
   assert.ok(titles.includes('Halloween'));
   assert.ok(m.events.filter(e => e.title === 'Piano').length >= 3, 'repeating event expands');
+});
+
+test('✍️ writing in a day: the recent timed events, a fix the family made, and where the morning starts', async () => {
+  const { today } = await (await api('/api/today')).json();
+  await post('/api/events', { title: 'Swim practice', date: today, allDay: false, time: '06:15', minutes: 45 });
+  const w = await (await api('/api/when')).json();
+  assert.deepEqual(
+    w.history.find((e: { title: string }) => e.title === 'Swim practice'),
+    { title: 'Swim practice', start: 375, minutes: 45 },
+    'a timed event this month is something to learn from'
+  );
+  assert.deepEqual([w.fixes, w.morningFrom], [{}, 8]);
+  assert.deepEqual((await (await post('/api/when/fix', { key: 'lily practice', start: 420 })).json()).fixes, {
+    'lily practice': 420
+  });
+  for (const bad of [{ key: '', start: 420 }, { key: 'x', start: 1440 }, { key: 'x', start: 7.5 }, { start: 60 }])
+    assert.equal((await post('/api/when/fix', bad)).status, 400, JSON.stringify(bad));
+  assert.deepEqual((await (await post('/api/when/fix', { key: 'lily practice', start: null })).json()).fixes, {});
+  assert.equal((await (await post('/api/when/morning', { from: 6 })).json()).morningFrom, 6);
+  assert.equal((await post('/api/when/morning', { from: 12 })).status, 400);
+  assert.equal((await (await api('/api/when')).json()).morningFrom, 6);
+  await post('/api/when/morning', { from: 8 });
+  const ev = (await (await api('/api/month?ym=' + today.slice(0, 7))).json()).events.find(
+    (e: { title: string }) => e.title === 'Swim practice'
+  );
+  assert.equal((await post('/api/events/delete', { ref: ev.ref, scope: 'all', origDate: ev.start })).status, 200);
 });
 
 test('add, color and delete an event', async () => {

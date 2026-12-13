@@ -163,6 +163,7 @@
                                   instead of trimming. The space list now
                                   comes from shared/spaces.ts, so the server,
                                   the screens and the console share one copy.
+                                  ✍️ Write in can be a quick button.
 ===============================================================================
 */
 
@@ -377,6 +378,7 @@ export function setup({
     'week',
     'draw',
     'today',
+    'write',
     'chores',
     'meals',
     'reminders',

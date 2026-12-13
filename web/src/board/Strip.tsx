@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Strip.tsx
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-30
+ Updated:   2026-12-13
 
  Purpose:
      The cork under the board when it's being changed: on a family
@@ -43,6 +43,9 @@
  1.4.0     2026-11-30   joshua    Quick buttons beside the ☰ in a corner: a
                         colby     row of up to 4, then two rows of 3.
                         claude
+
+ 1.6.0    2026-12-13   joshua    The ✍️ Write in button.
+                        claude
 ===============================================================================
 */
 
@@ -63,6 +66,8 @@ export interface DockActions {
   week?: () => void; // 🗓️ the week, or 📅 back to the month
   weekly?: boolean; // (on the week now)
   today?: () => void; // 📍 back to this month (or week)
+  write?: () => void; // ✍️ write in the days, and done
+  writing?: boolean; // (writing in now)
 }
 const PAGE_BTNS: DockBtn[] = ['chores', 'meals', 'reminders', 'timers', 'pantry', 'jars'];
 
@@ -245,13 +250,15 @@ function SideStrip({
                 ? () => location.reload()
                 : b === 'today'
                   ? actions.today
-                  : b === 'settings'
-                    ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
-                    : b === 'fullscreen'
-                      ? fullScreen()
-                      : page
-                        ? () => navigate(b)
-                        : undefined;
+                  : b === 'write'
+                    ? actions.write
+                    : b === 'settings'
+                      ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
+                      : b === 'fullscreen'
+                        ? fullScreen()
+                        : page
+                          ? () => navigate(b)
+                          : undefined;
     if (!run) return null; // (no photos yet: no ▶; no full screen here: no ⛶)
     const week = b === 'week' && actions.weekly;
     return (

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Calendar | routes.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-28
+ Updated:   2026-12-13
 
  Purpose:
      What the screens ask the calendar for: a month (with holidays and the
@@ -18,6 +18,10 @@
        kv 'evcolors'    { key: '#RRGGBB' }
        kv 'evsizes'     { key: 'l' | 'xl' }
        kv 'countdowns'  { key: { title, date, icon? } }
+     And for reading a time written in a day (shared/when.ts): the fixes
+     the family made, and where its morning starts:
+       kv 'whenfixes'   { 'lily practice': 420 }  (minutes from midnight)
+       kv 'whenmorning' 5 to 9  (8 when not picked)
 
  Routes:
      GET    /api/calendar/status
@@ -27,6 +31,9 @@
      POST   /api/evsize
      POST   /api/countdowns
      GET    /api/countdowns
+     GET    /api/when
+     POST   /api/when/fix
+     POST   /api/when/morning
      POST   /api/events
      POST   /api/events/update
      POST   /api/events/delete
@@ -68,6 +75,11 @@
 
                                   Today's events: each calendar's own, even
                                   with the same name.
+
+ 1.6.0    2026-12-13   joshua    ✍️ Writing in a day: /api/when (the recent
+                        claude    timed events, the family's fixes and where
+                                  its morning starts), and saving a fix or the
+                                  morning.
 ===============================================================================
 */
 
@@ -481,6 +493,58 @@ export function registerCalendarRoutes({
       /* the calendar is down: no big day */
     }
     res.json({ day: null });
+  });
+
+  // ----------------------------------- //
+  // | ✍️ Writing in a day: its times | //
+  // ----------------------------------- //
+  // What a screen needs to read "swim 6" the way this family means it       //
+  // (shared/when.ts): the timed events of this month and the two before     //
+  // (title, start in minutes, length), the fixes the family made ("practice //
+  // Lily" is 7 in the morning), and where the morning starts (8 unless      //
+  // picked). The calendar down: no history, the rest still works.           //
+  const fixes = () => (kvGet('whenfixes') as Record<string, number> | null) || {};
+  const morningFrom = () => (kvGet('whenmorning') as number | null) ?? 8;
+  app.get('/api/when', async (_req, res) => {
+    const ym = clock.today().slice(0, 7);
+    const yms = [-2, -1, 0].map(n => {
+      const [y, m] = ym.split('-').map(Number);
+      const t = y * 12 + m - 1 + n;
+      return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+    });
+    const history: { title: string; start: number; minutes: number }[] = [];
+    for (const one of yms)
+      try {
+        for (const e of await source.eventsForMonth(one))
+          if (!e.allDay && e.hm && e.start === e.end) {
+            const [h, m] = e.hm.split(':').map(Number);
+            history.push({ title: e.title, start: h * 60 + m, minutes: e.minutes || 60 });
+          }
+      } catch {
+        /* that month can't be read: read without it */
+      }
+    res.json({ history, fixes: fixes(), morningFrom: morningFrom() });
+  });
+  // a fix: { key, start } (minutes from midnight), or start null to forget it; the newest 200 are kept
+  app.post('/api/when/fix', (req, res) => {
+    const { key, start } = req.body || {};
+    if (typeof key !== 'string' || !key.trim() || key.length > 80) return res.status(400).json({ error: 'What it is' });
+    if (!(start === null || (Number.isInteger(start) && start >= 0 && start < 1440)))
+      return res.status(400).json({ error: 'A time of day' });
+    const map = fixes();
+    delete map[key];
+    if (start !== null) map[key] = start;
+    kvSet('whenfixes', Object.fromEntries(Object.entries(map).slice(-200)));
+    broadcast('when', {});
+    res.json({ fixes: fixes() });
+  });
+  // where the morning starts: a bare 5 to 11 from this hour on is the morning (5 to 9; 8 unless picked)
+  app.post('/api/when/morning', (req, res) => {
+    const v = (req.body || {}).from;
+    if (![5, 6, 7, 8, 9].includes(v)) return res.status(400).json({ error: 'Pick 5, 6, 7, 8 or 9' });
+    kvSet('whenmorning', v);
+    broadcast('when', {});
+    res.json({ morningFrom: v });
   });
 
   // ------------------- //

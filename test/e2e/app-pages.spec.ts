@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | app-pages.spec.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-05
+ Updated:   2026-12-13
 
  Purpose:
      The new screens (React): the meal plan, reminders, timers, the
@@ -85,6 +85,9 @@
 
  1.5.0    2026-12-05   joshua    Settings lists 🍎 School lunch and
                         claude    🏠 Home Assistant.
+
+ 1.6.0    2026-12-13   joshua    Settings lists 🏷️ Section names and ✍️
+                        claude    Writing in the days.
 ===============================================================================
 */
 
@@ -476,6 +479,8 @@ test('⚙️ Settings on a computer: a card over the board, its parts down the s
     '🗑️ Trash',
     '🗒️ Notes column',
     '🗓️ Week',
+    '🏷️ Section names',
+    '✍️ Writing in the days',
     '🖥️ This screen'
   ]);
   await expect(card.getByRole('tabpanel')).toContainText('Showing “Family”');
@@ -520,6 +525,8 @@ test('a family screen: everything but the calendar and trash day (Month title an
     '🌙 Overnight hours',
     '🗒️ Notes column',
     '🗓️ Week',
+    '🏷️ Section names',
+    '✍️ Writing in the days',
     '🖥️ This screen'
   ]);
   await card.locator('#setTab-birthdays').click();

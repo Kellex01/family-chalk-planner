@@ -375,3 +375,76 @@
   gap: 8px;
   justify-content: space-between;
 }
+
+/* ✍️ Write in: the line inside the day tapped (WriteIn.tsx), what it will save under it, and why */
+.writein {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  padding: 6px 8px 4px;
+  background: rgba(30, 30, 28, 0.96);
+  border: 2px solid var(--yellow, #f2d479);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  color: #f3efe6;
+  font-family: 'Kalam', cursive;
+  font-size: 15px;
+}
+.writein input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 17px;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px dashed var(--yellow, #f2d479);
+  outline: none;
+  padding: 2px 0;
+}
+.writein .wpv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 4px;
+  color: #9cc9f2;
+  font-size: 14px;
+}
+.writein .wsay {
+  color: #fff;
+  font-weight: 700;
+}
+.writein .wbtns {
+  display: flex;
+  gap: 4px;
+}
+.writein .wbtns button {
+  min-height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.writein .wwhy {
+  width: 100%;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.writein .wwhy span + span::before {
+  content: ' · ';
+}
+.writein .werr {
+  color: #ffb4a8;
+  font-size: 13px;
+}
+.writein .wtip {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--yellow, #f2d479);
+  opacity: 0.85;
+}

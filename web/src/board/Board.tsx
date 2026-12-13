@@ -193,6 +193,8 @@
  1.6.0    2026-12-13   colby     The month's event size from 🎨 Board style
                         joshua    (Colby Way's).
                         claude
+                                  ✍️ Write in: tap a day and write in it, like
+                                  a paper planner (WriteIn.tsx).
 ===============================================================================
 */
 
@@ -253,6 +255,7 @@ import { CLIENT } from './draw/useArt.ts';
 import { RANK } from '../lib/who.ts';
 import type { ArtItem as Item } from './Art.tsx';
 import { EV_SCALE, monthVals, themeCss } from './theme.ts';
+import { WriteIn } from './WriteIn.tsx';
 import type { Theme } from './theme.ts';
 import { Confetti, useBigDay } from './BigDay.tsx';
 import { lunchEvents, useLunchDays, useShownMenus } from '../lib/lunch.ts';
@@ -907,6 +910,15 @@ export function Board({
   const toggleDraw = () => {
     if (family && !drawing) setPen(p => ({ ...p, tool: 'select' }));
     setDrawing(d => !d);
+    setWriting(false);
+  };
+  // ✍️ Write in: a tap on a day opens a line in it, like writing on a paper planner (WriteIn.tsx)
+  const [writing, setWriting] = useState(false);
+  const [wday, setWday] = useState<string | null>(null);
+  const toggleWrite = () => {
+    setDrawing(false);
+    setWriting(w => !w);
+    setWday(null);
   };
   const [selection, setSelection] = useState<number[]>([]);
   const [hidden, setHidden] = useState<number[]>([]);
@@ -1035,18 +1047,22 @@ export function Board({
     if (Date.now() - lastDouble.current < 500) return; // the second tap of a double tap
     single.current = setTimeout(f, 460);
   };
-  const onDay = edit
-    ? (ds: string) =>
-        soon(() =>
-          m?.events.some(x => x.start <= ds && x.end >= ds)
-            ? setDay(ds)
-            : setEditing({ k: 'event', ev: null, date: ds })
-        )
-    : undefined;
-  const onEvent = edit
-    ? (ev: BoardEvent) =>
-        soon(() => (ev.ref && !ev.readOnly ? setEditing({ k: 'event', ev, date: ev.start }) : setDay(ev.start)))
-    : undefined;
+  const onDay = !edit
+    ? undefined
+    : writing
+      ? (ds: string) => setWday(ds)
+      : (ds: string) =>
+          soon(() =>
+            m?.events.some(x => x.start <= ds && x.end >= ds)
+              ? setDay(ds)
+              : setEditing({ k: 'event', ev: null, date: ds })
+          );
+  const onEvent = !edit
+    ? undefined
+    : writing
+      ? (ev: BoardEvent) => setWday(ev.start)
+      : (ev: BoardEvent) =>
+          soon(() => (ev.ref && !ev.readOnly ? setEditing({ k: 'event', ev, date: ev.start }) : setDay(ev.start)));
   const closeEditor = useCallback(() => setEditing(null), []);
   const saved = useCallback(
     (dates: string[]) => {
@@ -1375,20 +1391,33 @@ export function Board({
               today: () => {
                 setYm(null);
                 setWk(null);
-              }
+              },
+              write: m ? toggleWrite : undefined,
+              writing
             }}
             add={
               m && !drawing ? (
-                <button
-                  type="button"
-                  className="pill addev"
-                  id="addBtn"
-                  onClick={() =>
-                    setEditing({ k: 'event', ev: null, date: m.ym === m.today.slice(0, 7) ? m.today : m.ym + '-01' })
-                  }
-                >
-                  + Add event
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="pill addev"
+                    id="addBtn"
+                    onClick={() =>
+                      setEditing({ k: 'event', ev: null, date: m.ym === m.today.slice(0, 7) ? m.today : m.ym + '-01' })
+                    }
+                  >
+                    + Add event
+                  </button>
+                  <button
+                    type="button"
+                    className={'pill' + (writing ? ' on' : '')}
+                    id="writeBtn"
+                    aria-pressed={writing}
+                    onClick={toggleWrite}
+                  >
+                    {writing ? '✍️ Done writing' : '✍️ Write in'}
+                  </button>
+                </>
               ) : undefined
             }
             tools={
@@ -1575,6 +1604,21 @@ export function Board({
                 }
               : undefined
           }
+        />
+      )}
+      {writing && wday && (
+        <WriteIn
+          date={wday}
+          onDate={ds => {
+            // the next day is on another month: go to it (its box is drawn first, then the line opens over it)
+            if (!week && !document.querySelector(`#grid [data-date="${ds}"]`)) setYm(ds.slice(0, 7));
+            setWday(ds);
+          }}
+          onClose={() => setWday(null)}
+          onSaved={() => {
+            month.reload();
+            if (otherYm) other.reload();
+          }}
         />
       )}
       {editing?.k === 'event' && m && (

@@ -100,6 +100,8 @@
                         claude    with buttons), and what a list too long for
                                   its space does. 🏷️ Section names: what this
                                   family calls each part of the board.
+                                  ✍️ Writing in the days: where a bare number's
+                                  morning starts.
 ===============================================================================
 */
 
@@ -179,6 +181,7 @@ export type SectionId =
   | 'notes'
   | 'week'
   | 'names'
+  | 'writing'
   | 'screen';
 interface Section {
   id: SectionId;
@@ -203,6 +206,7 @@ export const SECTIONS: Section[] = [
   { id: 'notes', icon: '🗒️', title: 'Notes column', show: editor, El: () => <RightColumn /> },
   { id: 'week', icon: '🗓️', title: 'Week', show: screen, El: () => <WeekPart /> },
   { id: 'names', icon: '🏷️', title: 'Section names', show: editor, El: () => <SectionNamesPart /> },
+  { id: 'writing', icon: '✍️', title: 'Writing in the days', show: editor, El: () => <WritingPart /> },
   { id: 'screen', icon: '🖥️', title: 'This screen', show: screen, El: () => <ThisScreen /> }
 ];
 // an admin signed in on the board, but not in the admin console: the calendar and trash day wait for that
@@ -1942,6 +1946,37 @@ function WeekLayout({
 // under the week. An empty box puts the built-in name back — and that name  //
 // still follows the board's language, which a name a family typed never     //
 // does.                                                                     //
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ----------------------- //
+// | Writing in the days | //
+// ----------------------- //
+// When a bare number written in a day (“swim 6”) is the morning.            //
+function WritingPart() {
+  const when = useLive<{ morningFrom: number }>('api/when', ['when']);
+  const { run, line } = useSaved();
+  const from = when.data?.morningFrom ?? 8;
+  return (
+    <Card title="Writing in the days" id="writingPart">
+      <p className="dim small">
+        Tap ✍️ Write in, then a day, and write “swim 6” or “piano 4-4:30”. A time with no am or pm is read from your
+        calendar first; when the calendar can’t tell, this picks.
+      </p>
+      <Pick
+        label="A bare number is the morning from"
+        value={from}
+        onChange={e => void run(post('api/when/morning', { from: Number(e.target.value) })).then(() => when.reload())}
+      >
+        {[5, 6, 7, 8, 9].map(h => (
+          <option key={h} value={h}>
+            {`${h} to 11`}
+          </option>
+        ))}
+      </Pick>
+      {line}
+    </Card>
+  );
+}
+
 function SectionNamesPart() {
   const saved = useSectionNames();
   const [draft, setDraft] = useState<SectionNames | null>(null);

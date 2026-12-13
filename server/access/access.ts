@@ -170,6 +170,9 @@
                         claude    /section-names (Kellex01's): what this
                                   family calls each section, the same rank
                                   as the Notes column's own pages.
+                                  ✍️ /when/fix and /when/morning: a family
+                                  screen saves the time it picked for "swim
+                                  6", and where its morning starts.
 ===============================================================================
 */
 
@@ -741,6 +744,8 @@ export function setup(
   // calendar and trash day (the admin's).
   const FAMILY_POSTS = new Set([
     '/events',
+    '/when/fix', // ✍️ the time a family picked for "swim 6": wins the next time
+    '/when/morning', // ✍️ where the family's morning starts
     '/events/update',
     '/events/delete',
     '/meals',

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Helpers | menuStyle.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-12
- Updated:   2026-11-30
+ Updated:   2026-12-13
 
  Purpose:
      How this screen gets to its pages and tools: the cork along the bottom
@@ -39,6 +39,9 @@
  1.4.0     2026-11-30   joshua    Quick buttons beside the ☰, up to 6; 📍 Back
                         colby     to today, ⚙️ Settings, ⛶ Full screen.
                         claude
+
+ 1.6.0    2026-12-13   joshua    ✍️ Write in can be a quick button.
+                        claude
 ===============================================================================
 */
 
@@ -61,6 +64,7 @@ export type DockBtn =
   | 'week'
   | 'draw'
   | 'today'
+  | 'write'
   | 'chores'
   | 'meals'
   | 'reminders'
@@ -76,6 +80,7 @@ export const DOCK_BTNS: [DockBtn, string, string][] = [
   ['week', '🗓️', 'Week / month'],
   ['draw', '✏️', 'Decorate'],
   ['today', '📍', 'Back to today'],
+  ['write', '✍️', 'Write in the days'],
   ['chores', '🧹', 'Chores'],
   ['meals', '🍽️', 'Meal plan'],
   ['reminders', '🔔', 'Reminders'],

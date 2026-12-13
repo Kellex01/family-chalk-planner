@@ -23,6 +23,12 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: a long list can scroll** (by Kellex01) (⚙️ Settings → Week → A long list). A list too long for its space still ends with
   “+3 more”, which is right for a wall nobody touches; choose **Scrolls to the rest** and it keeps every line for you to
   scroll through with your finger, which suits a tablet or a touch screen on the wall.
+- **New: ✍️ write in the days, like a paper planner.** Tap ✍️ Write in, tap a day and type “swim 6” or “piano
+  4-4:30”; Enter puts it on your calendar, and Tab moves to the next day, so a whole week goes in quickly. A time you
+  write is used as it is. With no am or pm, the board looks at your calendar: if swim is usually in the morning (or
+  Sam's swim is), it picks the morning. It shows what it read before you save, with AM?/PM? and All day to fix it,
+  and it remembers a fix for next time. ⚙️ Settings → ✍️ Writing in the days says where a bare number's morning
+  starts.
 
 ## 1.5.3 — Before asking for testers
 - **Fixed:** going back during the first-time setup to change the username (or setting up in a second tab) left
