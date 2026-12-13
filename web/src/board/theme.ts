@@ -78,6 +78,7 @@ const BASE: ThemeVals = {
   wkC: '#EDE6D2',
   evF: 'kalam',
   evC: '#EDEAE0',
+  evS: 'normal',
   alldayC: '#F2D479',
   holC: '#9CC9E6',
   headF: 'script',
@@ -285,10 +286,18 @@ export const NEED: Record<string, number> = {
   lineC: 1.8
 };
 
+export const EV_SCALE: Record<string, number> = {
+  xs: 0.77,
+  sm: 0.88,
+  normal: 1,
+  lg: 1.15
+};
+
 // The theme as style rules, inside the board only (".slate ...")
 export function themeCss(v0: ThemeVals, bg: number) {
   const v: ThemeVals = {};
   for (const k in v0) v[k] = NEED[k] ? readable(v0[k], bg, NEED[k]) : v0[k];
+  const evScale = EV_SCALE[v.evS] ?? 1;
   const F = (k: string, px: number, light = false) => {
     const f = TFONTS[v[k]] || TFONTS.kalam;
     return (
@@ -308,7 +317,9 @@ export function themeCss(v0: ThemeVals, bg: number) {
     `${S}.day.todaybox .num{color:${lum(v.todayC) > 0.18 ? '#141414' : '#FFFFFF'};background:${v.todayC};border-radius:6px}`,
     `${S}.day.todaybg{background:${rgba(v.todayC, 0.16)}}`,
     `${S}.weekdays div{${F('wkF', 17)}color:${v.wkC}}`,
-    `${S}.day .ev{${F('evF', 13, true)}color:${v.evC}}`,
+    `${S}.day .ev{${F('evF', 13 * evScale, true)}color:${v.evC}}`,
+    `${S}.bar span{${F('evF', 13 * evScale)}}`,
+    ...(evScale !== 1 ? [`${S}.day .more{font-size:${Math.round(12 * evScale * 10) / 10}px}`] : []),
     `${S}.day .ev.allday{color:${v.alldayC}}`,
     `${S}.day .ev.holiday{color:${v.holC}}`,
     `${S}.notes h2{${F('headF', 40)}color:${v.notesC}}`,

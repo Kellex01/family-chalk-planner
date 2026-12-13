@@ -104,6 +104,7 @@ import type { Who } from './lib/who.ts';
 // fetches them as soon as it's up, so a page opens without a blank moment   //
 type Page = ComponentType<{ who: Who | null }>;
 const LATER = {
+  outlook: later(() => import('./pages/Outlook.tsx').then(m => m.Outlook)),
   chores: later(() => import('./pages/Chores.tsx').then(m => m.Chores)),
   myday: later(() => import('./pages/MyDay.tsx').then(m => m.MyDay)),
   note: later(() => import('./pages/Note.tsx').then(m => m.Note)),

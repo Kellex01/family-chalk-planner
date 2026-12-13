@@ -1,0 +1,594 @@
+/*
+===============================================================================
+ Family Chalk Planner | Screens | Pages | Outlook.tsx
+===============================================================================
+ Purpose:
+     📆 6 month outlook: a compact 3x2 grid of the current month and the next
+     five months, maximizing space with configurable small fonts, a zoomed
+     month popup, and event adding/editing.
+===============================================================================
+*/
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { get } from '../lib/api.ts';
+import { subscribe, useLive } from '../lib/live.ts';
+import { navigate } from '../lib/nav.ts';
+import { surfaceOf } from '../lib/surface.ts';
+import { RANK } from '../lib/who.ts';
+import type { Who } from '../lib/who.ts';
+import { homeHref } from '../routes.ts';
+import { MONTHS, addDays, evText } from '../board/Month.tsx';
+import type { BoardEvent, MonthData, WritableCal } from '../board/Month.tsx';
+import { EventEditor } from '../board/EventEditor.tsx';
+import { readable } from '../board/color.ts';
+import { TFONTS, themeVals } from '../board/theme.ts';
+import type { Theme } from '../board/theme.ts';
+import { Btn, Segs } from '../ui/bits.tsx';
+import { FontPicker } from '../ui/FontPicker.tsx';
+import { Menu } from '../ui/Menu.tsx';
+import { CloseX, Sheet } from '../ui/Sheet.tsx';
+import { useShell } from '../ui/Shell.tsx';
+import './outlook.css';
+
+const SHORT_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const FONT_KEY = 'outlook.fontSize';
+const FONT_FAMILY_KEY = 'outlook.font';
+const WRAP_KEY = 'outlook.wrap';
+const COUNT_KEY = 'outlook.count';
+const START_KEY = 'outlook.startYm';
+type OutlookSize = 'xs' | 'sm' | 'normal' | 'lg' | 'xl';
+type OutlookCount = '4' | '6';
+const OUTLOOK_SCALE: Record<OutlookSize, number> = {
+  xs: 0.8,
+  sm: 0.95,
+  normal: 1.1,
+  lg: 1.3,
+  xl: 1.55
+};
+
+function readFontSize(): OutlookSize {
+  try {
+    const v = localStorage.getItem(FONT_KEY);
+    if (v === 'xs' || v === 'sm' || v === 'normal' || v === 'lg' || v === 'xl') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'normal';
+}
+
+function readCount(): OutlookCount {
+  try {
+    const v = localStorage.getItem(COUNT_KEY);
+    if (v === '4' || v === '6') return v;
+  } catch {
+    /* ignore */
+  }
+  return '6';
+}
+
+function readStartYm(): string {
+  try {
+    const v = localStorage.getItem(START_KEY);
+    if (v && /^\d{4}-\d{2}$/.test(v)) return v;
+  } catch {
+    /* ignore */
+  }
+  return '';
+}
+
+function readFontFamily(): string {
+  try {
+    const v = localStorage.getItem(FONT_FAMILY_KEY);
+    if (v && TFONTS[v]) return v;
+  } catch {
+    /* ignore */
+  }
+  return '';
+}
+
+function readWrap(): boolean {
+  try {
+    return localStorage.getItem(WRAP_KEY) === '1';
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
+function shiftYm(ym: string, delta: number): string {
+  const [y0, m0] = ym.split('-').map(Number);
+  const total = y0 * 12 + (m0 - 1) + delta;
+  const y = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+function formatYm(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+function nextMonths(ym: string, count = 6): string[] {
+  const [y0, m0] = ym.split('-').map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const total = y0 * 12 + (m0 - 1) + i;
+    const y = Math.floor(total / 12);
+    const m = (total % 12) + 1;
+    return `${y}-${String(m).padStart(2, '0')}`;
+  });
+}
+
+function MiniMonth({
+  data,
+  bg,
+  tv,
+  baseYear,
+  fontId,
+  wrapNames,
+  showHeader = true,
+  canEdit,
+  onOpenMonth,
+  onDay,
+  onEvent
+}: {
+  data: MonthData;
+  bg: number;
+  tv: Record<string, string>;
+  baseYear: number;
+  fontId: string;
+  wrapNames: boolean;
+  showHeader?: boolean;
+  canEdit: boolean;
+  onOpenMonth?: () => void;
+  onDay?: (ds: string) => void;
+  onEvent?: (ev: BoardEvent) => void;
+}) {
+  const g = data.grid;
+  const ws = g.weekStart || 0;
+  const numColor = readable(tv.numC, bg, 3);
+  const wkColor = readable(tv.wkC, bg, 3);
+  const evColor = readable(tv.evC, bg, 4.5);
+  const alldayColor = readable(tv.alldayC, bg, 4.5);
+  const holColor = readable(tv.holC, bg, 4.5);
+  const todayColor = readable(tv.todayC, bg, 2.2);
+  const headFont = (TFONTS[tv.headF] || TFONTS.script).ff;
+  const evFontObj = TFONTS[fontId || tv.evF] || TFONTS.kalam;
+  const evFont = evFontObj.ff;
+  const numFont = (TFONTS[tv.numF] || TFONTS.kalam).ff;
+
+  const cells: { ds: string; inMonth: boolean; isToday: boolean; evs: BoardEvent[] }[] = [];
+  const totalDays = g.weeks * 7;
+  for (let i = 0; i < totalDays; i++) {
+    const ds = addDays(g.start, i);
+    const inMonth = ds.slice(0, 7) === data.ym;
+    const isToday = ds === data.today;
+    const evs = data.events.filter(e => e.start <= ds && e.end >= ds);
+    cells.push({ ds, inMonth, isToday, evs });
+  }
+
+  return (
+    <section className="mini-cal" aria-label={`${MONTHS[g.m - 1]} ${g.y}`}>
+      {showHeader && (
+        <button
+          type="button"
+          className="mini-head"
+          style={{ fontFamily: headFont, color: numColor }}
+          onClick={onOpenMonth}
+          title={`Open ${MONTHS[g.m - 1]} ${g.y} larger`}
+        >
+          <span>{MONTHS[g.m - 1]}</span>
+          {g.y !== baseYear && <small>{g.y}</small>}
+        </button>
+      )}
+      <div className="mini-wks" style={{ color: wkColor }}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i}>{SHORT_DAYS[(i + ws) % 7]}</div>
+        ))}
+      </div>
+      <div className="mini-grid" style={{ gridTemplateRows: `repeat(${g.weeks}, minmax(0, 1fr))` }}>
+        {cells.map(({ ds, inMonth, isToday, evs }) => (
+          <div
+            key={ds}
+            className={'mini-day' + (inMonth ? '' : ' other') + (isToday ? ' today' : '')}
+            onClick={() => {
+              if (onDay) onDay(ds);
+              else if (onOpenMonth) onOpenMonth();
+            }}
+          >
+            <span
+              className="mini-num"
+              style={{
+                fontFamily: numFont,
+                color: isToday ? '#141414' : numColor,
+                background: isToday ? todayColor : undefined
+              }}
+            >
+              {Number(ds.slice(8))}
+            </span>
+            <div className="mini-evs" style={{ fontFamily: evFont }}>
+              {evs.map((ev, idx) => {
+                const multi = ev.start !== ev.end;
+                const c =
+                  ev.color || ev.calColor
+                    ? readable((ev.color || ev.calColor)!, bg)
+                    : ev.holiday
+                      ? holColor
+                      : ev.allDay
+                        ? alldayColor
+                        : evColor;
+                const label = multi ? ev.title : evText(ev, data.cake);
+                return (
+                  <div
+                    key={idx}
+                    className={
+                      'mini-ev' +
+                      (idx === 0 ? ' beside' : '') +
+                      (multi ? ' multi' : '') +
+                      (wrapNames ? ' wrap' : '') +
+                      (canEdit ? ' editable' : '')
+                    }
+                    style={{ color: c }}
+                    title={label}
+                    onClick={
+                      canEdit && onEvent
+                        ? e => {
+                            e.stopPropagation();
+                            onEvent(ev);
+                          }
+                        : undefined
+                    }
+                  >
+                    {label}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function Outlook({ who }: { who: Who | null }) {
+  const shell = useShell();
+  const canEdit = (who?.rank || 0) >= RANK.family;
+  const [menu, setMenu] = useState(false);
+  const [showPrefs, setShowPrefs] = useState(false);
+  const [fontSize, setFontSize] = useState<OutlookSize>(readFontSize);
+  const [fontId, setFontId] = useState<string>(readFontFamily);
+  const [wrapNames, setWrapNames] = useState<boolean>(readWrap);
+  const [monthCount, setMonthCount] = useState<OutlookCount>(readCount);
+  const [startYm, setStartYm] = useState<string>(readStartYm);
+  const [zoomIdx, setZoomIdx] = useState<number | null>(null);
+  const [editing, setEditing] = useState<{ ev: BoardEvent | null; date: string; calendars: WritableCal[] } | null>(
+    null
+  );
+
+  const today = useLive<{ ym: string; today: string }>('api/today', ['calendar']);
+  const theme = useLive<Theme>('api/theme', ['theme']);
+  const [months, setMonths] = useState<(MonthData | null)[]>([]);
+
+  const effectiveStart = startYm || today.data?.ym || '';
+  const countNum = monthCount === '4' ? 4 : 6;
+  const yms = useMemo(
+    () => (effectiveStart ? nextMonths(effectiveStart, countNum) : []),
+    [effectiveStart, countNum]
+  );
+  const ymsKey = yms.join(',');
+
+  const loadMonths = useCallback(() => {
+    if (!yms.length) return;
+    Promise.all(yms.map(ym => get<MonthData>('api/month?ym=' + ym).catch(() => null))).then(res => {
+      setMonths(res);
+    });
+  }, [ymsKey]);
+
+  useEffect(() => {
+    loadMonths();
+    const offCal = subscribe('calendar', loadMonths);
+    const offHello = subscribe('hello', loadMonths);
+    return () => {
+      offCal();
+      offHello();
+    };
+  }, [loadMonths]);
+
+  const updateFontSize = (next: OutlookSize) => {
+    setFontSize(next);
+    try {
+      localStorage.setItem(FONT_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const updateFontId = (next: string) => {
+    setFontId(next);
+    try {
+      if (next) localStorage.setItem(FONT_FAMILY_KEY, next);
+      else localStorage.removeItem(FONT_FAMILY_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const updateWrap = (next: boolean) => {
+    setWrapNames(next);
+    try {
+      localStorage.setItem(WRAP_KEY, next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const updateCount = (next: OutlookCount) => {
+    setMonthCount(next);
+    if (next === '4' && zoomIdx !== null && zoomIdx >= 4) setZoomIdx(null);
+    try {
+      localStorage.setItem(COUNT_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const updateStartYm = (next: string) => {
+    setStartYm(next);
+    setZoomIdx(null);
+    try {
+      if (next) localStorage.setItem(START_KEY, next);
+      else localStorage.removeItem(START_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const tv = useMemo(() => themeVals(theme.data), [theme.data]);
+  const sf = surfaceOf(theme.data?.s || 'slate');
+  const lineColor = readable(tv.lineC, sf.lum, 1.8);
+  const baseYear = today.data?.today ? Number(today.data.today.slice(0, 4)) : new Date().getFullYear();
+  const scale = OUTLOOK_SCALE[fontSize];
+  const zoomedMonth = zoomIdx !== null ? months[zoomIdx] : null;
+  const defaultCalendars = useMemo(
+    () => months.find(m => m?.calendars?.length)?.calendars || [],
+    [months]
+  );
+
+  return (
+    <div
+      className="page outlook-page"
+      id="outlook"
+      style={
+        {
+          background: `radial-gradient(circle at 50% 40%, ${sf.base[0]}, ${sf.base[1]})`,
+          '--mini-line': lineColor,
+          '--ol-scale': scale,
+          '--ol-head': Math.max(0.9, Math.min(1.15, scale))
+        } as CSSProperties
+      }
+    >
+      {shell.kind === 'none' && (
+        <button
+          type="button"
+          className="btn round outlook-menu"
+          aria-label="Menu"
+          aria-expanded={menu}
+          onClick={() => setMenu(true)}
+        >
+          ☰
+        </button>
+      )}
+      <div className="outlook-actions">
+        {canEdit && (
+          <Btn
+            className="outlook-icon-btn"
+            onClick={() =>
+              setEditing({
+                ev: null,
+                date: today.data?.today || new Date().toISOString().slice(0, 10),
+                calendars: defaultCalendars
+              })
+            }
+          >
+            + Add
+          </Btn>
+        )}
+        <button
+          type="button"
+          className="btn round outlook-icon-btn"
+          aria-label="Outlook settings"
+          title="Outlook settings"
+          onClick={() => setShowPrefs(true)}
+        >
+          ⚙️
+        </button>
+        <div className="outlook-icon-btn">
+          <CloseX onClose={() => navigate(homeHref(who))} label="Back to the calendar" />
+        </div>
+      </div>
+
+      {months.length === 0 ? (
+        <div className="outlook-empty">Loading {countNum} month outlook…</div>
+      ) : (
+        <div className={'outlook-grid' + (countNum === 4 ? ' four' : '')}>
+          {months.map((m, i) =>
+            m ? (
+              <MiniMonth
+                key={m.ym}
+                data={m}
+                bg={sf.lum}
+                tv={tv}
+                baseYear={baseYear}
+                fontId={fontId}
+                wrapNames={wrapNames}
+                canEdit={canEdit}
+                onOpenMonth={() => setZoomIdx(i)}
+                onEvent={ev => setEditing({ ev, date: ev.start, calendars: m.calendars || defaultCalendars })}
+              />
+            ) : (
+              <div key={yms[i] || i} className="mini-cal" />
+            )
+          )}
+        </div>
+      )}
+
+      {showPrefs && (
+        <Sheet title="Outlook settings" onClose={() => setShowPrefs(false)}>
+          <div className="threl">
+            <b>View</b>
+            <Segs
+              value={monthCount}
+              onChange={updateCount}
+              label="Number of months"
+              options={[
+                ['4', '4 months'],
+                ['6', '6 months']
+              ]}
+            />
+          </div>
+          <div className="threl">
+            <b>Visible months</b>
+            <div className="outlook-start-row">
+              <Btn disabled={!effectiveStart} onClick={() => updateStartYm(shiftYm(effectiveStart, -1))}>
+                ‹ Earlier
+              </Btn>
+              <Btn disabled={!startYm} onClick={() => updateStartYm('')}>
+                This month
+              </Btn>
+              <Btn disabled={!effectiveStart} onClick={() => updateStartYm(shiftYm(effectiveStart, 1))}>
+                Later ›
+              </Btn>
+            </div>
+            {yms.length > 0 && (
+              <div className="outlook-range">
+                Showing {formatYm(yms[0])} – {formatYm(yms[yms.length - 1])}
+              </div>
+            )}
+          </div>
+          <div className="threl">
+            <b>Event font</b>
+            <FontPicker
+              value={fontId || tv.evF}
+              onChange={updateFontId}
+              keyOf={b => b.id}
+              classic
+              size={18}
+              label="Event font"
+            />
+          </div>
+          <div className="threl">
+            <b>Event font size</b>
+            <Segs
+              value={fontSize}
+              onChange={updateFontSize}
+              label="Event font size"
+              options={[
+                ['xs', 'Tiny'],
+                ['sm', 'Small'],
+                ['normal', 'Normal'],
+                ['lg', 'Large'],
+                ['xl', 'Extra large']
+              ]}
+            />
+          </div>
+          <div className="threl">
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={wrapNames}
+                onChange={e => updateWrap(e.target.checked)}
+              />{' '}
+              Wrap event names
+            </label>
+          </div>
+          <div className="actions">
+            <Btn kind="go" onClick={() => setShowPrefs(false)}>
+              Done
+            </Btn>
+          </div>
+        </Sheet>
+      )}
+
+      {zoomedMonth && zoomIdx !== null && (
+        <Sheet
+          title={`${MONTHS[zoomedMonth.grid.m - 1]} ${zoomedMonth.grid.y}`}
+          id="outlookZoomSheet"
+          tall
+          onClose={() => setZoomIdx(null)}
+        >
+          <div
+            className="outlook-zoom-wrap"
+            style={
+              {
+                '--mini-line': lineColor,
+                '--ol-scale': scale
+              } as CSSProperties
+            }
+          >
+            <div className="outlook-zoom-nav">
+              <Btn disabled={zoomIdx <= 0} onClick={() => setZoomIdx(i => (i !== null && i > 0 ? i - 1 : i))}>
+                ‹ Prev month
+              </Btn>
+              {canEdit && (
+                <Btn
+                  kind="go"
+                  onClick={() =>
+                    setEditing({
+                      ev: null,
+                      date: `${zoomedMonth.ym}-01`,
+                      calendars: zoomedMonth.calendars || defaultCalendars
+                    })
+                  }
+                >
+                  + Add event
+                </Btn>
+              )}
+              <Btn
+                disabled={zoomIdx >= months.length - 1}
+                onClick={() => setZoomIdx(i => (i !== null && i < months.length - 1 ? i + 1 : i))}
+              >
+                Next month ›
+              </Btn>
+            </div>
+            <MiniMonth
+              data={zoomedMonth}
+              bg={sf.lum}
+              tv={tv}
+              baseYear={baseYear}
+              fontId={fontId}
+              wrapNames={wrapNames}
+              showHeader={false}
+              canEdit={canEdit}
+              onDay={
+                canEdit
+                  ? ds => setEditing({ ev: null, date: ds, calendars: zoomedMonth.calendars || defaultCalendars })
+                  : undefined
+              }
+              onEvent={
+                canEdit
+                  ? ev => setEditing({ ev, date: ev.start, calendars: zoomedMonth.calendars || defaultCalendars })
+                  : undefined
+              }
+            />
+          </div>
+        </Sheet>
+      )}
+
+      {editing && (
+        <EventEditor
+          ev={editing.ev}
+          date={editing.date}
+          calendars={editing.calendars}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            loadMonths();
+          }}
+        />
+      )}
+
+      {menu && <Menu who={who} here="outlook" onClose={() => setMenu(false)} />}
+    </div>
+  );
+}

@@ -70,6 +70,7 @@ export const PAGES: PageDef[] = [
   { id: 'board', title: 'The board', icon: '🗓️', href: './', need: RANK.view, group: 'board' },
   { id: 'edit', title: 'Edit the board', icon: '✏️', href: 'edit', need: RANK.family, group: 'board' },
   { id: 'week', title: 'Week', icon: '🗓️', href: 'week', need: RANK.view, group: 'pages' },
+  { id: 'outlook', title: '6 month outlook', icon: '📆', href: 'outlook', need: RANK.view, group: 'pages' },
   { id: 'chores', title: 'Chores', icon: '🧹', href: 'chores', need: RANK.view, group: 'pages' },
   { id: 'myday', title: 'My day', icon: '🌟', href: 'myday', need: RANK.view, group: 'pages' },
   { id: 'note', title: 'Chalk note', icon: '✏️', href: 'note', need: RANK.family, group: 'pages' },
