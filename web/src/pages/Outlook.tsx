@@ -25,6 +25,7 @@ import { readable } from '../board/color.ts';
 import { TFONTS, themeVals } from '../board/theme.ts';
 import type { Theme } from '../board/theme.ts';
 import { Btn, Segs } from '../ui/bits.tsx';
+import { FontPicker } from '../ui/FontPicker.tsx';
 import { Menu } from '../ui/Menu.tsx';
 import { CloseX, Sheet } from '../ui/Sheet.tsx';
 import { useShell } from '../ui/Shell.tsx';
@@ -32,6 +33,8 @@ import './outlook.css';
 
 const SHORT_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const FONT_KEY = 'outlook.fontSize';
+const FONT_FAMILY_KEY = 'outlook.font';
+const WRAP_KEY = 'outlook.wrap';
 const COUNT_KEY = 'outlook.count';
 const START_KEY = 'outlook.startYm';
 type OutlookSize = 'xs' | 'sm' | 'normal' | 'lg' | 'xl';
@@ -74,6 +77,25 @@ function readStartYm(): string {
   return '';
 }
 
+function readFontFamily(): string {
+  try {
+    const v = localStorage.getItem(FONT_FAMILY_KEY);
+    if (v && TFONTS[v]) return v;
+  } catch {
+    /* ignore */
+  }
+  return '';
+}
+
+function readWrap(): boolean {
+  try {
+    return localStorage.getItem(WRAP_KEY) === '1';
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 function shiftYm(ym: string, delta: number): string {
   const [y0, m0] = ym.split('-').map(Number);
   const total = y0 * 12 + (m0 - 1) + delta;
@@ -102,6 +124,8 @@ function MiniMonth({
   bg,
   tv,
   baseYear,
+  fontId,
+  wrapNames,
   showHeader = true,
   canEdit,
   onOpenMonth,
@@ -112,6 +136,8 @@ function MiniMonth({
   bg: number;
   tv: Record<string, string>;
   baseYear: number;
+  fontId: string;
+  wrapNames: boolean;
   showHeader?: boolean;
   canEdit: boolean;
   onOpenMonth?: () => void;
@@ -127,7 +153,8 @@ function MiniMonth({
   const holColor = readable(tv.holC, bg, 4.5);
   const todayColor = readable(tv.todayC, bg, 2.2);
   const headFont = (TFONTS[tv.headF] || TFONTS.script).ff;
-  const evFont = (TFONTS[tv.evF] || TFONTS.kalam).ff;
+  const evFontObj = TFONTS[fontId || tv.evF] || TFONTS.kalam;
+  const evFont = evFontObj.ff;
   const numFont = (TFONTS[tv.numF] || TFONTS.kalam).ff;
 
   const cells: { ds: string; inMonth: boolean; isToday: boolean; evs: BoardEvent[] }[] = [];
@@ -195,7 +222,11 @@ function MiniMonth({
                   <div
                     key={idx}
                     className={
-                      'mini-ev' + (idx === 0 ? ' beside' : '') + (multi ? ' multi' : '') + (canEdit ? ' editable' : '')
+                      'mini-ev' +
+                      (idx === 0 ? ' beside' : '') +
+                      (multi ? ' multi' : '') +
+                      (wrapNames ? ' wrap' : '') +
+                      (canEdit ? ' editable' : '')
                     }
                     style={{ color: c }}
                     title={label}
@@ -226,6 +257,8 @@ export function Outlook({ who }: { who: Who | null }) {
   const [menu, setMenu] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [fontSize, setFontSize] = useState<OutlookSize>(readFontSize);
+  const [fontId, setFontId] = useState<string>(readFontFamily);
+  const [wrapNames, setWrapNames] = useState<boolean>(readWrap);
   const [monthCount, setMonthCount] = useState<OutlookCount>(readCount);
   const [startYm, setStartYm] = useState<string>(readStartYm);
   const [zoomIdx, setZoomIdx] = useState<number | null>(null);
@@ -266,6 +299,25 @@ export function Outlook({ who }: { who: Who | null }) {
     setFontSize(next);
     try {
       localStorage.setItem(FONT_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const updateFontId = (next: string) => {
+    setFontId(next);
+    try {
+      if (next) localStorage.setItem(FONT_FAMILY_KEY, next);
+      else localStorage.removeItem(FONT_FAMILY_KEY);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const updateWrap = (next: boolean) => {
+    setWrapNames(next);
+    try {
+      localStorage.setItem(WRAP_KEY, next ? '1' : '0');
     } catch {
       /* ignore */
     }
@@ -368,6 +420,8 @@ export function Outlook({ who }: { who: Who | null }) {
                 bg={sf.lum}
                 tv={tv}
                 baseYear={baseYear}
+                fontId={fontId}
+                wrapNames={wrapNames}
                 canEdit={canEdit}
                 onOpenMonth={() => setZoomIdx(i)}
                 onEvent={ev => setEditing({ ev, date: ev.start, calendars: m.calendars || defaultCalendars })}
@@ -413,6 +467,17 @@ export function Outlook({ who }: { who: Who | null }) {
             )}
           </div>
           <div className="threl">
+            <b>Event font</b>
+            <FontPicker
+              value={fontId || tv.evF}
+              onChange={updateFontId}
+              keyOf={b => b.id}
+              classic
+              size={18}
+              label="Event font"
+            />
+          </div>
+          <div className="threl">
             <b>Event font size</b>
             <Segs
               value={fontSize}
@@ -426,6 +491,16 @@ export function Outlook({ who }: { who: Who | null }) {
                 ['xl', 'Extra large']
               ]}
             />
+          </div>
+          <div className="threl">
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={wrapNames}
+                onChange={e => updateWrap(e.target.checked)}
+              />{' '}
+              Wrap event names
+            </label>
           </div>
           <div className="actions">
             <Btn kind="go" onClick={() => setShowPrefs(false)}>
@@ -481,6 +556,8 @@ export function Outlook({ who }: { who: Who | null }) {
               bg={sf.lum}
               tv={tv}
               baseYear={baseYear}
+              fontId={fontId}
+              wrapNames={wrapNames}
               showHeader={false}
               canEdit={canEdit}
               onDay={
