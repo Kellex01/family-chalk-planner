@@ -8,9 +8,13 @@
 
 .page.outlook-page {
   position: relative;
-  height: 100%;
+  max-width: none;
+  margin: 0;
   width: 100%;
-  padding: 10px 12px;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px
+    max(12px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   overflow: hidden;
