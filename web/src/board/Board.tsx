@@ -255,7 +255,6 @@ import { CLIENT } from './draw/useArt.ts';
 import { RANK } from '../lib/who.ts';
 import type { ArtItem as Item } from './Art.tsx';
 import { EV_SCALE, monthVals, themeCss } from './theme.ts';
-import { WriteIn } from './WriteIn.tsx';
 import type { Theme } from './theme.ts';
 import { Confetti, useBigDay } from './BigDay.tsx';
 import { lunchEvents, useLunchDays, useShownMenus } from '../lib/lunch.ts';
@@ -270,6 +269,7 @@ const NUDGES = ['0 0', '1px 0', '1px 1px', '0 1px', '-1px 1px', '-1px 0', '-1px 
 const tools = () => import('./draw/Tools.tsx');
 const EDITING = {
   EventEditor: later(() => import('./EventEditor.tsx').then(m => m.EventEditor)),
+  WriteIn: later(() => import('./WriteIn.tsx').then(m => m.WriteIn)),
   BorderEditor: later(() => import('./editors/BorderEditor.tsx').then(m => m.BorderEditor)),
   StyleEditor: later(() => import('./editors/StyleEditor.tsx').then(m => m.StyleEditor)),
   TitleEditor: later(() => import('./editors/TitleEditor.tsx').then(m => m.TitleEditor)),
@@ -1607,7 +1607,7 @@ export function Board({
         />
       )}
       {writing && wday && (
-        <WriteIn
+        <EDITING.WriteIn
           date={wday}
           onDate={ds => {
             // the next day is on another month: go to it (its box is drawn first, then the line opens over it)
