@@ -318,6 +318,7 @@ export function themeCss(v0: ThemeVals, bg: number) {
     `${S}.day.todaybg{background:${rgba(v.todayC, 0.16)}}`,
     `${S}.weekdays div{${F('wkF', 17)}color:${v.wkC}}`,
     `${S}.day .ev{${F('evF', 13 * evScale, true)}color:${v.evC}}`,
+    `${S}.bar span{${F('evF', 13 * evScale)}}`,
     ...(evScale !== 1 ? [`${S}.day .more{font-size:${Math.round(12 * evScale * 10) / 10}px}`] : []),
     `${S}.day .ev.allday{color:${v.alldayC}}`,
     `${S}.day .ev.holiday{color:${v.holC}}`,

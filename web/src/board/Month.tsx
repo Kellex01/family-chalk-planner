@@ -285,6 +285,8 @@ export function Month({
   const gridH = under ? (gridAll + 28) * SPLIT_BAND - 28 : gridAll;
   const cellH = (gridH - (under ? 1 : 2) * pad) / nWeeks; // (Split View: the border's bottom is under the spaces)
   const big = week ? 1.35 : 1; // a week has the room for bigger writing
+  const barH = Math.round(21 * evScale);
+  const barStep = barH + 3;
   const single = data.events.filter(e => e.start === e.end);
   const multi = data.events.filter(e => e.start !== e.end);
   const color = (e: BoardEvent) => (e.color || e.calColor ? readable((e.color || e.calColor)!, bg) : undefined);
@@ -311,7 +313,7 @@ export function Month({
         <div
           key={'b' + bars.length}
           className="bar"
-          style={{ gridColumn: `${c1} / ${c2 + 1}`, marginTop: 31 + lane * 24, borderColor: c }}
+          style={{ gridColumn: `${c1} / ${c2 + 1}`, height: barH, marginTop: 31 + lane * barStep, borderColor: c }}
           onClick={onEvent && (() => onEvent(e))}
         >
           <span className="chalk" style={{ color: c }} translate={e.holiday ? undefined : 'no'}>
@@ -343,9 +345,10 @@ export function Month({
       const lanesHere = dayLanes[d];
       const list = single.filter(e => e.start === ds);
       // room for events, in pixels: a normal line is 15px * evScale; Large / Extra large ones take more.
-      // When .top is empty, events start right at the top next to the day number.
+      // When .top is empty and there are no multi-day bars, events start right at the top next to the day number.
       const lineH = 15 * evScale * big;
-      const room = cellH - 5 - (hasTop ? 24 : 0) - lanesHere * 24 - 4;
+      const topOffset = hasTop ? 24 : lanesHere > 0 ? 26 : 0;
+      const room = cellH - 5 - topOffset - lanesHere * barStep - 4;
       const need = (e: BoardEvent) =>
         lineH * (e.size ? EV_SIZE[e.size] : 1) * (e.size && evText(e, data.cake).length > 12 ? 2 : 1);
       let show = 0;
@@ -385,7 +388,7 @@ export function Month({
               )}
             </div>
           )}
-          {lanesHere > 0 && <div style={{ height: lanesHere * 24, flex: 'none' }} />}
+          {lanesHere > 0 && <div style={{ height: (hasTop ? 0 : 26) + lanesHere * barStep, flex: 'none' }} />}
           {list.slice(0, show).map((ev, i) => {
             const full = evText(ev, data.cake);
             const at = !ev.allDay && !ev.holiday ? full.lastIndexOf(' @ ') : -1;
