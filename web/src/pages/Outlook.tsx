@@ -2,17 +2,42 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Outlook.tsx
 ===============================================================================
+ Version:   1.6.0
+ Author:    Colby Way, Joshua D. Miller, Claude
+ Created:   2026-12-13
+ Updated:   2026-12-13
+
  Purpose:
-     📆 6 month outlook: a compact 3x2 grid of the current month and the next
-     five months, maximizing space with configurable small fonts, a zoomed
-     month popup, and event adding/editing.
+     📆 6 month outlook (Colby Way's): this month and the next five (or
+     three) in a compact grid, with small, configurable writing to fit
+     more in, a month opened larger with a tap, and adding and changing
+     events. Earlier or later months can be looked at; it comes back to
+     this month the next time it opens.
+
+ How it fits:
+     Its months come from /api/month, one for each; its choices (how many
+     months, the events' size, font and wrapping) are this screen's own,
+     kept on the board (/api/outlook), so the admin console can set the
+     wall's.
+
+ Used by:
+     web/src/App.tsx
+===============================================================================
+ CHANGELOG
+===============================================================================
+ Version   Date         Author    Description
+ -------   ----------   -------   --------------------------------------------
+ 1.6.0    2026-12-13   colby     New file.
+                        joshua    Its choices kept on the board for each
+                        claude    screen; the family's own words never
+                                  translated.
 ===============================================================================
 */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { get } from '../lib/api.ts';
-import { subscribe, useLive } from '../lib/live.ts';
+import { get, post } from '../lib/api.ts';
+import { subscribe, tellThisScreen, useLive } from '../lib/live.ts';
 import { navigate } from '../lib/nav.ts';
 import { surfaceOf } from '../lib/surface.ts';
 import { RANK } from '../lib/who.ts';
@@ -32,11 +57,6 @@ import { useShell } from '../ui/Shell.tsx';
 import './outlook.css';
 
 const SHORT_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const FONT_KEY = 'outlook.fontSize';
-const FONT_FAMILY_KEY = 'outlook.font';
-const WRAP_KEY = 'outlook.wrap';
-const COUNT_KEY = 'outlook.count';
-const START_KEY = 'outlook.startYm';
 type OutlookSize = 'xs' | 'sm' | 'normal' | 'lg' | 'xl';
 type OutlookCount = '4' | '6';
 const OUTLOOK_SCALE: Record<OutlookSize, number> = {
@@ -47,53 +67,28 @@ const OUTLOOK_SCALE: Record<OutlookSize, number> = {
   xl: 1.55
 };
 
-function readFontSize(): OutlookSize {
-  try {
-    const v = localStorage.getItem(FONT_KEY);
-    if (v === 'xs' || v === 'sm' || v === 'normal' || v === 'lg' || v === 'xl') return v;
-  } catch {
-    /* ignore */
-  }
-  return 'normal';
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------ //
+// | This screen's choices | //
+// ------------------------ //
+// Kept on the board for each screen (server/favorites.ts, 'outlook'), so  //
+// the admin console can set the wall's; anything not picked is the usual. //
+interface Prefs {
+  count?: 4 | 6;
+  size?: OutlookSize;
+  font?: string;
+  wrap?: boolean;
 }
-
-function readCount(): OutlookCount {
-  try {
-    const v = localStorage.getItem(COUNT_KEY);
-    if (v === '4' || v === '6') return v;
-  } catch {
-    /* ignore */
-  }
-  return '6';
-}
-
-function readStartYm(): string {
-  try {
-    const v = localStorage.getItem(START_KEY);
-    if (v && /^\d{4}-\d{2}$/.test(v)) return v;
-  } catch {
-    /* ignore */
-  }
-  return '';
-}
-
-function readFontFamily(): string {
-  try {
-    const v = localStorage.getItem(FONT_FAMILY_KEY);
-    if (v && TFONTS[v]) return v;
-  } catch {
-    /* ignore */
-  }
-  return '';
-}
-
-function readWrap(): boolean {
-  try {
-    return localStorage.getItem(WRAP_KEY) === '1';
-  } catch {
-    /* ignore */
-  }
-  return false;
+function usePrefs(): [Prefs, (change: Prefs) => void] {
+  const mine = useLive<{ mine: Prefs | null }>('api/outlook', ['outlook']).data?.mine || {};
+  const set = (change: Prefs) => {
+    const next: Record<string, unknown> = { ...mine, ...change };
+    for (const k of Object.keys(next)) if (next[k] === undefined || next[k] === '') delete next[k];
+    post('api/outlook', { value: Object.keys(next).length ? next : null })
+      .then(() => tellThisScreen('outlook'))
+      .catch(() => {});
+  };
+  return [mine, set];
 }
 
 function shiftYm(ym: string, delta: number): string {
@@ -230,6 +225,7 @@ function MiniMonth({
                     }
                     style={{ color: c }}
                     title={label}
+                    translate={ev.holiday ? undefined : 'no'}
                     onClick={
                       canEdit && onEvent
                         ? e => {
@@ -256,11 +252,12 @@ export function Outlook({ who }: { who: Who | null }) {
   const canEdit = (who?.rank || 0) >= RANK.family;
   const [menu, setMenu] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
-  const [fontSize, setFontSize] = useState<OutlookSize>(readFontSize);
-  const [fontId, setFontId] = useState<string>(readFontFamily);
-  const [wrapNames, setWrapNames] = useState<boolean>(readWrap);
-  const [monthCount, setMonthCount] = useState<OutlookCount>(readCount);
-  const [startYm, setStartYm] = useState<string>(readStartYm);
+  const [prefs, setPrefs] = usePrefs();
+  const fontSize: OutlookSize = prefs.size || 'normal';
+  const fontId = prefs.font || '';
+  const wrapNames = !!prefs.wrap;
+  const monthCount: OutlookCount = prefs.count === 4 ? '4' : '6';
+  const [startYm, setStartYm] = useState(''); // (looking earlier or later: not kept, so it comes back to this month)
   const [zoomIdx, setZoomIdx] = useState<number | null>(null);
   const [editing, setEditing] = useState<{ ev: BoardEvent | null; date: string; calendars: WritableCal[] } | null>(
     null
@@ -272,10 +269,7 @@ export function Outlook({ who }: { who: Who | null }) {
 
   const effectiveStart = startYm || today.data?.ym || '';
   const countNum = monthCount === '4' ? 4 : 6;
-  const yms = useMemo(
-    () => (effectiveStart ? nextMonths(effectiveStart, countNum) : []),
-    [effectiveStart, countNum]
-  );
+  const yms = useMemo(() => (effectiveStart ? nextMonths(effectiveStart, countNum) : []), [effectiveStart, countNum]);
   const ymsKey = yms.join(',');
 
   const loadMonths = useCallback(() => {
@@ -295,53 +289,16 @@ export function Outlook({ who }: { who: Who | null }) {
     };
   }, [loadMonths]);
 
-  const updateFontSize = (next: OutlookSize) => {
-    setFontSize(next);
-    try {
-      localStorage.setItem(FONT_KEY, next);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const updateFontId = (next: string) => {
-    setFontId(next);
-    try {
-      if (next) localStorage.setItem(FONT_FAMILY_KEY, next);
-      else localStorage.removeItem(FONT_FAMILY_KEY);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const updateWrap = (next: boolean) => {
-    setWrapNames(next);
-    try {
-      localStorage.setItem(WRAP_KEY, next ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  };
-
+  const updateFontSize = (next: OutlookSize) => setPrefs({ size: next === 'normal' ? undefined : next });
+  const updateFontId = (next: string) => setPrefs({ font: next || undefined });
+  const updateWrap = (next: boolean) => setPrefs({ wrap: next || undefined });
   const updateCount = (next: OutlookCount) => {
-    setMonthCount(next);
     if (next === '4' && zoomIdx !== null && zoomIdx >= 4) setZoomIdx(null);
-    try {
-      localStorage.setItem(COUNT_KEY, next);
-    } catch {
-      /* ignore */
-    }
+    setPrefs({ count: next === '4' ? 4 : undefined });
   };
-
   const updateStartYm = (next: string) => {
     setStartYm(next);
     setZoomIdx(null);
-    try {
-      if (next) localStorage.setItem(START_KEY, next);
-      else localStorage.removeItem(START_KEY);
-    } catch {
-      /* ignore */
-    }
   };
 
   const tv = useMemo(() => themeVals(theme.data), [theme.data]);
@@ -350,10 +307,7 @@ export function Outlook({ who }: { who: Who | null }) {
   const baseYear = today.data?.today ? Number(today.data.today.slice(0, 4)) : new Date().getFullYear();
   const scale = OUTLOOK_SCALE[fontSize];
   const zoomedMonth = zoomIdx !== null ? months[zoomIdx] : null;
-  const defaultCalendars = useMemo(
-    () => months.find(m => m?.calendars?.length)?.calendars || [],
-    [months]
-  );
+  const defaultCalendars = useMemo(() => months.find(m => m?.calendars?.length)?.calendars || [], [months]);
 
   return (
     <div
@@ -409,7 +363,7 @@ export function Outlook({ who }: { who: Who | null }) {
       </div>
 
       {months.length === 0 ? (
-        <div className="outlook-empty">Loading {countNum} month outlook…</div>
+        <div className="outlook-empty">{`Loading ${countNum} month outlook…`}</div>
       ) : (
         <div className={'outlook-grid' + (countNum === 4 ? ' four' : '')}>
           {months.map((m, i) =>
@@ -436,18 +390,6 @@ export function Outlook({ who }: { who: Who | null }) {
       {showPrefs && (
         <Sheet title="Outlook settings" onClose={() => setShowPrefs(false)}>
           <div className="threl">
-            <b>View</b>
-            <Segs
-              value={monthCount}
-              onChange={updateCount}
-              label="Number of months"
-              options={[
-                ['4', '4 months'],
-                ['6', '6 months']
-              ]}
-            />
-          </div>
-          <div className="threl">
             <b>Visible months</b>
             <div className="outlook-start-row">
               <Btn disabled={!effectiveStart} onClick={() => updateStartYm(shiftYm(effectiveStart, -1))}>
@@ -461,47 +403,59 @@ export function Outlook({ who }: { who: Who | null }) {
               </Btn>
             </div>
             {yms.length > 0 && (
-              <div className="outlook-range">
-                Showing {formatYm(yms[0])} – {formatYm(yms[yms.length - 1])}
-              </div>
+              <div className="outlook-range">{`Showing ${formatYm(yms[0])} – ${formatYm(yms[yms.length - 1])}`}</div>
             )}
           </div>
-          <div className="threl">
-            <b>Event font</b>
-            <FontPicker
-              value={fontId || tv.evF}
-              onChange={updateFontId}
-              keyOf={b => b.id}
-              classic
-              size={18}
-              label="Event font"
-            />
-          </div>
-          <div className="threl">
-            <b>Event font size</b>
-            <Segs
-              value={fontSize}
-              onChange={updateFontSize}
-              label="Event font size"
-              options={[
-                ['xs', 'Tiny'],
-                ['sm', 'Small'],
-                ['normal', 'Normal'],
-                ['lg', 'Large'],
-                ['xl', 'Extra large']
-              ]}
-            />
-          </div>
-          <div className="threl">
-            <label className="tick">
-              <input
-                type="checkbox"
-                checked={wrapNames}
-                onChange={e => updateWrap(e.target.checked)}
-              />{' '}
-              Wrap event names
-            </label>
-          </div>
+          {canEdit ? (
+            <>
+              <div className="threl">
+                <b>View</b>
+                <Segs
+                  value={monthCount}
+                  onChange={updateCount}
+                  label="Number of months"
+                  options={[
+                    ['4', '4 months'],
+                    ['6', '6 months']
+                  ]}
+                />
+              </div>
+              <div className="threl">
+                <b>Event font</b>
+                <FontPicker
+                  value={fontId || tv.evF}
+                  onChange={updateFontId}
+                  keyOf={b => b.id}
+                  classic
+                  size={18}
+                  label="Event font"
+                />
+              </div>
+              <div className="threl">
+                <b>Event font size</b>
+                <Segs
+                  value={fontSize}
+                  onChange={updateFontSize}
+                  label="Event font size"
+                  options={[
+                    ['xs', 'Tiny'],
+                    ['sm', 'Small'],
+                    ['normal', 'Normal'],
+                    ['lg', 'Large'],
+                    ['xl', 'Extra large']
+                  ]}
+                />
+              </div>
+              <div className="threl">
+                <label className="tick">
+                  <input type="checkbox" checked={wrapNames} onChange={e => updateWrap(e.target.checked)} /> Wrap event
+                  names
+                </label>
+              </div>
+            </>
+          ) : (
+            <p className="dim">The rest of this screen’s outlook is set in the admin console → 📺 Screens.</p>
+          )}
           <div className="actions">
             <Btn kind="go" onClick={() => setShowPrefs(false)}>
               Done

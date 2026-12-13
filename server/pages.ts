@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | pages.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-12
+ Updated:   2026-12-13
 
  Purpose:
      The pages themselves: the board page (wall, tablet and phone chores),
@@ -87,6 +87,10 @@
                                   /stickers: a kid's 🖍️ My stickers.
 
  1.5.3    2026-12-12   joshua    A page opened through Home Assistant from the wrong address says why, instead of loading blank.
+                        claude
+
+ 1.6.0    2026-12-13   colby     📆 The 6 month outlook (Colby Way's) at
+                        joshua    /outlook.
                         claude
 ===============================================================================
 */

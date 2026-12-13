@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | theme.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-12-13
 
  Purpose:
      The board's style ("theme"): a preset plus the family's tweaks
@@ -43,6 +43,10 @@
 
  1.3.0    2026-11-28   joshua    The chalk look: a grid by hand, stick
                         claude    chalk's grain over everything chalk.
+
+ 1.6.0    2026-12-13   colby     The month's event sizes (Colby Way's).
+                        joshua
+                        claude
 ===============================================================================
 */
 

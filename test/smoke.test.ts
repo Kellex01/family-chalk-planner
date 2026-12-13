@@ -479,6 +479,9 @@ test('theme is validated', async () => {
     await post('/api/theme', { p: 'x<y', o: { numC: 'red;}', lineS: 'groove', evF: 'tall', todayS: 'heart' } })
   ).json();
   assert.deepEqual(t, { p: 'classic', o: { evF: 'tall', todayS: 'heart' } });
+  // the events' size on the month (🎨 Board style → Event size, Colby Way's): only the sizes it has
+  assert.deepEqual((await (await post('/api/theme', { p: 'classic', o: { evS: 'lg' } })).json()).o, { evS: 'lg' });
+  assert.deepEqual((await (await post('/api/theme', { p: 'classic', o: { evS: 'huge' } })).json()).o, {});
   assert.deepEqual(
     await (await post('/api/theme', { p: 'pastel', o: {}, s: 'white' })).json(),
     { p: 'pastel', o: {}, s: 'white' },
@@ -687,6 +690,22 @@ test('🗓️ Split View: per screen, what goes under the week, and the console 
   });
   await post('/api/devices/weekview', { id: 'wall1', split: false });
   assert.deepEqual((await (await api('/api/devices/weekview')).json()).weekview, {});
+});
+
+test('📆 6 month outlook: per screen, only its own choices, and the console sets any screen’s', async () => {
+  assert.deepEqual(await (await api('/api/outlook')).json(), { mine: null });
+  const mine = { count: 4, size: 'lg', font: 'kalam', wrap: true };
+  assert.deepEqual(await (await post('/api/outlook', { value: mine })).json(), { mine });
+  assert.deepEqual(await (await api('/api/outlook')).json(), { mine });
+  for (const bad of [{ count: 5 }, { size: 'huge' }, { font: 'comic-sans' }, { wrap: 'yes' }, { other: 1 }, [4], 'lg'])
+    assert.equal((await post('/api/outlook', { value: bad })).status, 400, JSON.stringify(bad));
+  await post('/api/outlook', { value: null });
+  assert.deepEqual(await (await post('/api/devices/outlook', { id: 'wall1', value: { size: 'xl' } })).json(), {
+    mine: { size: 'xl' }
+  });
+  assert.deepEqual((await (await api('/api/devices/outlook')).json()).screens, { wall1: { size: 'xl' } });
+  await post('/api/devices/outlook', { id: 'wall1', value: null });
+  assert.deepEqual((await (await api('/api/devices/outlook')).json()).screens, {});
 });
 
 test('the menu in the Notes column: up to 3 buttons, from the list', async () => {

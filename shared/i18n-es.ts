@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Shared | i18n-es.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
- Updated:   2026-12-12
+ Updated:   2026-12-13
 
  Purpose:
      The board in Spanish: each piece of English on the screens and in the
@@ -61,6 +61,9 @@
 
  1.5.3    2026-12-12   joshua    The setup screen's pointer to the Home
                         claude    Assistant app.
+
+ 1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's).
+                        claude
 ===============================================================================
 */
 
@@ -2036,7 +2039,31 @@ const ES: Dict = {
   'Updates work on your own board.': 'Las actualizaciones funcionan en tu propio tablero.',
   'Backups are kept on your own board’s disk. The demo keeps nothing.':
     'Las copias de seguridad se guardan en el disco de tu propio tablero. La demostración no guarda nada.',
-  'Passkeys work on your own board.': 'Las claves de acceso funcionan en tu propio tablero.'
+  'Passkeys work on your own board.': 'Las claves de acceso funcionan en tu propio tablero.',
+  // 📆 6 month outlook (Colby Way's)
+  '6 month outlook': 'Próximos 6 meses',
+  '📆 6 month outlook': '📆 Próximos 6 meses',
+  'Outlook settings': 'Ajustes de los próximos meses',
+  View: 'Vista',
+  'Number of months': 'Número de meses',
+  '{#0} months': '{0} meses',
+  'Visible months': 'Meses que se ven',
+  '‹ Earlier': '‹ Antes',
+  'Later ›': 'Después ›',
+  'Showing {0} – {1}': 'De {0} a {1}',
+  'Event font': 'Letra de los eventos',
+  'Event font size': 'Tamaño de los eventos',
+  'Event size': 'Tamaño de los eventos',
+  Tiny: 'Diminuto',
+  'Wrap event names': 'Nombres largos en varias líneas',
+  'Wrap long names': 'Nombres largos en varias líneas',
+  '‹ Prev month': '‹ Mes anterior',
+  'Next month ›': 'Mes siguiente ›',
+  'Open {0} larger': 'Abrir {0} en grande',
+  'Loading {#0} month outlook…': 'Cargando los próximos {0} meses…',
+  'The rest of this screen’s outlook is set in the admin console → 📺 Screens.':
+    'El resto de esta vista se ajusta en la consola de administración → 📺 Pantallas.',
+  '📆 6 month outlook:': '📆 Próximos 6 meses:'
 };
 
 export default ES;

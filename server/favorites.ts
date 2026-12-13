@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Server | favorites.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      Favorites: the few things each person (and each family screen) uses
@@ -58,6 +58,10 @@
      only a screen someone is signed in on has them; from Colby Way's
      board):
        kv 'nozoom'  { 'p:...' | 's:...': true }
+     And its 📆 6 month outlook (Colby Way's page): how many months, and
+     the events' size, font and wrapping:
+       kv 'outlook'  { 'p:...' | 's:...': { count?: 4 | 6, size?: 'xs' |
+           'sm' | 'normal' | 'lg' | 'xl', font?: a font id, wrap?: true } }
      And its month arrows: always there, or fading when nobody's touching
      the screen, or none (a tap on the month's name picks any month;
      nothing saved: fading on a family screen, else always):
@@ -138,6 +142,10 @@
                                   Each screen's switch for the month drawing
                                   itself in (/api/monthin), with the board's
                                   own default.
+
+ 1.6.0    2026-12-13   joshua    Each screen's 📆 6 month outlook (Colby
+                        colby     Way's page): its months, size, font and
+                        claude    wrapping (/api/outlook).
 ===============================================================================
 */
 
@@ -145,6 +153,7 @@ import type { Express, Request } from 'express';
 import type { Kv } from './kv.ts';
 import { rightPages } from './extras.ts';
 import { isLanguage } from '../shared/languages.ts';
+import { BOARD_FONTS, CLASSIC_FONT } from '../shared/fonts.ts';
 
 const MAX = 3; // pinned to the bar (Home, 3 pages and More on a phone)
 
@@ -763,6 +772,22 @@ export function setup({
       );
     },
     'Pick the minutes and when'
+  );
+  // 📆 its 6 month outlook (Colby Way's): how many months, the events' size and font, and long names wrapped
+  const OUTLOOK: Record<string, (v: unknown) => boolean> = {
+    count: v => v === 4 || v === 6,
+    size: v => ['xs', 'sm', 'normal', 'lg', 'xl'].includes(v as string),
+    font: v => [...BOARD_FONTS, CLASSIC_FONT].some(f => f.id === v),
+    wrap: v => typeof v === 'boolean'
+  };
+  screenSetting(
+    'outlook',
+    v =>
+      !!v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      Object.entries(v).every(([k, x]) => k in OUTLOOK && OUTLOOK[k](x)),
+    'Pick the months, size, font and wrapping'
   );
   // the school lunch menus it shows (server/lunch/lunch.ts); null: the board's own choice
   screenSetting(

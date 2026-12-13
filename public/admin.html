@@ -1403,6 +1403,29 @@ button:disabled{opacity:.5;cursor:default}
     box.appendChild(sel);
     return box;
   }
+  // 📆 its 6 month outlook (Colby Way's page): how many months, and how big the events are
+  function outlookLine(x, cur) {
+    cur = cur || {};
+    var box = el('div', 'nbot');
+    box.appendChild(el('span', 'dim', '📆 6 month outlook:'));
+    var save = function (change) {
+      Object.keys(change).forEach(function (k) { if (change[k] === undefined) delete cur[k]; else cur[k] = change[k]; });
+      api('api/devices/outlook', { id: x.id, value: Object.keys(cur).length ? cur : null }).catch(function (e) { $('dvErr').textContent = e.message; });
+    };
+    var n = el('select'); n.setAttribute('aria-label', 'Months in the outlook on ' + x.name);
+    [['6', '6 months'], ['4', '4 months']].forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; n.appendChild(op); });
+    n.value = cur.count === 4 ? '4' : '6';
+    n.addEventListener('change', function () { save({ count: n.value === '4' ? 4 : undefined }); });
+    var z = el('select'); z.setAttribute('aria-label', 'Size of the outlook’s events on ' + x.name);
+    [['xs', 'Tiny'], ['sm', 'Small'], ['normal', 'Normal'], ['lg', 'Large'], ['xl', 'Extra large']].forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; z.appendChild(op); });
+    z.value = cur.size || 'normal';
+    z.addEventListener('change', function () { save({ size: z.value === 'normal' ? undefined : z.value }); });
+    var lab = el('label', 'tick'), w = el('input'); w.type = 'checkbox'; w.checked = !!cur.wrap;
+    w.addEventListener('change', function () { save({ wrap: w.checked || undefined }); });
+    lab.appendChild(w); lab.appendChild(document.createTextNode(' Wrap long names'));
+    box.appendChild(n); box.appendChild(z); box.appendChild(lab);
+    return box;
+  }
   var SWIPE_PAGES = [['chores', '🧹 Chores'], ['meals', '🍽️ Meal plan'], ['reminders', '🔔 Reminders'], ['timers', '⏲️ Timers'], ['pantry', '🥫 Pantry'], ['jars', '🫙 Reward jars'], ['albums', '📷 Albums']];
   function pagesLine(x) {
     var box = el('div', 'nbot');
@@ -1557,8 +1580,8 @@ button:disabled{opacity:.5;cursor:default}
     return box;
   }
   function loadScreens() {
-    var bottoms = {}, cols = {}, boardNotes = null, sleeps = {}, weekfrom = {}, weekview = {}, boardfit = {};
-    return loadChorePeople().then(function () { return api('api/devices/notes-bottom').then(function (b) { bottoms = b.bottoms || {}; }, function () {}); }).then(function () { return api('api/devices/notes-col').then(function (b) { cols = b.cols || {}; }, function () {}); }).then(function () { return api('api/extras').then(function (e) { boardNotes = e.notes; }, function () {}); }).then(function () { return api('api/devices/sleeps').then(function (b) { sleeps = b.sleeps || {}; }, function () {}); }).then(function () { return api('api/devices/weekfrom').then(function (b) { weekfrom = b.weekfrom || {}; }, function () {}); }).then(function () { return api('api/devices/weekview').then(function (b) { weekview = b.weekview || {}; }, function () {}); }).then(function () { return api('api/devices/boardfit').then(function (b) { boardfit = b.boardfit || {}; }, function () {}); }).then(function () { return api('api/devices/lang').then(function (b) { screenLangs = b.lang || {}; boardLang = b.board || 'en'; }, function () {}); }).then(function () { return api('api/devices/offhours').then(function (b) { offhours = b.screens || {}; }, function () {}); }).then(function () { return api('api/lunch').then(function (b) { lunch = b; }, function () {}); }).then(function () { return api('api/devices/lunchshow').then(function (b) { lunchshow = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/screenpower').then(function (b) { screenpower = b.screens || {}; haApp = !!b.ha; }, function () {}); }).then(function () { return api('api/devices/arrows').then(function (b) { arrows = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/backafter').then(function (b) { backafter = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/monthin').then(function (b) { monthin = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/idleoff').then(function (b) { idleoff = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/motion').then(function (b) { motionSrc = b.screens || {}; motionHa = !!b.ha; motionSensors = b.sensors || []; }, function () {}); }).then(function () { return api('api/photos').then(function (b) { nightSet = !!(b.cfg && b.cfg.night); }, function () {}); }).then(function () { return api('api/devices/favorites').then(function (b) { screenPins = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/status').then(function (b) { screenNow = b.status || {}; }, function () {}); }).then(function () { return api('api/devices'); }).then(function (d) {
+    var bottoms = {}, cols = {}, boardNotes = null, sleeps = {}, weekfrom = {}, weekview = {}, boardfit = {}, outlook = {};
+    return loadChorePeople().then(function () { return api('api/devices/notes-bottom').then(function (b) { bottoms = b.bottoms || {}; }, function () {}); }).then(function () { return api('api/devices/notes-col').then(function (b) { cols = b.cols || {}; }, function () {}); }).then(function () { return api('api/extras').then(function (e) { boardNotes = e.notes; }, function () {}); }).then(function () { return api('api/devices/sleeps').then(function (b) { sleeps = b.sleeps || {}; }, function () {}); }).then(function () { return api('api/devices/weekfrom').then(function (b) { weekfrom = b.weekfrom || {}; }, function () {}); }).then(function () { return api('api/devices/weekview').then(function (b) { weekview = b.weekview || {}; }, function () {}); }).then(function () { return api('api/devices/outlook').then(function (b) { outlook = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/boardfit').then(function (b) { boardfit = b.boardfit || {}; }, function () {}); }).then(function () { return api('api/devices/lang').then(function (b) { screenLangs = b.lang || {}; boardLang = b.board || 'en'; }, function () {}); }).then(function () { return api('api/devices/offhours').then(function (b) { offhours = b.screens || {}; }, function () {}); }).then(function () { return api('api/lunch').then(function (b) { lunch = b; }, function () {}); }).then(function () { return api('api/devices/lunchshow').then(function (b) { lunchshow = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/screenpower').then(function (b) { screenpower = b.screens || {}; haApp = !!b.ha; }, function () {}); }).then(function () { return api('api/devices/arrows').then(function (b) { arrows = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/backafter').then(function (b) { backafter = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/monthin').then(function (b) { monthin = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/idleoff').then(function (b) { idleoff = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/motion').then(function (b) { motionSrc = b.screens || {}; motionHa = !!b.ha; motionSensors = b.sensors || []; }, function () {}); }).then(function () { return api('api/photos').then(function (b) { nightSet = !!(b.cfg && b.cfg.night); }, function () {}); }).then(function () { return api('api/devices/favorites').then(function (b) { screenPins = b.screens || {}; }, function () {}); }).then(function () { return api('api/devices/status').then(function (b) { screenNow = b.status || {}; }, function () {}); }).then(function () { return api('api/devices'); }).then(function (d) {
       var w = $('dvWaiting'); w.innerHTML = '';
       d.waiting.forEach(function (p) { w.appendChild(el('p', 'dim', '⏳ ' + p.agent + ' is showing a code (' + ago(p.created) + ') - type it above.')); });
       var list = $('dvList'); list.innerHTML = '';
@@ -1584,6 +1607,7 @@ button:disabled{opacity:.5;cursor:default}
         it.appendChild(sleepsLine(x, x.id in sleeps ? sleeps[x.id] : null));
         if (!/^kid:/.test(x.role)) it.appendChild(weekFromLine(x, weekfrom[x.id] || null));
         if (!/^kid:/.test(x.role)) it.appendChild(weekViewLine(x, weekview[x.id] || null));
+        if (!/^kid:/.test(x.role)) it.appendChild(outlookLine(x, outlook[x.id] || null));
         if (!/^kid:/.test(x.role)) it.appendChild(fitLine(x, boardfit[x.id] || null));
         it.appendChild(langLine(x));
         if (lunch.menus.length) it.appendChild(lunchLine(x));

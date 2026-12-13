@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Board.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      The board: the month, the art on it, and the right-hand column, on
@@ -189,6 +189,10 @@
 
                                   Pictures knows a family screen (no ✕ on the
                                   library's stamps and GIFs).
+
+ 1.6.0    2026-12-13   colby     The month's event size from 🎨 Board style
+                        joshua    (Colby Way's).
+                        claude
 ===============================================================================
 */
 

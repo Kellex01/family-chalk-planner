@@ -995,3 +995,50 @@ test('📷 Albums: every album with its cover; tap one to play it, tap again to 
   await expect(page.locator('#slides.on')).toHaveCount(0);
   expect(page.errors).toEqual([]);
 });
+
+test('📆 6 month outlook: six months, add an event, 4 months kept on the board; the wall set from the console', async ({
+  as,
+  board
+}) => {
+  const { date } = thisMonth();
+  const fam = await as('family', { path: '/outlook' });
+  await expect(fam.locator('.mini-cal')).toHaveCount(6);
+  await fam.getByRole('button', { name: '+ Add' }).click();
+  await fam.locator('#evTitle').fill('Swim meet');
+  await fam.locator('#evDate').fill(date);
+  await fam.locator('#evSave').click();
+  const ev = fam.locator('.mini-ev', { hasText: 'Swim meet' });
+  await expect(ev).toBeVisible();
+  await expect(ev).toHaveAttribute('translate', 'no'); // the family's own words are never translated
+  // 4 months: kept on the board for this screen, so it's still 4 after a reload
+  await fam.getByRole('button', { name: 'Outlook settings' }).click();
+  await fam.getByRole('radio', { name: '4 months' }).click();
+  await expect(fam.locator('.outlook-grid .mini-cal')).toHaveCount(4);
+  await fam.reload();
+  await expect(fam.locator('.outlook-grid .mini-cal')).toHaveCount(4);
+  // the wall can't change its own: only earlier / later, and where the rest is set
+  const wall = await as('wall', { path: '/outlook' });
+  await expect(wall.locator('.mini-cal')).toHaveCount(6);
+  await expect(wall.getByRole('button', { name: '+ Add' })).toHaveCount(0);
+  await wall.getByRole('button', { name: 'Outlook settings' }).click();
+  await expect(wall.getByText('set in the admin console')).toBeVisible();
+  await expect(wall.getByRole('radio', { name: '4 months' })).toHaveCount(0);
+  // the console sets the wall's, and the wall follows, live
+  const devs = (await (await board.admin.api('/api/devices')).json()).devices as {
+    id: string;
+    role: string;
+    name: string;
+  }[];
+  const { id, name } = devs.find(d => d.role === 'view')!;
+  const admin = await as('admin', { path: '/admin' });
+  const months = admin.getByLabel('Months in the outlook on ' + name);
+  if (!(await months.isVisible())) await admin.getByText('📺 Screens', { exact: false }).first().click();
+  await months.selectOption('4');
+  await admin.getByLabel('Size of the outlook’s events on ' + name).selectOption('xl');
+  await expect(wall.locator('.outlook-grid .mini-cal')).toHaveCount(4);
+  await expect
+    .poll(async () => (await (await board.admin.api('/api/devices/outlook')).json()).screens[id])
+    .toEqual({ count: 4, size: 'xl' });
+  await board.admin.post('/api/devices/outlook', { id, value: null });
+  expect(fam.errors.concat(wall.errors, admin.errors)).toEqual([]);
+});

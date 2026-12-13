@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Month.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-05
+ Updated:   2026-12-13
 
  Purpose:
      The month: its name, the weekdays, and a box per day with its events,
@@ -89,6 +89,11 @@
 
  1.5.0    2026-12-05   joshua    An event can be a day's school lunch.
                         claude
+
+ 1.6.0    2026-12-13   colby     Events at the size picked in 🎨 Board style
+                        joshua    (Colby Way's), and beside the day's number
+                        claude    when nothing else is at the top of the day,
+                                  so a busy day fits more.
 ===============================================================================
 */
 
@@ -407,11 +412,7 @@ export function Month({
                 translate={ev.holiday ? undefined : 'no'}
                 style={{
                   color: color(ev),
-                  fontSize: ev.size
-                    ? 13 * evScale * big * EV_SIZE[ev.size]
-                    : week
-                      ? 13 * evScale * big
-                      : undefined
+                  fontSize: ev.size ? 13 * evScale * big * EV_SIZE[ev.size] : week ? 13 * evScale * big : undefined
                 }}
                 onClick={
                   onEvent &&

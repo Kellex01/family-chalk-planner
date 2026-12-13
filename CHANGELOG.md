@@ -4,6 +4,15 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## Coming in 1.6.0
+- **New: 📆 6 month outlook** (by Colby Way). This month and the next five on one screen, or four months, each a
+  small calendar with its events. Tap a month to see it larger; add or change events from there. Its ⚙️ picks how
+  many months, the events' size and font, and whether long names wrap, for that screen; the wall's are set in the
+  admin console → 📺 Screens. Look at earlier or later months, and it comes back to this month next time.
+- **New: event size on the month** (by Colby Way). 🎨 Board style → Event size: tiny, small, normal or large. On a
+  day with nothing at the top (no trash day or countdown), its events start beside the day's number, so a busy day
+  fits more.
+
 ## 1.5.3 — Before asking for testers
 - **Fixed:** going back during the first-time setup to change the username (or setting up in a second tab) left
   an unfinished admin in 👪 People for a few days. It couldn't sign in, but looked like a second admin. Now only

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Access | access.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-12
+ Updated:   2026-12-13
 
  Purpose:
      Who may do what.
@@ -163,6 +163,10 @@
 
  1.5.3    2026-12-12   joshua    Says when Home Assistant can't be reached, so the console can say so too.
                         claude
+
+ 1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's) is one
+                        colby     of the screens' pages, with their strict
+                        claude    rules; a family screen sets its own.
 ===============================================================================
 */
 
@@ -644,7 +648,7 @@ export function setup(
   const CSP_APP =
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
   const APP_PATHS =
-    /^\/(|edit|week|chores|myday|note|settings|meals|lunch|home-assistant|reminders|timers|pantry|jars|albums|stickers|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
+    /^\/(|edit|week|outlook|chores|myday|note|settings|meals|lunch|home-assistant|reminders|timers|pantry|jars|albums|stickers|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
   // 🏠 the Home Assistant page: the one other site shown inside the pages, the address the admin gave
   const appCsp = () => {
     const ha = haOrigin(kv);
@@ -792,6 +796,7 @@ export function setup(
     '/idleoff', // when nobody's around (server/favorites.ts)
     '/lunchshow', // the school lunch menus it shows
     '/weekview', // its 🗓️ Week: Split View, and what's under the week
+    '/outlook', // its 📆 6 month outlook: months, size, font, wrapping
     '/boardfit', // fill the screen, and the wooden frame
     '/lang', // its language
     '/clip/favorites', // ★ a picture into Favorites
