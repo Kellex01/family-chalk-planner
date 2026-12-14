@@ -16,7 +16,8 @@
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
  1.6.0     2026-12-13   joshua    Written: write in a day, save, flip AM/PM,
-                        claude    next day.
+                        claude    next day. With a pen: tapping another
+                                  day saves, ✓ Save, Done writing saves.
 ===============================================================================
 */
 
@@ -56,7 +57,23 @@ test('write events into the days like a paper planner', async ({ as }) => {
   await expect(next).not.toHaveAttribute('aria-label', `Write an event on ${date}`);
   await next.press('Escape');
   await expect(page.locator('.writein')).toHaveCount(0);
+
+  // with a pen there's no Enter: tapping another day saves what's written, like moving down the page
+  const other = date.slice(0, 8) + (Number(date.slice(8)) > 15 ? '03' : '20');
+  await day(page, date).click({ position: { x: 6, y: 6 } });
+  await box.fill('Piano 4-4:30');
+  await day(page, other).click({ position: { x: 6, y: 6 } });
+  await expect(page.getByLabel(`Write an event on ${other}`)).toBeFocused();
+  await expect(day(page, date)).toContainText('Piano');
+  // ✓ Save, then ✍️ Done writing saves what's left too
+  const there = page.getByLabel(`Write an event on ${other}`);
+  await there.fill('Library books due');
+  await page.locator('.writein .wsave').click();
+  await expect(day(page, other)).toContainText('Library books due');
+  await there.fill('Bake sale');
   await page.locator('#writeBtn').click();
+  await expect(day(page, other)).toContainText('Bake sale');
+  await expect(page.locator('.writein')).toHaveCount(0);
   await expect(page.locator('#writeBtn')).toHaveAttribute('aria-pressed', 'false');
   expect(page.errors).toEqual([]);
 });

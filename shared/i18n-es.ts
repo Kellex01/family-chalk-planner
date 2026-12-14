@@ -2111,7 +2111,9 @@ const ES: Dict = {
   'Write an event on {0}': 'Escribir un evento el {0}',
   'AM?': '¿a. m.?',
   'PM?': '¿p. m.?',
-  '↵ Save · Tab: next day · Esc: done': '↵ Guardar · Tab: día siguiente · Esc: listo',
+  'Write with your pen or type · tap the next day to keep going':
+    'Escribe con tu lápiz o con el teclado · toca el día siguiente para seguir',
+  '✓ Save': '✓ Guardar',
   'Fixed by you: the board will remember': 'Corregido por ti: el tablero lo recordará',
   'the time you wrote': 'la hora que escribiste',
   'you fixed this before': 'lo corregiste antes',

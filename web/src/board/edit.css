@@ -392,9 +392,11 @@
 }
 .writein input {
   width: 100%;
+  min-height: 48px; /* room to write on with a pen (Scribble on an iPad, an S Pen or Gboard on Android) */
+  touch-action: auto; /* a pen's handwriting turns into text only where the page leaves it the touch */
   box-sizing: border-box;
   font: inherit;
-  font-size: 17px;
+  font-size: 20px;
   color: #fff;
   background: transparent;
   border: none;
@@ -434,6 +436,10 @@
   width: 100%;
   font-size: 12px;
   opacity: 0.8;
+}
+.writein .wsave {
+  border-color: var(--yellow, #f2d479);
+  color: var(--yellow, #f2d479);
 }
 .writein .wwhy span + span::before {
   content: ' · ';

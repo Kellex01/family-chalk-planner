@@ -30,8 +30,11 @@
 ===============================================================================
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
- 1.6.0    2026-12-13   joshua    New file.
-                        claude
+ 1.6.0    2026-12-13   joshua    New file. Written with a pen too: the
+                        claude    device's own handwriting (Scribble on an
+                                  iPad, an S Pen or Gboard on Android) turns
+                                  it into text; tapping another day, or Done
+                                  writing, saves the line; ✓ Save.
 ===============================================================================
 */
 
@@ -81,12 +84,14 @@ function why(r: Read) {
 // ---------------------- //
 export function WriteIn({
   date,
+  want,
   onDate,
   onClose,
   onSaved
 }: {
   date: string;
-  onDate: (date: string) => void; // Tab / Shift+Tab: the next or the day before
+  want: string | null; // another day was tapped, or 'done': this line is saved first, like moving down a paper planner
+  onDate: (date: string) => void; // go to this day (this one, if the line couldn't be saved)
   onClose: () => void;
   onSaved: (date: string) => void;
 }) {
@@ -137,7 +142,7 @@ export function WriteIn({
         : plain;
 
   async function save() {
-    if (!r || !r.title || busy) return;
+    if (!r || !r.title || busy) return false;
     setBusy(true);
     setErr('');
     try {
@@ -153,13 +158,25 @@ export function WriteIn({
       setText('');
       setFix(null);
       onSaved(date);
+      return true;
     } catch (x) {
       setErr((x as Error).message);
+      return false;
     } finally {
       setBusy(false);
       input.current?.focus();
     }
   }
+
+  // leaving this day: what's written on it is saved first (a pen has no Enter key)
+  async function leave(to: string) {
+    if (r?.title && !(await save())) return onDate(date); // not saved: stay, with the reason
+    if (to === 'done') onClose();
+    else onDate(to);
+  }
+  useEffect(() => {
+    if (want) void leave(want);
+  }, [want]); // (only when another day is asked for)
 
   if (!box) return null;
   const am = r && r.start != null ? r.start < 720 : false;
@@ -186,7 +203,7 @@ export function WriteIn({
             save();
           } else if (e.key === 'Tab') {
             e.preventDefault();
-            onDate(addDays(date, e.shiftKey ? -1 : 1));
+            void leave(addDays(date, e.shiftKey ? -1 : 1));
           } else if (e.key === 'Escape') onClose();
         }}
       />
@@ -206,6 +223,9 @@ export function WriteIn({
                 All day
               </button>
             )}
+            <button type="button" className="wsave" onClick={() => void save()}>
+              ✓ Save
+            </button>
             {fix && (
               <button type="button" onClick={() => setFix(null)}>
                 Undo
@@ -221,7 +241,7 @@ export function WriteIn({
         </div>
       )}
       {err && <div className="werr">{err}</div>}
-      <div className="wtip">↵ Save · Tab: next day · Esc: done</div>
+      <div className="wtip">Write with your pen or type · tap the next day to keep going</div>
     </div>,
     document.body
   );

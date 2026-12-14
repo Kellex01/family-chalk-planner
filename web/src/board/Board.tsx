@@ -915,7 +915,9 @@ export function Board({
   // ✍️ Write in: a tap on a day opens a line in it, like writing on a paper planner (WriteIn.tsx)
   const [writing, setWriting] = useState(false);
   const [wday, setWday] = useState<string | null>(null);
+  const [want, setWant] = useState<string | null>(null); // where to go once the open line is saved
   const toggleWrite = () => {
+    if (writing && wday) return setWant('done');
     setDrawing(false);
     setWriting(w => !w);
     setWday(null);
@@ -1050,7 +1052,7 @@ export function Board({
   const onDay = !edit
     ? undefined
     : writing
-      ? (ds: string) => setWday(ds)
+      ? (ds: string) => (wday ? setWant(ds) : setWday(ds))
       : (ds: string) =>
           soon(() =>
             m?.events.some(x => x.start <= ds && x.end >= ds)
@@ -1060,7 +1062,7 @@ export function Board({
   const onEvent = !edit
     ? undefined
     : writing
-      ? (ev: BoardEvent) => setWday(ev.start)
+      ? (ev: BoardEvent) => (wday ? setWant(ev.start) : setWday(ev.start))
       : (ev: BoardEvent) =>
           soon(() => (ev.ref && !ev.readOnly ? setEditing({ k: 'event', ev, date: ev.start }) : setDay(ev.start)));
   const closeEditor = useCallback(() => setEditing(null), []);
@@ -1609,12 +1611,18 @@ export function Board({
       {writing && wday && (
         <EDITING.WriteIn
           date={wday}
+          want={want}
           onDate={ds => {
             // the next day is on another month: go to it (its box is drawn first, then the line opens over it)
             if (!week && !document.querySelector(`#grid [data-date="${ds}"]`)) setYm(ds.slice(0, 7));
             setWday(ds);
+            setWant(null);
           }}
-          onClose={() => setWday(null)}
+          onClose={() => {
+            if (want === 'done') setWriting(false);
+            setWday(null);
+            setWant(null);
+          }}
           onSaved={() => {
             month.reload();
             if (otherYm) other.reload();

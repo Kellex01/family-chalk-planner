@@ -29,6 +29,10 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   Sam's swim is), it picks the morning. It shows what it read before you save, with AM?/PM? and All day to fix it,
   and it remembers a fix for next time. ⚙️ Settings → ✍️ Writing in the days says where a bare number's morning
   starts.
+- **✍️ Write in with a pen.** On an iPad with an Apple Pencil, or an Android tablet with a pen, write right on the line
+  and the tablet turns your handwriting into text (Scribble on an iPad; on Android, S Pen or Gboard handwriting, which
+  may need turning on in the tablet's settings). There's no Enter key on a pen, so tapping the next day saves what
+  you wrote, like moving down a paper planner, and so does ✓ Save or ✍️ Done writing.
 
 ## 1.5.3 — Before asking for testers
 - **Fixed:** going back during the first-time setup to change the username (or setting up in a second tab) left
