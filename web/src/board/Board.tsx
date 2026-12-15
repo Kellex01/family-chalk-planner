@@ -202,6 +202,10 @@
 
  1.6.0    2026-12-15   joshua    A sticker put on a day can become that day's
                         claude    event.
+
+ 1.6.0    2026-12-15   joshua    A pen line while writing in: through an
+                        claude    event, cancel it; across days, an event over
+                                  them.
 ===============================================================================
 */
 
@@ -245,6 +249,9 @@ import { awakeNow, letScreenSleep } from '../lib/wallScreen.ts';
 import type { TitleDraft } from './editors/TitleEditor.tsx';
 import type { BoardEvent } from './Month.tsx';
 import { FAB_BAND, Strip } from './Strip.tsx';
+import { PenMarks } from './PenMarks.tsx';
+import type { PenMark } from './pen.ts';
+import { locale } from '../../../shared/i18n.ts';
 import { navigate } from '../lib/nav.ts';
 import { homeHref } from '../routes.ts';
 import { useBarZoom, usePins, useShell, visibleHeight } from '../ui/Shell.tsx';
@@ -927,6 +934,8 @@ export function Board({
   const [wday, setWday] = useState<string | null>(null);
   const [want, setWant] = useState<string | null>(null); // where to go once the open line is saved
   const [start, setStart] = useState(''); // what the line starts with (a sticker's name)
+  const [through, setThrough] = useState(''); // a line drawn across days: the event runs to this one
+  const [crossing, setCrossing] = useState<{ ev: BoardEvent; date: string } | null>(null); // crossed out: cancel it?
   const toggleWrite = () => {
     if (writing && wday) return setWant('done');
     setDrawing(false);
@@ -1081,6 +1090,31 @@ export function Board({
               ? setDay(ds)
               : setEditing({ k: 'event', ev: null, date: ds })
           );
+  // ✍️ a pen line while writing in (PenMarks.tsx): through an event, cancel it? across days, an event over them
+  const penMarked = (pm: NonNullable<PenMark>) => {
+    if (pm.k === 'span') {
+      setStart('');
+      setThrough(pm.to);
+      setWday(pm.from);
+      setWant(null);
+      return;
+    }
+    const ev = m?.events.find(e => e.title === pm.title && e.start <= pm.date && pm.date <= e.end);
+    if (ev?.ref && !ev.readOnly) setCrossing({ ev, date: pm.date });
+    else setNote('That one can’t be changed from the board');
+  };
+  async function cancelCrossed() {
+    if (!crossing) return;
+    const { ev, date } = crossing;
+    setCrossing(null);
+    try {
+      await post('api/events/delete', { ref: ev.ref, scope: 'one', origDate: date });
+      month.reload();
+      if (otherYm) other.reload();
+    } catch (e) {
+      setNote((e as Error).message);
+    }
+  }
   const onEvent = !edit
     ? undefined
     : writing
@@ -1393,6 +1427,32 @@ export function Board({
               </button>
             </div>
           )}
+          {crossing && (
+            <div
+              className="status ask"
+              id="crossBar"
+              role="alertdialog"
+              aria-label="Cancel this event?"
+              onPointerDown={e => e.stopPropagation()}
+              onPointerUp={e => e.stopPropagation()}
+            >
+              <span className="why">
+                Cancel “<span translate="no">{crossing.ev.title}</span>” on{' '}
+                {new Date(crossing.date + 'T12:00:00').toLocaleDateString(locale() || 'en-US', {
+                  weekday: 'long',
+                  month: 'short',
+                  day: 'numeric'
+                })}
+                ?
+              </span>
+              <button type="button" className="go" id="crossYes" onClick={() => void cancelCrossed()}>
+                Cancel it
+              </button>
+              <button type="button" id="crossNo" onClick={() => setCrossing(null)}>
+                Keep it
+              </button>
+            </div>
+          )}
           {stuck && !placing && !ask && !note && !ed.err && (
             <div
               className="status ask"
@@ -1664,10 +1724,12 @@ export function Board({
           }
         />
       )}
+      <PenMarks on={!!edit && writing} onMark={penMarked} />
       {writing && wday && (
         <EDITING.WriteIn
           date={wday}
           start={start}
+          through={through}
           want={want}
           onDate={ds => {
             // the next day is on another month: go to it (its box is drawn first, then the line opens over it)
@@ -1680,10 +1742,12 @@ export function Board({
             setWday(null);
             setWant(null);
             setStart('');
+            setThrough('');
           }}
           onSaved={() => {
             month.reload();
             if (otherYm) other.reload();
+            setThrough('');
             // a sticker's event: written, so the line closes
             if (start) {
               setWriting(false);

@@ -495,3 +495,23 @@
   min-width: 120px;
   color: var(--yellow);
 }
+
+/* ✍️ a pen line while writing in: chalk, over everything, never in the way */
+.pentrail {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 60;
+}
+.pentrail polyline {
+  fill: none;
+  stroke: rgba(255, 250, 230, 0.85);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.writein .wthrough {
+  font-weight: 700;
+}

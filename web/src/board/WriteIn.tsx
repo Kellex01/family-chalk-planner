@@ -38,9 +38,13 @@
 
  1.6.0    2026-12-15   joshua    A line can start with a sticker's name.
                         claude
+
+ 1.6.0    2026-12-15   joshua    A line drawn across days: the event runs
+                        claude    through the last one.
 ===============================================================================
 */
 
+import { locale } from '../../../shared/i18n.ts';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { post } from '../lib/api.ts';
@@ -88,6 +92,7 @@ function why(r: Read) {
 export function WriteIn({
   date,
   start = '',
+  through = '',
   want,
   onDate,
   onClose,
@@ -95,6 +100,7 @@ export function WriteIn({
 }: {
   date: string;
   start?: string; // what the line starts with: a sticker's name, put on this day
+  through?: string; // a line drawn across days: the event runs from this day to that one
   want: string | null; // another day was tapped, or 'done': this line is saved first, like moving down a paper planner
   onDate: (date: string) => void; // go to this day (this one, if the line couldn't be saved)
   onClose: () => void;
@@ -142,7 +148,7 @@ export function WriteIn({
   const plain = text.trim() ? read(text, opts) : null;
   const r: Read | null = !plain
     ? null
-    : fix === 'allday'
+    : fix === 'allday' || through > date // (days long: all day, as the calendar keeps them)
       ? { ...plain, title: plain.allDay ? plain.title : tidyAll(text), allDay: true, start: null, minutes: null }
       : fix === 'flip' && plain.start != null
         ? { ...plain, start: (plain.start + 720) % 1440 }
@@ -157,6 +163,7 @@ export function WriteIn({
         title: r.title,
         date,
         allDay: r.allDay,
+        ...(through > date ? { through } : {}),
         ...(r.allDay || r.start == null ? {} : { time: hhmm(r.start), minutes: r.minutes || 60 })
       });
       // a flip is remembered for this line, so it reads the same way next time
@@ -219,6 +226,17 @@ export function WriteIn({
           <span className="wsay" translate="no">
             → {show(r, time24)}
           </span>
+          {through > date && (
+            <span className="wthrough">
+              {' '}
+              through{' '}
+              {new Date(through + 'T12:00:00').toLocaleDateString(locale() || 'en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric'
+              })}
+            </span>
+          )}
           <span className="wbtns">
             {!r.allDay && !time24 && (
               <button type="button" onClick={() => setFix(fix === 'flip' ? null : 'flip')}>

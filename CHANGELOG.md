@@ -70,6 +70,9 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: stickers that become events.** Put a sticker on a day and a **📅 Make it an event** button comes up. It
   opens ✍️ Write in on that day with the sticker's name, ready to change ("Soccer 9", or just "Soccer" to use its
   usual time). ✕ keeps it just a sticker.
+- **New: cross out and draw across days.** While ✍️ Writing in, a pen line through an event asks "Cancel Piano on
+  Wednesday?" and takes it off the calendar. A line from one day to another makes one all-day event over those
+  days (write what it is). A finger still swipes and taps as before.
 - The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers

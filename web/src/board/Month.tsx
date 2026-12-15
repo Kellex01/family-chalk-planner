@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The month: its name, the weekdays, and a box per day with its events,
@@ -94,6 +94,9 @@
                         joshua    (Colby Way's), and beside the day's number
                         claude    when nothing else is at the top of the day,
                                   so a busy day fits more.
+
+ 1.6.0    2026-12-15   joshua    An event's title on it, for a pen line
+                        claude    through it.
 ===============================================================================
 */
 
@@ -409,6 +412,7 @@ export function Month({
                   (besideNum ? ' beside-num' : '')
                 }
                 title={full}
+                data-t={ev.title}
                 translate={ev.holiday ? undefined : 'no'}
                 style={{
                   color: color(ev),

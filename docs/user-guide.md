@@ -42,6 +42,14 @@ The admin can add **more calendars from the same account** (kids' activities, wo
 - **Color on the board:** pick a color for the event. Colors that would be hard to read on the board's background are adjusted automatically (same hue). It's board-only (your calendar never sees it). The dashed circle means "use the board style's normal color". For repeating events it follows Just this one / All of them.
 - Adds, edits and deletes go to your real calendar (iCloud, Google, Nextcloud, …), so they show on everyone's phones too.
 
+### ✍️ Write in (like a paper planner)
+- **✍️ Write in**, under the board: tap a day and write on its line, with a pen or by typing ("swim 6", "piano 4-4:30"). The board reads the time, or uses the usual time from your calendar, and says why underneath. Tap the next day to keep going.
+- **Cross one out:** with a pen (or a mouse), draw a line through an event. The board asks "Cancel Piano on Wednesday?"; **Cancel it** takes it off your calendar (just that day, for a repeating one).
+- **Across days:** draw a line from one day to another, then write what it is. It becomes one all-day event over those days (a trip, a visit).
+- A finger still swipes and taps as before; only a pen or a mouse draws these lines.
+- **Stickers that become events:** put a sticker on a day (⭐ Pictures) and tap **📅 Make it an event**: Write in opens on that day with the sticker's name, ready to change. ✕ keeps it just a sticker.
+- **🗓️ Plan next week** (on Sundays, beside ✍️ Write in, or as a quick button): last week's events, a week on; tick the ones that happen again and add them all.
+
 ### 🗓️ Week
 **🗓️ Week** (in ☰ Menu or More; pin it with 📌 to keep it on the cork or tab bar) shows just this week, in the whole height of the board with bigger writing — handy when the days are busy. The arrows go a week at a time; **📅 Calendar** is still the month. Each week has its own drawings and stamps: **Draw / Decorate** on the Week page decorates that week, and the month's art stays with the month. A wall can show the week instead of the month: open the board's address followed by `/week` (for example `https://chalkboard.example.com/week`) in its kiosk browser.
 
@@ -192,6 +200,8 @@ tap into the dashboard.
 A checklist for the whole family that lives on the board, so the wall, the tablets, the kids’ tablets and your phones all show the same list.
 - **Where:** **swipe left** on the calendar (wall, family screen, tablet), or open **🧹 Chores** from ☰ Menu or More (or pin it with 📌); swipe right or **📅 Calendar** to go back. With pages pinned, swiping left goes through them in order instead (pin 🧹 Chores to keep it in the swipe; a pinned 🗓️ Week isn't in it, since it's the calendar too), and swiping right goes back, the last one to the calendar. A row of dots at the bottom shows where you are for a moment (the calendar first). A page you swiped to goes back to the calendar by itself after 2 quiet minutes (⚙️ Settings → This screen picks 1, 2, 5 or 10 minutes, or never). The wall has no menu to pin pages with: the admin console → 📺 Screens picks its pages to swipe to (up to 3), and its month arrows and how soon a page goes back. On a **phone**, open the board’s address followed by `/chores` (for example `https://chalkboard.example.com/chores`), sign in once, and use Share → **Add to Home Screen** so it opens like an app. Shared screens go back to the calendar after 3 quiet minutes.
 - **Today / This week / This month:** daily chores start fresh every morning, weekly ones at the start of the week (the same first day as the calendar) and monthly ones on the 1st. A weekly chore can be done any day that week. The tabs show how many are left.
+- **📋 Chart:** the week like the paper chart on the fridge: each person down the side, the days across, a ✓ for each day a daily chore was done. Today's boxes tick off right there.
+- **🔄 Take turns:** in ✎ Change the list, a chore with several people can take turns, one person each day, week or month. It shows under whoever's turn it is.
 - **Tick one off:** tap it. Tap again to undo. Some chores count more than once (“Fold laundry, 3 times a week”: it shows *1 of 3*).
 - **Who can tick:** signed-in people and family screens, anyone’s; a kid’s tablet, only that kid’s; the wall just shows the list.
 - **✎ Change the list** (signed-in people, on a tablet or phone): add the family (mark the kids), then chores under **Every day / Every week / Every month**: what needs doing, who (tap names), how many times, and for chores with several people either **Done once, by any of them** (“load the dishwasher”) or **Each does their own** (“put dirty clothes in the hamper”: a checkbox for each person). **Start with an example** fills in a typical family schedule to rename and change.

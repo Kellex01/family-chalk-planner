@@ -4,7 +4,7 @@
 ===============================================================================
  Version:   1.6.0
  Author:    Joshua D. Miller, Claude
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      Writing in the month like a paper planner: turn on ✍️ Write in, tap a
@@ -18,6 +18,9 @@
  1.6.0     2026-12-13   joshua    Written: write in a day, save, flip AM/PM,
                         claude    next day. With a pen: tapping another
                                   day saves, ✓ Save, Done writing saves.
+
+ 1.6.0    2026-12-15   joshua    Crossing out and drawing across days.
+                        claude
 ===============================================================================
 */
 
@@ -75,5 +78,46 @@ test('write events into the days like a paper planner', async ({ as }) => {
   await expect(day(page, other)).toContainText('Bake sale');
   await expect(page.locator('.writein')).toHaveCount(0);
   await expect(page.locator('#writeBtn')).toHaveAttribute('aria-pressed', 'false');
+  expect(page.errors).toEqual([]);
+});
+
+test('a pen line through an event cancels it (after asking); a line across days makes one event over them', async ({
+  as,
+  board
+}) => {
+  const page = await as('tablet');
+  const { ym } = thisMonth();
+  const [a, c] = [ym + '-09', ym + '-11'];
+  await board.admin.post('/api/events', { title: 'Dentist', date: a, allDay: false, time: '10:00', minutes: 30 });
+  await page.reload();
+  await page.locator('#writeBtn').click();
+  const line = async (from, to) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++)
+      await page.mouse.move(from.x + ((to.x - from.x) * i) / 8, from.y + ((to.y - from.y) * i) / 8);
+    await page.mouse.up();
+  };
+  // through Dentist: asked, then it's gone
+  const ev = (await day(page, a).locator('.ev', { hasText: 'Dentist' }).boundingBox())!;
+  await line({ x: ev.x + 2, y: ev.y + ev.height / 2 }, { x: ev.x + ev.width - 2, y: ev.y + ev.height / 2 });
+  await expect(page.locator('#crossBar')).toContainText('Dentist');
+  await expect(page.locator('.writein')).toHaveCount(0); // (a line, not a tap on the day)
+  await page.locator('#crossYes').click();
+  await expect(day(page, a)).not.toContainText('Dentist');
+
+  // across three days: one event over them
+  const d1 = (await day(page, a).boundingBox())!;
+  const d3 = (await day(page, c).boundingBox())!;
+  await line({ x: d1.x + 10, y: d1.y + d1.height - 12 }, { x: d3.x + d3.width - 10, y: d3.y + d3.height - 12 });
+  const box = page.getByLabel(`Write an event on ${a}`);
+  await expect(box).toBeFocused();
+  await box.fill('Grandma visits');
+  await expect(page.locator('.writein .wthrough')).toBeVisible();
+  await box.press('Enter');
+  await expect(page.locator('#grid .bar', { hasText: 'Grandma visits' })).toBeVisible();
+  const evs = (await (await board.admin.api('/api/month?ym=' + ym)).json()).events;
+  const g = evs.find(e => e.title === 'Grandma visits');
+  expect([g.start, g.end]).toEqual([a, c]);
   expect(page.errors).toEqual([]);
 });
