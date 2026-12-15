@@ -74,6 +74,9 @@
 
  1.6.0    2026-12-15   joshua    Home Assistant alerts; pen lines.
                         claude
+
+ 1.6.0    2026-12-15   joshua    ▤ Minimal.
+                        claude
 ===============================================================================
 */
 
@@ -558,6 +561,27 @@ const ES: Dict = {
   'Each does their own': 'Cada uno hace la suya',
   '🔄 Take turns': '🔄 Por turnos',
   '📋 Chart': '📋 Tabla',
+  Layout: 'Diseño',
+  '🖼️ Full board': '🖼️ La pizarra entera',
+  '▤ Minimal': '▤ Mínimo',
+  'Minimal: the month and today at a glance for a small screen, with everything the board does. Drawings, stickers, the border and photos are set aside on this screen, never changed.':
+    'Mínimo: el mes y hoy de un vistazo para una pantalla pequeña, con todo lo que hace la pizarra. Los dibujos, las pegatinas, el borde y las fotos se apartan en esta pantalla, nunca se cambian.',
+  '🖍️ Same as the board': '🖍️ Como la pizarra',
+  '▭ Plain': '▭ Sencillo',
+  'Plain’s colors': 'Colores del sencillo',
+  'Like the device': 'Como el dispositivo',
+  'On a phone': 'En un teléfono',
+  '▤ Minimal by itself': '▤ Mínimo solo',
+  'A phone opens on': 'Un teléfono abre en',
+  'The List': 'La lista',
+  List: 'Lista',
+  'List or month': 'Lista o mes',
+  '▤ Layout:': '▤ Diseño:',
+  'The full board (usual)': 'La pizarra entera (lo normal)',
+  '▤ Minimal, the board’s look': '▤ Mínimo, el aspecto de la pizarra',
+  '▤ Minimal, Plain light': '▤ Mínimo, sencillo claro',
+  '▤ Minimal, Plain dark': '▤ Mínimo, sencillo oscuro',
+  'Layout on {0}': 'Diseño en {0}',
   'Cancel “': '¿Cancelar “',
   '” on': '” el',
   'Cancel it': 'Cancelarlo',

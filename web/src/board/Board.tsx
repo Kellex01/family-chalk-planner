@@ -206,6 +206,10 @@
  1.6.0    2026-12-15   joshua    A pen line while writing in: through an
                         claude    event, cancel it; across days, an event over
                                   them.
+
+ 1.6.0    2026-12-15   joshua    ▤ Minimal (an idea from Jon Schiavi): the
+                        claude    board at the screen's own size, the month and
+                                  today; Plain's colors.
 ===============================================================================
 */
 
@@ -220,6 +224,7 @@ import { showSettings } from '../pages/Settings.tsx';
 import { Split } from './Split.tsx';
 import { useHideZoom } from '../lib/zoomControls.ts';
 import { useBoardFit } from '../lib/boardFit.ts';
+import { useMinimal } from '../lib/minimal.ts';
 import { paintSurface, photoBackground, seasonOf, surfaceOf } from '../lib/surface.ts';
 import type { Who } from '../lib/who.ts';
 import { Art } from './Art.tsx';
@@ -285,6 +290,8 @@ const EDITING = {
   EventEditor: later(() => import('./EventEditor.tsx').then(m => m.EventEditor)),
   WriteIn: later(() => import('./WriteIn.tsx').then(m => m.WriteIn)),
   PlanWeek: later(() => import('./PlanWeek.tsx').then(m => m.PlanWeek)),
+  MinimalPanel: later(() => import('./MinimalPanel.tsx').then(m => m.MinimalPanel)),
+  Agenda: later(() => import('./MinimalPanel.tsx').then(m => m.Agenda)),
   BorderEditor: later(() => import('./editors/BorderEditor.tsx').then(m => m.BorderEditor)),
   StyleEditor: later(() => import('./editors/StyleEditor.tsx').then(m => m.StyleEditor)),
   TitleEditor: later(() => import('./editors/TitleEditor.tsx').then(m => m.TitleEditor)),
@@ -302,6 +309,7 @@ const { PlanWeek } = EDITING;
 const { Tools, TextSheet, RecolorSheet, SaveStampSheet } = EDITING;
 
 const W = 1252;
+const NO_ART: never[] = []; // (▤ Minimal: the art is set aside, never changed)
 const CORK = 50; // the strip under the board on a tablet
 const EDIT_FRAME = 14; // a tablet's board has a wooden frame unless the family set one
 
@@ -327,10 +335,10 @@ export type MonthMeta = {
 // ----------------------------------- //
 // The board is always 1252 by 642, scaled to fit; a tablet adds the cork    //
 // strip and the wooden frame around it.                                     //
-function useFit(pad: number, h: number, below = 0) {
+function useFit(pad: number, h: number, below = 0, w = W) {
   // below: the tab bar's height on a phone or tablet (the board fits above it)
   const calc = () => {
-    const scale = Math.min(innerWidth / (W + 2 * pad), (visibleHeight() - below) / (h + 2 * pad));
+    const scale = Math.min(innerWidth / (w + 2 * pad), (visibleHeight() - below) / (h + 2 * pad));
     // (the chalk and surface textures: painted at the screen's own resolution, never stretched up)
     return { scale, res: Math.max(1, Math.min(4, Math.ceil(scale * (devicePixelRatio || 1) * 4 - 0.01) / 4)) };
   };
@@ -344,7 +352,7 @@ function useFit(pad: number, h: number, below = 0) {
       removeEventListener('resize', on);
       window.visualViewport?.removeEventListener('resize', on);
     };
-  }, [pad, h, below]);
+  }, [pad, h, below, w]);
   return fit;
 }
 
@@ -517,12 +525,21 @@ export function Board({
   // that (16:9, 16:10) it leaves bands above and below. Filling the screen  //
   // draws it taller instead (never shorter, at most half as tall again):    //
   // the days get taller, and art on them moves down with them.              //
-  const slateH = useSlateH(boardFit.fill, pad, corkH, shell.navH);
+  const fullH = useSlateH(boardFit.fill, pad, corkH, shell.navH);
+  // ▤ Minimal (lib/minimal.ts): the board drawn at the screen's own size (nothing scaled down), the month
+  // on top and today under it when it's standing up, the month and today side by side when it's sideways
+  const mini = useMinimal(!edit);
+  const bw = mini.on ? Math.max(320, Math.round(innerWidth - 2 * pad)) : W;
+  const slateH = mini.on ? Math.max(360, Math.round(visibleHeight() - shell.navH - corkH - 2 * pad)) : fullH;
+  const portrait = mini.on && innerHeight > innerWidth;
+  const [phoneView, setPhoneView] = useState<'list' | 'month' | null>(null);
+  const listView = mini.phone && (phoneView ?? (mini.list ? 'list' : 'month')) === 'list';
+  const monthH = !mini.on ? slateH : portrait ? Math.round(slateH * (mini.phone ? 0.62 : 0.56)) : slateH;
   const bh = slateH + corkH;
   const barZ = useBarZoom();
   // the ☰ button floats over the board's bottom corner (the board keeps its size); on the right it's
   // over the bottom of the Notes column, whose list stops above it
-  const fit = useFit(pad, bh, shell.navH);
+  const fit = useFit(pad, bh, shell.navH, bw);
   // the menu in the Notes column: the row its buttons go in (then nothing floats over the board)
   const [dockEl, setDockEl] = useState<HTMLElement | null>(null);
   const fabClear = (() => {
@@ -582,7 +599,7 @@ export function Board({
       const lim = (v: number, size: number) => Math.max(-size, Math.min(size, v));
       return {
         z: z1,
-        x: lim(mx - (mx - cur.x) * k, (fit.scale * z1 * (W + 2 * pad)) / 2),
+        x: lim(mx - (mx - cur.x) * k, (fit.scale * z1 * (bw + 2 * pad)) / 2),
         y: lim(my - (my - cur.y) * k, (fit.scale * z1 * (bh + 2 * pad)) / 2)
       };
     });
@@ -660,6 +677,8 @@ export function Board({
     Record<string, string> | undefined;
   const bgOf = monthBg?.s ? { s: monthBg.s, img: monthBg.img } : { s: theme?.s, img: theme?.img };
   const sf = surfaceOf(bgOf.s || 'slate');
+  // the events' colors, readable on what's behind them (▤ Minimal's Plain: white, or near black)
+  const evBg = mini.plain === 'light' ? 1 : mini.plain === 'dark' ? 0.04 : sf.lum;
   const season = theme?.z && shown ? seasonOf(+shown.slice(5, 7), false) : '';
   const photoBg = sf.id === 'photo' && bgOf.img ? bgOf.img : null; // a photo of your own
   useEffect(() => {
@@ -687,7 +706,23 @@ export function Board({
   // the board style, or this month's own style, with its tweaks
   const monthLook = lookDraft || (meta && 'artPad' in meta ? meta.look : undefined);
   const tv = useMemo(() => monthVals(theme, monthLook), [theme, monthLook]);
-  const css = useMemo(() => themeCss(tv, sf.lum), [tv, sf.lum]);
+  // (▤ Minimal's Plain: the style's colors made readable on white or near black, with thin plain lines)
+  const css = useMemo(
+    () =>
+      mini.plain
+        ? themeCss(
+            {
+              ...tv,
+              grid: 'straight',
+              chalk: 'none',
+              lineW: 'thin',
+              lineC: mini.plain === 'light' ? '#C9C9C4' : '#48484A'
+            },
+            evBg
+          )
+        : themeCss(tv, sf.lum),
+    [tv, sf.lum, mini.plain, evBg]
+  );
   // the chalk look (lib/chalk.ts): a used board's wear in the background, stick chalk's grain; not on a
   // low-power screen (plainer chalk there)
   const wear = boardFit.low ? 0 : ({ light: 1, well: 2 } as Record<string, number>)[tv.wear] || 0;
@@ -1268,21 +1303,27 @@ export function Board({
           ...boardScaleStyle(fit.scale, zoom.z, zoom.x, zoom.y),
           ...(nudge ? { translate: NUDGES[nudge] } : {}),
           padding: pad,
-          width: W + 2 * pad,
+          width: bw + 2 * pad,
           height: bh + 2 * pad,
           background: pad ? sf.frame || 'var(--wood)' : undefined,
           ...(fabClear ? { ['--fabclear' as string]: fabClear + 'px' } : {})
         }}
       >
         <div
-          className={'slate' + (bigDay ? ' bigday' : '') + (monthIn.playing ? ' monthin' : '')}
+          className={
+            'slate' +
+            (bigDay ? ' bigday' : '') +
+            (monthIn.playing ? ' monthin' : '') +
+            (mini.on ? (portrait ? ' mini mport' : ' mini mland') : '')
+          }
           id="slate"
           ref={slateRef}
           data-surface={sf.id}
           style={{
             ...(pad ? { backgroundImage: bg } : {}),
             ...(grain ? { ['--grain' as string]: `url(${grain})` } : {}),
-            ...(slateH !== SLATE_H ? { height: slateH, ['--slateH' as string]: slateH + 'px' } : {})
+            ...(slateH !== SLATE_H ? { height: slateH, ['--slateH' as string]: slateH + 'px' } : {}),
+            ...(mini.on ? { width: bw, ['--monthH' as string]: monthH + 'px' } : {})
           }}
         >
           <style>{css}</style>
@@ -1294,17 +1335,37 @@ export function Board({
               onDone={monthInDone}
             />
           )}
-          {m && (
+          {mini.phone && (
+            <div className="segs mswitch" role="radiogroup" aria-label="List or month">
+              {(['list', 'month'] as const).map(v => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  id={'mswitch-' + v}
+                  aria-checked={(v === 'list') === listView}
+                  className={'seg' + ((v === 'list') === listView ? ' on' : '')}
+                  onClick={() => setPhoneView(v)}
+                >
+                  {v === 'list' ? 'List' : 'Month'}
+                </button>
+              ))}
+            </div>
+          )}
+          {m && listView && (
+            <EDITING.Agenda events={m.events} today={m.today} bg={evBg} onEvent={onEvent} onDay={onDay} />
+          )}
+          {m && !listView && (
             <Month
               data={m}
-              height={slateH}
-              wide={!notesOn}
+              height={monthH}
+              wide={!notesOn || mini.on}
               evScale={EV_SCALE[tv.evS] ?? 1}
               handGrid={tv.grid === 'hand' ? { color: tv.lineC, res } : undefined}
               bins={extras?.bins || null}
-              bg={sf.lum}
+              bg={evBg}
               today={{ shape: tv.todayS, color: tv.todayC }}
-              border={border}
+              border={mini.on ? null : border}
               onDay={onDay}
               onEvent={onEvent}
               nav={
@@ -1323,19 +1384,22 @@ export function Board({
                   style={titleStyle}
                   hand={hand && !week}
                   dashed={edit}
-                  bg={sf.lum}
+                  bg={evBg}
                 />
               }
             />
           )}
-          {m && (
+          {m && mini.on && !listView && (
+            <EDITING.MinimalPanel events={m.events} today={m.today} bg={evBg} onEvent={onEvent} onDay={onDay} />
+          )}
+          {m && !mini.on && (
             <TitlePhotos
               pool={pool}
               art={items}
               layoutKey={`${monthName}|${JSON.stringify(titleStyle)}|${border?.size || ''}`}
             />
           )}
-          {notesOn && (
+          {notesOn && !mini.on && (
             <Notes
               time24={!!today?.time24}
               edit={edit}
@@ -1346,8 +1410,8 @@ export function Board({
               dockRef={edit && shell.dock ? setDockEl : undefined}
             />
           )}
-          {!boardFit.low && !asleep && <WeatherMotion wall={!edit} />}
-          {behind.length > 0 && (
+          {!boardFit.low && !asleep && !mini.on && <WeatherMotion wall={!edit} />}
+          {behind.length > 0 && !mini.on && (
             <Art
               items={behind}
               bg={sf.lum}
@@ -1362,7 +1426,7 @@ export function Board({
             />
           )}
           <Art
-            items={front}
+            items={mini.on ? NO_ART : front}
             bg={sf.lum}
             res={res}
             gifsPlay={!boardFit.low && !asleep}

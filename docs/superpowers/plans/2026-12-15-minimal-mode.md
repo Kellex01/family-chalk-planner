@@ -45,31 +45,35 @@ meals panel under the month (or beside it, sideways), and the phone's **List** (
 - Spanish for every new word (shared/i18n-es.ts); the family's own names keep translate="no".
 
 ## Tasks
-- [ ] **Setting:** `screenSetting('minimal', …)` with its check; the kv's doc in the file header; a smoke test for
+- [x] **Setting:** `screenSetting('minimal', …)` with its check; the kv's doc in the file header; a smoke test for
   good and bad values and the console's `/api/devices/minimal`.
-- [ ] **useMinimal():** the setting plus the width (`matchMedia('(max-width: 599px)')`) and, for Plain, the
+- [x] **useMinimal():** the setting plus the width (`matchMedia('(max-width: 599px)')`) and, for Plain, the
   system's dark mode; `<html data-minimal data-plain>`; a unit test for "auto" at 390 px, 744 px and 1024 px, and a
   wall never auto.
-- [ ] **minimal.css (chalk):** hide `.art`, stickers, the border, photos and the Notes column under
+- [x] **minimal.css (chalk):** hide `.art`, stickers, the border, photos and the Notes column under
   `html[data-minimal]`; the month title in the board's script, small, at the top left; events in the person's chalk
   color with the time dimmer; all-day events underlined in their color; today circled in pink.
-- [ ] **A small tablet standing up (744 × 1133), first:** the month on top (about half the height), today and
+- [x] **A small tablet standing up (744 × 1133), first:** the month on top (about half the height), today and
   tomorrow underneath on the left (trash day as a tag), the chores to check off and the meal plan on the right;
   ✍️ Write in and + Add event at the bottom right, the cork bar below.
-- [ ] **Sideways (1133 × 744) and small displays:** the month, with a Today column at the right (the clock, today's
+- [x] **Sideways (1133 × 744) and small displays:** the month, with a Today column at the right (the clock, today's
   events, chores to check off, the meal plan) in place of the Notes column.
-- [ ] **The phone's List** (Agenda.tsx): today and the next 14 days that have something, each day with trash day
+- [x] **The phone's List** (Agenda.tsx): today and the next 14 days that have something, each day with trash day
   and "Chores 3/5"; tap an event to change it; + and ✍️ Write in at the bottom right. List | Month switch.
-- [ ] **plain.css (optional look):** system font, flat background, thin lines, events as a dot in the person's
+- [x] **plain.css (optional look):** system font, flat background, thin lines, events as a dot in the person's
   color, Plain light and Plain dark.
-- [ ] **⚙️ Settings → 🖥️ This screen:** Layout (🖼️ Full board | ▤ Minimal), Look (🖍️ Same as the board, the default | ▭ Plain, and
+- [x] **⚙️ Settings → 🖥️ This screen:** Layout (🖼️ Full board | ▤ Minimal), Look (🖍️ Same as the board, the default | ▭ Plain, and
   Plain's colors), On a phone (Minimal by itself | Never), a phone's start. The admin console's 📺 Screens line
   gets the same for a wall.
-- [ ] **Tests:** a browser test at 744 × 1133 with Minimal picked (slate and chalk font kept, no art on the page,
+- [x] **Tests:** a browser test at 744 × 1133 with Minimal picked (slate and chalk font kept, no art on the page,
   the month and today underneath, a chore checked, an event added), the same with Plain, 390 × 844 (auto Minimal,
   the List, switch to Month, tap a day), 744 × 1133 not picked (still the full board) and 1133 × 744 (the Today
   column); the languages test; the speed budget.
-- [ ] **Docs:** the user guide's This screen section, CHANGELOG ("an idea from Jon Schiavi"), file headers.
+- [x] **Docs:** the user guide's This screen section, CHANGELOG ("an idea from Jon Schiavi"), file headers.
+
+Built as planned, with two simplifications: the panel's text comes from the board's own style sheet
+(lib/minimal.ts, board/minimal.css, board/MinimalPanel.tsx), and on a phone the panel is under the month
+(Month) or replaced by the List. Not done: trash day as a tag on Today (it's on the day in the month).
 
 ## Open questions for Jon
 1. ~~Which screen?~~ A small tablet (answered).

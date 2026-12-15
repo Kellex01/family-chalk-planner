@@ -74,7 +74,9 @@ test('🗓️ plan next week: last week’s events offered a week on; the ticked
   await fam.locator('#dock-plan').click();
   const card = fam.locator('#planWeek');
   await expect(card.getByText('Piano lesson')).toBeVisible();
-  await card.locator('li', { hasText: 'Library run' }).getByRole('checkbox').uncheck();
+  // (other tests' events of the last week are offered too: only Piano lesson stays ticked)
+  for (const box of await card.locator('li', { hasNotText: 'Piano lesson' }).getByRole('checkbox').all())
+    await box.uncheck();
   await card.getByRole('button', { name: 'Add 1 event' }).click();
   await expect(card).toHaveCount(0);
   const next = day(today, 5);

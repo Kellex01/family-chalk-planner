@@ -176,6 +176,9 @@
 
  1.6.0    2026-12-15   joshua    📝 This month's notes are the family's to
                         claude    change.
+
+ 1.6.0    2026-12-15   joshua    /minimal is a family screen's own.
+                        claude
 ===============================================================================
 */
 
@@ -809,6 +812,7 @@ export function setup(
     '/lunchshow', // the school lunch menus it shows
     '/weekview', // its 🗓️ Week: Split View, how its spaces are arranged, and whether they scroll
     '/outlook', // its 📆 6 month outlook: months, size, font, wrapping
+    '/minimal', // ▤ Minimal: its layout and look
     '/section-names', // what this family calls each section (the board's, like /right-pages)
     '/boardfit', // fill the screen, and the wooden frame
     '/lang', // its language

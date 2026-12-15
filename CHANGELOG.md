@@ -77,6 +77,12 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   pick something in Home Assistant, a state and the words ("🚗 The garage is open"). While it's in that state,
   the words wait at the top of the Notes column on every screen, and go when it changes.
 - Updating from 1.5 is tested with a full board's database: chores, streaks, jars, notes and drawings are kept.
+- **New: ▤ Minimal, an idea from Jon Schiavi.** ⚙️ Settings → This screen → Layout: the month and today at a
+  glance for a small tablet or a phone, with everything the board does. It keeps the board's chalk look;
+  **▭ Plain** (system letters, flat colors, light or dark) is there as an option. Standing up, Today, Tomorrow,
+  chores and meals are under the month; sideways, beside it. A phone goes Minimal by itself and opens on a List of
+  the days ahead. Drawings, stickers, the border and photos are set aside on that screen, never changed. The wall's
+  is picked in the admin console → 📺 Screens.
 - The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers

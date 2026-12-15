@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-07
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      ⚙️ Settings on the board. Admins also get the calendar (Google
@@ -105,6 +105,9 @@
                                   Section names shows its boxes once the
                                   names have come (typing sooner emptied the
                                   others).
+
+ 1.6.0    2026-12-15   joshua    This screen: ▤ Minimal's layout and look.
+                        claude
 ===============================================================================
 */
 
@@ -151,6 +154,7 @@ import { IDLE_AFTER, setIdleOff, useIdleOff, type IdleOff } from '../lib/idleOff
 import { BACK_AFTER, setBackAfter, useBackAfter } from '../lib/swipePages.ts';
 import { OFF_MODES, setOffHours, useOffHours } from '../lib/offHours.ts';
 import { setBoardFit, useBoardFit } from '../lib/boardFit.ts';
+import { setMinimal, useMinimalPref } from '../lib/minimal.ts';
 import { LANGUAGES, setLanguage, useLanguage } from '../lib/lang.ts';
 import { languageName } from '../../../shared/languages.ts';
 import type { Lang } from '../lib/lang.ts';
@@ -1434,6 +1438,7 @@ function ThisScreen() {
   const signedIn = !!shell.who?.user;
   const fit = useBoardFit();
   const lang = useLanguage();
+  const mini = useMinimalPref();
   return (
     <Card title="This screen" id="thisScreen">
       {shell.kind === 'cork' && (
@@ -1524,6 +1529,65 @@ function ThisScreen() {
           onChange={v => void setLanguage(v === 'board' ? null : (v as Lang))}
         />
       )}
+      {/* ▤ Minimal, an idea from Jon Schiavi (lib/minimal.ts) */}
+      <h4>Layout</h4>
+      <Segs
+        label="Layout"
+        value={mini.layout === 'minimal' ? 'minimal' : 'full'}
+        options={[
+          ['full', '🖼️ Full board'],
+          ['minimal', '▤ Minimal']
+        ]}
+        onChange={v => void setMinimal({ layout: v === 'minimal' ? 'minimal' : 'auto' }, mini)}
+      />
+      <p className="dim small">
+        Minimal: the month and today at a glance for a small screen, with everything the board does. Drawings, stickers,
+        the border and photos are set aside on this screen, never changed.
+      </p>
+      {mini.layout === 'minimal' ? (
+        <>
+          <Segs
+            label="Look"
+            value={mini.look}
+            options={[
+              ['board', '🖍️ Same as the board'],
+              ['plain', '▭ Plain']
+            ]}
+            onChange={v => void setMinimal({ look: v }, mini)}
+          />
+          {mini.look === 'plain' && (
+            <Segs
+              label="Plain’s colors"
+              value={mini.colors}
+              options={[
+                ['system', 'Like the device'],
+                ['light', 'Light'],
+                ['dark', 'Dark']
+              ]}
+              onChange={v => void setMinimal({ colors: v }, mini)}
+            />
+          )}
+        </>
+      ) : (
+        <Segs
+          label="On a phone"
+          value={mini.layout === 'auto' ? 'auto' : 'never'}
+          options={[
+            ['auto', '▤ Minimal by itself'],
+            ['never', 'Never']
+          ]}
+          onChange={v => void setMinimal({ layout: v === 'auto' ? 'auto' : 'full' }, mini)}
+        />
+      )}
+      <Segs
+        label="A phone opens on"
+        value={mini.start}
+        options={[
+          ['list', 'The List'],
+          ['month', 'The month']
+        ]}
+        onChange={v => void setMinimal({ start: v }, mini)}
+      />
       <h4>The board on this screen</h4>
       <label className="check">
         <input

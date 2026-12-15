@@ -167,6 +167,9 @@
 
  1.6.0    2026-12-15   joshua    🗓️ Plan next week as a quick button.
                         claude
+
+ 1.6.0    2026-12-15   joshua    minimal: ▤ Minimal's layout and look, per
+                        claude    screen.
 ===============================================================================
 */
 
@@ -838,6 +841,23 @@ export function setup({
       !Array.isArray(v) &&
       Object.entries(v).every(([k, x]) => k in OUTLOOK && OUTLOOK[k](x)),
     'Pick the months, size, font and wrapping'
+  );
+  // ▤ Minimal (an idea from Jon Schiavi): the full board or the Minimal layout ('auto': Minimal on a phone),
+  // its look (the board's own chalk, or Plain and its colors) and where a phone starts (the List or the month)
+  const MINIMAL: Record<string, (v: unknown) => boolean> = {
+    layout: v => ['full', 'minimal', 'auto'].includes(v as string),
+    look: v => v === 'board' || v === 'plain',
+    colors: v => ['light', 'dark', 'system'].includes(v as string),
+    start: v => v === 'list' || v === 'month'
+  };
+  screenSetting(
+    'minimal',
+    v =>
+      !!v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      Object.entries(v).every(([k, x]) => k in MINIMAL && MINIMAL[k](x)),
+    'Pick the layout, look, colors and where a phone starts'
   );
   // the school lunch menus it shows (server/lunch/lunch.ts); null: the board's own choice
   screenSetting(
