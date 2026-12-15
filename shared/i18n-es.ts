@@ -2126,7 +2126,24 @@ const ES: Dict = {
   'Tap ✍️ Write in, then a day, and write “swim 6” or “piano 4-4:30”. A time with no am or pm is read from your calendar first; when the calendar can’t tell, this picks.':
     'Toca ✍️ Escribir, luego un día, y escribe “natación 6” o “piano 4-4:30”. Una hora sin a. m. ni p. m. se lee primero de tu calendario; cuando el calendario no lo sabe, decide esto.',
   'A bare number is the morning from': 'Un número solo es de mañana desde',
-  '{#0} to 11': 'de {0} a 11'
+  '{#0} to 11': 'de {0} a 11',
+  // 🎨 Our drawings: a grown-up's chalk drawing, scanned (1.6.0)
+  'Our drawings': 'Nuestros dibujos',
+  'scan a drawing from a chalkboard or paper': 'escanea un dibujo de una pizarra o de papel',
+  '{#0} scanned from a chalkboard or paper': '{0} escaneados de una pizarra o de papel',
+  'Scan a drawing': 'Escanear un dibujo',
+  'What it’s drawn on': 'Dónde está dibujado',
+  'A chalkboard': 'Una pizarra',
+  Paper: 'Papel',
+  'Take it straight on, in good light, and fit the whole drawing in. Or choose a photo you already have.':
+    'Hazla de frente, con buena luz, y que se vea todo el dibujo. O elige una foto que ya tengas.',
+  'Take or choose a photo': 'Haz o elige una foto',
+  'Drag the four dots around the drawing (the board’s corners, or just the part you want).':
+    'Arrastra los cuatro puntos alrededor del dibujo (las esquinas de la pizarra, o solo la parte que quieras).',
+  'Fall wreath': 'Corona de otoño',
+  'Nothing yet. Tap 📷 Scan a drawing to bring in one from a chalkboard or paper, in its own colors.':
+    'Aún no hay nada. Toca 📷 Escanear un dibujo para traer uno de una pizarra o de papel, con sus colores.',
+  'That pack is the grown-ups’': 'Ese paquete es de los adultos'
 };
 
 export default ES;

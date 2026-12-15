@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Chores.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      Chores: today's, this week's and this month's, a column per person
@@ -59,6 +59,9 @@
  1.5.0     2026-12-06   joshua    On a kid's tablet, while Kids' stickers are
                         claude    on: 📷 Make a sticker (it waits for a
                                   grown-up) and 🖍️ My stickers.
+
+ 1.6.0    2026-12-13   joshua    The sticker maker downloads only when a kid's
+                        claude    tablet makes one (a wall shows chores too).
 ===============================================================================
 */
 
@@ -79,7 +82,9 @@ import { Routines } from './Routines.tsx';
 import { RunningTimers } from '../ui/TimerRing.tsx';
 import { clipSrc } from '../board/clip.ts';
 import { useKids } from '../board/draw/KidsPack.tsx';
-import { StickerMaker } from '../board/draw/StickerMaker.tsx';
+import { later } from '../lib/later.tsx';
+// only a kid's tablet makes a sticker here: downloaded when it does (a wall shows chores too)
+const StickerMaker = later(() => import('../board/draw/StickerMaker.tsx').then(m => m.StickerMaker));
 import { navigate } from '../lib/nav.ts';
 import { kidOf } from '../lib/who.ts';
 import './chores.css';

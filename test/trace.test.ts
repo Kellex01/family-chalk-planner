@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | trace.test.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      A drawing on paper traced into a chalk sticker (web/src/lib/trace.ts):
@@ -20,6 +20,9 @@
  -------   ----------   -------   --------------------------------------------
  1.5.0     2026-12-06   joshua    New file.
                         claude
+
+ 1.6.0    2026-12-13   joshua    A chalkboard, colours, and a chalkboard's
+                        claude    corners.
 ===============================================================================
 */
 
@@ -197,4 +200,58 @@ test('a page-sized drawing is traced quickly', () => {
   assert.ok(s);
   assert.ok((s.fill + s.lines).length <= 200 * 1024, 'within what the board keeps');
   assert.ok(ms < 1500, `${Math.round(ms)} ms`);
+});
+
+// ✍️ A grown-up's chalk drawing: light chalk on a dark board, each chalk keeping its colour
+const BOARD: RGB = [42, 48, 45];
+const CHALK: RGB = [232, 230, 222];
+const PINK: RGB = [236, 150, 186];
+const BLUE: RGB = [120, 170, 230];
+const colourOf = (line: string) => /^#[0-9a-f]{6}(?= )/.exec(line)?.[0] || '';
+
+test('a chalkboard: the light chalk is the drawing, the dark board isn’t', () => {
+  const img = draw(300, 300, (x, y) => {
+    const r = Math.hypot(x - 150, y - 150);
+    return r > 60 && r < 80 ? CHALK : BOARD;
+  });
+  const s = toSticker(img, { light: 50, line: 50 }, { surface: 'board' })!;
+  assert.ok(s);
+  assert.equal(shapes(s.lines).length, 1, 'the ring, a line');
+  assert.equal(shapes(s.lines)[0].match(/M/g)!.length, 2, 'the ring and its hole');
+  // read as paper, light chalk is never a line (a line there is darker than the page)
+  const wrong = toSticker(img, { light: 50, line: 50 });
+  assert.equal(wrong?.lines || '', '');
+});
+
+test('in colour: each chalk keeps its colour, white chalk stays the board’s own', () => {
+  const img = draw(400, 300, (x, y) => {
+    if (Math.hypot(x - 100, y - 150) < 50) return PINK;
+    if (Math.hypot(x - 300, y - 150) < 50) return BLUE;
+    if (y > 260 && y < 272 && x > 40 && x < 360) return CHALK;
+    return BOARD;
+  });
+  const s = toSticker(img, { light: 50, line: 50 }, { surface: 'board', colors: true })!;
+  const all = shapes(s.fill);
+  const pink = all.filter(l => colourOf(l) && parseInt(colourOf(l).slice(1, 3), 16) > 200);
+  const blue = all.filter(l => colourOf(l) && parseInt(colourOf(l).slice(5, 7), 16) > 200);
+  const white = all.filter(l => !colourOf(l));
+  assert.equal(pink.length, 1, 'the pink circle, in pink');
+  assert.equal(blue.length, 1, 'the blue circle, in blue');
+  assert.equal(white.length, 1, 'the white line, in the board’s chalk');
+  assert.ok(box(pink[0].slice(8))[2] < 500 && box(blue[0].slice(8))[0] > 500, 'each where it was drawn');
+  // without colour, as a kid's sticker: no colours at all
+  const plain = toSticker(img, { light: 50, line: 50 }, { surface: 'board' })!;
+  assert.ok(!/#/.test(plain.fill + plain.lines));
+});
+
+test('a chalkboard’s corners: the dark board on a light wall', () => {
+  const img = draw(400, 300, (x, y) => (x > 60 && x < 340 && y > 40 && y < 260 ? BOARD : WHITE));
+  const c = findCorners(img, 'board');
+  const want = [
+    [61, 41],
+    [340, 41],
+    [340, 260],
+    [61, 260]
+  ];
+  c.forEach(([x, y], i) => assert.ok(Math.abs(x - want[i][0]) < 8 && Math.abs(y - want[i][1]) < 8, `${x},${y}`));
 });

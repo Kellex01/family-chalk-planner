@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | kids.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-07
+ Updated:   2026-12-13
 
  Purpose:
      Kids' stickers: a kid's drawing on paper, traced on the tablet into
@@ -29,6 +29,12 @@
                         claude
 
                                   Tidied what GitHub code scanning flagged.
+
+ 1.6.0    2026-12-13   joshua    🎨 Our drawings: a grown-up's drawing (pack
+                        claude    'family', never from a kid's tablet, there
+                                  with the kids' stickers off) keeps its
+                                  colours (#rrggbb before a shape, nothing
+                                  else). An older file gets the pack column.
 ===============================================================================
 */
 
@@ -51,9 +57,12 @@ export type Drawing = {
   status: Status;
   width: number;
   height: number;
+  pack: Pack;
 };
+// kids: a kid's sticker (🖍️ Kids' drawings); family: a grown-up's drawing (🎨 Our drawings), in its own colours
+type Pack = 'kids' | 'family';
 type Row = Drawing & { fill: string; lines: string };
-const COLS = 'id, name, kid_id, kid, made, status, width, height';
+const COLS = "id, name, kid_id, kid, made, status, width, height, COALESCE(pack, 'kids') AS pack";
 const CANT = 'Stickers can’t be kept right now';
 const OFF = 'Kids’ stickers are turned off (admin console)';
 
@@ -70,7 +79,12 @@ export function createTables(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS drawings (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, kid_id TEXT, kid TEXT, made TEXT NOT NULL,
       status TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
-      fill TEXT NOT NULL, lines TEXT NOT NULL)`);
+      fill TEXT NOT NULL, lines TEXT NOT NULL, pack TEXT)`);
+}
+// a file from before grown-ups' drawings (or restored from one): its drawings are all the kids'
+function addPack(d: DatabaseSync) {
+  const cols = d.prepare(`PRAGMA table_info(drawings)`).all() as { name: string }[];
+  if (cols.length && !cols.some(c => c.name === 'pack')) d.exec(`ALTER TABLE drawings ADD COLUMN pack TEXT`);
 }
 class Unreadable extends Error {}
 
@@ -80,8 +94,11 @@ class Unreadable extends Error {}
 // -------------------------------- //
 // Path data only: each shape on a line of its own (its holes with it),     //
 // M L C Z and numbers. Nothing that could be script.                       //
-const PATHS = /^[MLCZ0-9 .,\n-]*$/;
-export function cleanSticker(raw: unknown): Omit<Row, 'id' | 'kid' | 'made' | 'status' | 'kid_id'> | string {
+// A shape in its own colour (a grown-up's drawing) starts with it, as in   //
+// "#e88aa8 M…".                                                            //
+const PATH = /^(#[0-9a-f]{6} )?[MLCZ0-9 .,-]*$/;
+const pathsOk = (s: string) => s.split('\n').every(p => PATH.test(p));
+export function cleanSticker(raw: unknown): Omit<Row, 'id' | 'kid' | 'made' | 'status' | 'kid_id' | 'pack'> | string {
   const b = (raw || {}) as Record<string, unknown>;
   const name = String(b.name ?? '')
     .replace(/[\r\n<>]+/g, ' ')
@@ -93,7 +110,7 @@ export function cleanSticker(raw: unknown): Omit<Row, 'id' | 'kid' | 'made' | 's
   if (!(width >= 1 && width <= 1000 && height >= 1 && height <= 1000)) return 'That sticker’s size isn’t right';
   const fill = String(b.fill ?? '').trim();
   const lines = String(b.lines ?? '').trim();
-  if (!PATHS.test(fill) || !PATHS.test(lines)) return 'That sticker couldn’t be read';
+  if (!pathsOk(fill) || !pathsOk(lines)) return 'That sticker couldn’t be read';
   if (fill.length + lines.length > MAX.bytes) return 'That sticker is too big';
   if (!/[MZ]/.test(fill + lines)) return 'No drawing found';
   return { name, width, height, fill, lines };
@@ -137,6 +154,7 @@ export function setup({
       try {
         if (make) createTables(d);
         d.prepare(`SELECT value FROM meta WHERE key = 'version'`).get();
+        addPack(d);
         if (make) fs.chmodSync(file, 0o600);
       } catch {
         throw new Unreadable();
@@ -186,12 +204,18 @@ export function setup({
   });
 
   app.post('/api/kids/drawings', (req, res) => {
-    if (!on()) return res.status(403).json({ error: OFF });
+    const tablet = kidOf(req);
+    // a grown-up's own drawing: never from a kid's tablet, and there whether the kids' stickers are on or off
+    const pack: Pack = (req.body || {}).pack === 'family' ? 'family' : 'kids';
+    if (pack === 'family' && tablet) return res.status(403).json({ error: 'That pack is the grown-ups’' });
+    if (pack === 'kids' && !on()) return res.status(403).json({ error: OFF });
     const s = cleanSticker(req.body);
     if (typeof s === 'string') return res.status(400).json({ error: s });
-    const tablet = kidOf(req);
+    // only a grown-up's drawing keeps its colours: a kid's sticker is all the one chalk
+    if (pack === 'kids' && /#/.test(s.fill + s.lines))
+      return res.status(400).json({ error: 'That sticker couldn’t be read' });
     const asked = (req.body || {}).kid_id;
-    const kid_id = tablet || (typeof asked === 'string' && asked ? asked : null);
+    const kid_id = pack === 'family' ? null : tablet || (typeof asked === 'string' && asked ? asked : null);
     const kid = kid_id ? kidName(kid_id) : null;
     if (kid_id && !kid) return res.status(400).json({ error: 'Whose is it?' });
     const status: Status = tablet ? 'waiting' : 'kept';
@@ -200,10 +224,23 @@ export function setup({
       if (status === 'waiting' && n >= MAX.waiting)
         return res.status(400).json({ error: 'Too many waiting for a grown-up: ask one to look at them first' });
       const id = Array.from(crypto.randomBytes(12), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-      const row: Drawing = { id, name: s.name, kid_id, kid, made: today(), status, width: s.width, height: s.height };
+      const row: Drawing = {
+        id,
+        name: s.name,
+        kid_id,
+        kid,
+        made: today(),
+        status,
+        width: s.width,
+        height: s.height,
+        pack
+      };
       d!
-        .prepare(`INSERT INTO drawings (${COLS}, fill, lines) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(id, row.name, kid_id, kid, row.made, status, row.width, row.height, s.fill, s.lines);
+        .prepare(
+          `INSERT INTO drawings (id, name, kid_id, kid, made, status, width, height, fill, lines, pack)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(id, row.name, kid_id, kid, row.made, status, row.width, row.height, s.fill, s.lines, pack);
       changed();
       res.json(row);
     });
@@ -271,8 +308,13 @@ export function setup({
     const paths = (s: string) =>
       s
         .split('\n')
-        .filter(p => p.trim() && PATHS.test(p))
-        .map(p => `<path data-n="${n++}" d="${p.trim()}"/>`)
+        .map(p => p.trim())
+        .filter(p => p && PATH.test(p))
+        .map(p => {
+          // in its own colour, or the group's chalk (the colour is only ever #rrggbb: PATH)
+          const c = /^#[0-9a-f]{6}(?= )/.exec(p)?.[0];
+          return `<path data-n="${n++}"${c ? ` fill="${c}"` : ''} d="${c ? p.slice(8) : p}"/>`;
+        })
         .join('');
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +

@@ -33,6 +33,11 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   and the tablet turns your handwriting into text (Scribble on an iPad; on Android, S Pen or Gboard handwriting, which
   may need turning on in the tablet's settings). There's no Enter key on a pen, so tapping the next day saves what
   you wrote, like moving down a paper planner, and so does ✓ Save or ✍️ Done writing.
+- **New: 🎨 Our drawings — scan a chalk drawing in as a picture.** Made for the drawings on the chalkboard on your
+  wall: ⭐ Pictures → 🎨 Our drawings → **📷 Scan a drawing**, pick a chalkboard or paper, take a photo or choose one
+  you already have, drag the dots around the drawing, and keep it. Each chalk keeps its own colour, with the solid
+  strokes bright over the softer colouring-in, like the kids' stickers. It's on the board to place like any picture.
+- The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers
 - **Fixed:** going back during the first-time setup to change the username (or setting up in a second tab) left

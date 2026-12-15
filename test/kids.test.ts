@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | kids.test.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      Kids' stickers (server/kids.ts): kept in data/kids-drawings.db, a
@@ -20,6 +20,9 @@
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
  1.5.0     2026-12-06   joshua    New file.
+                        claude
+
+ 1.6.0    2026-12-13   joshua    🎨 Our drawings, and a file from before them.
                         claude
 ===============================================================================
 */
@@ -236,6 +239,41 @@ test('a sticker is placed on a month like a picture', async () => {
   assert.ok(JSON.stringify(art).includes(src), 'kept');
 });
 
+test('🎨 a grown-up’s drawing: its own pack, in its own colours, never from a kid’s tablet', async () => {
+  const pink = '#e88aa8 ' + SHAPE;
+  const d = await make(family, {
+    name: 'Tarin’s wreath',
+    pack: 'family',
+    fill: pink,
+    lines: '#e88aa8 ' + SHAPE + '\n' + SHAPE,
+    kid_id: 'k1'
+  });
+  assert.equal(d.pack, 'family');
+  assert.equal(d.status, 'kept');
+  assert.equal(d.kid_id, null, 'nobody’s: it’s the family’s');
+  const svg = await (await family.api(`/api/kids/${d.id}.svg`)).text();
+  assert.match(svg, /<path data-n="0" fill="#e88aa8" d="M10 10 /, 'the pink chalk stays pink');
+  assert.match(svg, /<path data-n="2" d="M10 10 /, 'a white line is the board’s chalk');
+  assert.equal((await list(family)).drawings.find((x: { id: string }) => x.id === d.id).pack, 'family');
+  // a kid's tablet can't add to it or see it in its list; a kid's sticker has no colours
+  assert.equal((await theo.post('/api/kids/drawings', sticker({ pack: 'family' }))).status, 403);
+  assert.ok(!(await list(theo)).drawings.some((x: { id: string }) => x.id === d.id));
+  assert.equal((await ed.post('/api/kids/drawings', sticker({ fill: pink }))).status, 400);
+  // only #rrggbb before a shape: nothing else gets into the picture
+  for (const bad of ['#E88AA8 ' + SHAPE, '#e88aa8" onload="x ' + SHAPE, 'red ' + SHAPE, '#e88aa8' + SHAPE])
+    assert.equal((await ed.post('/api/kids/drawings', sticker({ pack: 'family', fill: bad }))).status, 400, bad);
+});
+
+test('a drawings file from before grown-ups’ drawings: its drawings are the kids’', async () => {
+  const d = await make(ed, { name: 'Old one' });
+  const db = new DatabaseSync(file());
+  db.exec(`CREATE TABLE old AS SELECT id, name, kid_id, kid, made, status, width, height, fill, lines FROM drawings;
+    DROP TABLE drawings; ALTER TABLE old RENAME TO drawings;`);
+  db.close();
+  assert.equal((await list(ed)).drawings.find((x: { id: string }) => x.id === d.id).pack, 'kids');
+  assert.equal((await ed.api(`/api/kids/${d.id}.svg`)).status, 200);
+});
+
 test('Kids’ stickers turned off: nothing made, what’s placed still shows', async () => {
   const s = await make(ed);
   const r = await ed.post('/api/board-settings', { values: { KIDS_STICKERS: 'off' } });
@@ -247,4 +285,6 @@ test('Kids’ stickers turned off: nothing made, what’s placed still shows', a
   assert.equal((await theo.post('/api/kids/drawings', sticker())).status, 403);
   assert.equal((await ed.post('/api/kids/drawings', sticker())).status, 403);
   assert.equal((await family.api(`/api/kids/${s.id}.svg`)).status, 200);
+  // a grown-up's own drawing doesn't depend on the kids' stickers
+  assert.equal((await ed.post('/api/kids/drawings', sticker({ pack: 'family' }))).status, 200);
 });

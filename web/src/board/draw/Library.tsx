@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Drawing | Library.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      Pictures: a search that always looks through every picture the board
@@ -61,6 +61,9 @@
 
                                   A family screen sees no ✕ on stamps and
                                   GIFs (it can't remove them).
+
+ 1.6.0    2026-12-13   joshua    🎨 Our drawings: the grown-ups' scanned
+                        claude    drawings.
 ===============================================================================
 */
 
@@ -96,7 +99,13 @@ type Anim = { cp: string; tags: string; cat: string };
 type PackCard = { id: string; name: string; now: boolean; cover: string[]; count: number };
 type Found = { subject: string; label: string; id: string; looks: string[] };
 // where the window is: the packs, Favorites, one pack, the moving pictures
-type View = { k: 'home' } | { k: 'fav' } | { k: 'gif' } | { k: 'kids' } | { k: 'pack'; id: string; name: string };
+type View =
+  | { k: 'home' }
+  | { k: 'fav' }
+  | { k: 'gif' }
+  | { k: 'kids' }
+  | { k: 'family' }
+  | { k: 'pack'; id: string; name: string };
 const CREDIT =
   'Pictures: Fluent Emoji (Microsoft), Noto (Google), Twemoji, OpenMoji, Streamline, EmojiOne, Firefox, IconPark, ' +
   'Meteocons, Iconito, Openclipart, chalk drawings from game-icons.net (CC BY 3.0), and drawn for the board. All credited in NOTICE.';
@@ -119,9 +128,10 @@ export function Library({
   grownUp?: boolean; // signed in (editor or admin): decides the kids' stickers
 }) {
   const [view, setView] = useState<View>({ k: 'home' });
-  const [making, setMaking] = useState(false);
+  const [making, setMaking] = useState<null | 'kids' | 'family'>(null);
   const kids = useKids();
   const waiting = grownUp ? (kids.data?.drawings || []).filter(d => d.status === 'waiting').length : 0;
+  const ours = (kids.data?.drawings || []).filter(d => d.pack === 'family').length;
   const [q, setQ] = useState('');
   const [color, setColor] = useState('#EDEAE0'); // the chalk drawings' color
   const favs = useLive<{ items: string[] }>('api/clip/favorites', ['clipfav']);
@@ -192,9 +202,11 @@ export function Library({
           {searching ? (
             <SearchView q={q} {...tiles} setColor={setColor} pick={pick} />
           ) : view.k === 'home' ? (
-            <Home open={setView} favCount={fav.size} kids={kids.data?.on ? waiting : -1} />
+            <Home open={setView} favCount={fav.size} kids={kids.data?.on ? waiting : -1} ours={ours} />
           ) : view.k === 'kids' ? (
-            <KidsPack grownUp={grownUp} pick={pick} onMake={() => setMaking(true)} />
+            <KidsPack grownUp={grownUp} pick={pick} onMake={() => setMaking('kids')} />
+          ) : view.k === 'family' ? (
+            <KidsPack grownUp={grownUp} pick={pick} onMake={() => setMaking('family')} pack="family" />
           ) : view.k === 'fav' ? (
             <FavView items={favs.data?.items || []} {...tiles} setColor={setColor} pick={pick} bg={bg} />
           ) : view.k === 'gif' ? (
@@ -209,11 +221,12 @@ export function Library({
         <StickerMaker
           kid={null}
           bg={bg}
-          onClose={() => setMaking(false)}
+          pack={making}
+          onClose={() => setMaking(null)}
           onDone={() => {
-            setMaking(false);
+            setView({ k: making });
+            setMaking(null);
             kids.reload();
-            setView({ k: 'kids' });
           }}
         />
       )}
@@ -228,7 +241,17 @@ export function Library({
 // Favorites first, then the packs (this month's first, marked), then the   //
 // moving pictures.                                                         //
 // kids: the kids' stickers' card, with how many wait for a grown-up (-1: turned off)
-function Home({ open, favCount, kids }: { open: (v: View) => void; favCount: number; kids: number }) {
+function Home({
+  open,
+  favCount,
+  kids,
+  ours
+}: {
+  open: (v: View) => void;
+  favCount: number;
+  kids: number;
+  ours: number; // how many of the grown-ups' own drawings
+}) {
   const [packs, setPacks] = useState<PackCard[] | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => {
@@ -284,6 +307,17 @@ function Home({ open, favCount, kids }: { open: (v: View) => void; favCount: num
           </span>
         </button>
       )}
+      <button type="button" className="pack" id="pack-family" onClick={() => open({ k: 'family' })}>
+        <span className="cover star" aria-hidden="true">
+          🎨
+        </span>
+        <span className="pk">
+          <b>Our drawings</b>
+          <small>
+            {ours ? `${ours} scanned from a chalkboard or paper` : 'scan a drawing from a chalkboard or paper'}
+          </small>
+        </span>
+      </button>
       <button type="button" className="pack" id="pack-gif" onClick={() => open({ k: 'gif' })}>
         <span className="cover star" aria-hidden="true">
           ✨
