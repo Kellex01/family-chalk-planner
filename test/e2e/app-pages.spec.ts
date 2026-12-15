@@ -1058,6 +1058,14 @@ test('📆 6 month outlook on small screens: nothing under the buttons, narrow d
   await expect(ev.locator('.mini-txt')).toBeHidden();
   await day10.click();
   await expect(sheet.getByRole('button', { name: /Tiny tablet/ })).toBeVisible();
+  // closing: it shrinks back into the day, then it's gone
+  await tab.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  // a month opened larger grows out of its place and goes back into it
+  await tab.locator('.mini-head').nth(1).click();
+  await expect(tab.locator('#outlookZoomSheet')).toBeVisible();
+  await tab.keyboard.press('Escape');
+  await expect(tab.locator('#outlookZoomSheet')).toHaveCount(0);
   // a phone: one month across, tall enough for the names
   const phone = await as('phone', { path: '/outlook' });
   await expect(phone.locator('.mini-ev', { hasText: 'Tiny tablet' }).locator('.mini-txt')).toBeVisible();

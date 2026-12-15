@@ -34,10 +34,12 @@
                                   a narrow day shows marks, a tapped day its
                                   events in full; a phone one month across.
                                   Each month in its own style (🎨 Board style).
+                                  A month or a day zooms out of its place and
+                                  back into it.
 ===============================================================================
 */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { locale } from '../../../shared/i18n.ts';
 import { get, post } from '../lib/api.ts';
@@ -145,7 +147,7 @@ function MiniMonth({
   paint?: CSSProperties;
   canEdit: boolean;
   onOpenMonth?: () => void;
-  onDay?: (ds: string) => void;
+  onDay?: (ds: string, el: Element) => void;
   onEvent?: (ev: BoardEvent) => void;
 }) {
   const g = data.grid;
@@ -195,8 +197,8 @@ function MiniMonth({
           <div
             key={ds}
             className={'mini-day' + (inMonth ? '' : ' other') + (isToday ? ' today' : '')}
-            onClick={() => {
-              if (onDay) onDay(ds);
+            onClick={e => {
+              if (onDay) onDay(ds, e.currentTarget);
               else if (onOpenMonth) onOpenMonth();
             }}
           >
@@ -258,6 +260,42 @@ function MiniMonth({
       </div>
     </section>
   );
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------ //
+// | The zoom | //
+// ------------ //
+// A card grows out of what was tapped (a month, a day) and shrinks back   //
+// into it when closed, as one move; not where motion is turned down.     //
+const still = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
+function zoomCard(id: string, from: Element | null | undefined, out: boolean): Promise<void> {
+  const card = document.getElementById(id);
+  if (!card || !from?.isConnected || still() || !card.animate) return Promise.resolve();
+  const a = from.getBoundingClientRect();
+  const b = card.getBoundingClientRect();
+  if (!a.width || !b.width) return Promise.resolve();
+  const at = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`;
+  const opts: KeyframeAnimationOptions = {
+    duration: 240,
+    easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    fill: 'forwards',
+    direction: out ? 'reverse' : 'normal'
+  };
+  card.parentElement?.animate([{ opacity: 0 }, { opacity: 1 }], opts); // the dimmed page behind it
+  return card
+    .animate(
+      [
+        { transform: at, transformOrigin: '0 0', opacity: 0.3 },
+        { transform: 'none', transformOrigin: '0 0', opacity: 1 }
+      ],
+      opts
+    )
+    .finished.then(
+      () => {},
+      () => {}
+    );
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -330,6 +368,42 @@ export function Outlook({ who }: { who: Who | null }) {
   const [startYm, setStartYm] = useState(''); // (looking earlier or later: not kept, so it comes back to this month)
   const [zoomIdx, setZoomIdx] = useState<number | null>(null);
   const [day, setDay] = useState<{ ds: string; idx: number } | null>(null);
+  const zoomFrom = useRef<Element | null>(null);
+  const dayFrom = useRef<Element | null>(null);
+  const closing = useRef(false);
+  const tileOf = (i: number) => document.querySelectorAll('.outlook-grid .mini-cal')[i];
+  const openMonth = (i: number) => {
+    zoomFrom.current = tileOf(i);
+    setZoomIdx(i);
+  };
+  const openDay = (ds: string, idx: number, el: Element) => {
+    dayFrom.current = el;
+    setDay({ ds, idx });
+  };
+  const zoomOpen = zoomIdx !== null;
+  useLayoutEffect(() => {
+    if (zoomOpen) void zoomCard('outlookZoomSheet', zoomFrom.current, false);
+  }, [zoomOpen]);
+  useLayoutEffect(() => {
+    if (day) void zoomCard('outlookDaySheet', dayFrom.current, false);
+  }, [day]);
+  // closed: back into the month shown now (‹ › may have moved it), or the day
+  const closeMonth = () => {
+    if (closing.current || zoomIdx === null) return;
+    closing.current = true;
+    void zoomCard('outlookZoomSheet', tileOf(zoomIdx), true).then(() => {
+      closing.current = false;
+      setZoomIdx(null);
+    });
+  };
+  const closeDay = () => {
+    if (closing.current) return;
+    closing.current = true;
+    void zoomCard('outlookDaySheet', dayFrom.current, true).then(() => {
+      closing.current = false;
+      setDay(null);
+    });
+  };
   const [editing, setEditing] = useState<{ ev: BoardEvent | null; date: string; calendars: WritableCal[] } | null>(
     null
   );
@@ -479,8 +553,8 @@ export function Outlook({ who }: { who: Who | null }) {
                 fontId={fontId}
                 wrapNames={wrapNames}
                 canEdit={canEdit}
-                onOpenMonth={() => setZoomIdx(i)}
-                onDay={ds => setDay({ ds, idx: i })}
+                onOpenMonth={() => openMonth(i)}
+                onDay={(ds, el) => openDay(ds, i, el)}
                 onEvent={ev => setEditing({ ev, date: ev.start, calendars: m.calendars || defaultCalendars })}
               />
             ) : (
@@ -572,7 +646,7 @@ export function Outlook({ who }: { who: Who | null }) {
           title={`${MONTHS[zoomedMonth.grid.m - 1]} ${zoomedMonth.grid.y}`}
           id="outlookZoomSheet"
           tall
-          onClose={() => setZoomIdx(null)}
+          onClose={closeMonth}
         >
           <div
             className="outlook-zoom-wrap"
@@ -619,7 +693,7 @@ export function Outlook({ who }: { who: Who | null }) {
               wrapNames={wrapNames}
               showHeader={false}
               canEdit={canEdit}
-              onDay={ds => setDay({ ds, idx: zoomIdx })}
+              onDay={(ds, el) => openDay(ds, zoomIdx, el)}
               onEvent={
                 canEdit
                   ? ev => setEditing({ ev, date: ev.start, calendars: zoomedMonth.calendars || defaultCalendars })
@@ -635,12 +709,12 @@ export function Outlook({ who }: { who: Who | null }) {
           ds={day.ds}
           month={months[day.idx]!}
           canEdit={canEdit}
-          onClose={() => setDay(null)}
+          onClose={closeDay}
           onOpenMonth={
             zoomIdx === null
               ? () => {
-                  setZoomIdx(day.idx);
                   setDay(null);
+                  openMonth(day.idx);
                 }
               : undefined
           }
