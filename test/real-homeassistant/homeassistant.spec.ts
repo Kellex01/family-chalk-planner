@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | real-homeassistant | homeassistant.spec.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      The board as the Home Assistant app, against a real Home Assistant
@@ -29,6 +29,9 @@
 
  1.4.0     2026-11-28   joshua    A screen's overnight screen off switches a
                         claude    real entity off and on again.
+
+ 1.6.0    2026-12-15   joshua    An alert from a real entity.
+                        claude
 ===============================================================================
 */
 
@@ -74,7 +77,8 @@ test.beforeAll(async () => {
       HA_WS_URL: `${HA_URL.replace(/^http/, 'ws')}/api/websocket`,
       HA_INGRESS_FROM: '127.0.0.1',
       HA_CALENDARS: JSON.stringify([{ id: 'calendar.family', name: 'Family', color: '#9CC9E6', main: true }]),
-      HA_TODO_LISTS: JSON.stringify([{ id: 'todo.chores', name: 'Chores' }])
+      HA_TODO_LISTS: JSON.stringify([{ id: 'todo.chores', name: 'Chores' }]),
+      HA_ALERTS: JSON.stringify([{ entity: 'input_boolean.garage_open', state: 'on', text: '🚗 The garage is open' }])
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -233,6 +237,24 @@ test('a screen’s overnight “turn the screen off” switches a real entity of
   await expect.poll(state).toBe('off');
   expect((await power(false)).status).toBe(200);
   await expect.poll(state).toBe('on');
+});
+
+test('an alert on the board while a real entity is in its state, gone when it changes', async () => {
+  const alerts = async () => (await (await sam('/api/haalerts')).json()).alerts.map((a: { text: string }) => a.text);
+  const garage = (on: boolean) =>
+    fetch(`${HA_URL}/api/services/input_boolean/${on ? 'turn_on' : 'turn_off'}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${ha.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entity_id: 'input_boolean.garage_open' })
+    });
+  expect(await alerts()).toEqual([]);
+  expect((await garage(true)).ok).toBe(true);
+  await expect.poll(alerts).toEqual(['🚗 The garage is open']);
+  expect((await garage(false)).ok).toBe(true);
+  await expect.poll(alerts).toEqual([]);
+  // the console offers what Home Assistant has
+  const r = await (await alex('/api/board-settings/ha-alerts')).json();
+  expect(r.entities.some((e: { id: string }) => e.id === 'input_boolean.garage_open')).toBe(true);
 });
 
 test('in Home Assistant’s page the sidebar hides while the board is open, and comes back', async ({ page }) => {

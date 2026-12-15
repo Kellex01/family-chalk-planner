@@ -23,6 +23,9 @@
 
  1.6.0    2026-12-15   joshua    A sticker on a day becomes its event.
                         claude
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts in the Notes column.
+                        claude
 ===============================================================================
 */
 
@@ -145,4 +148,17 @@ test('a sticker put on a day can become that day’s event, through Write in', a
   expect(evs.some(e => e.title === 'Sailing' && e.start.startsWith(target))).toBe(true);
   await board.admin.post('/api/art/clear', { ym });
   expect(fam.errors).toEqual([]);
+});
+
+test('Home Assistant alerts wait at the top of the Notes column, in chalk', async ({ as }) => {
+  const wall = await as('wall');
+  await wall.route('**/api/haalerts', r =>
+    r.fulfill({
+      json: { alerts: [{ entity: 'cover.garage_door', text: '🚗 The garage is open', since: Date.now() - 12 * 60e3 }] }
+    })
+  );
+  await wall.reload();
+  const a = wall.locator('.notes #haAlerts li');
+  await expect(a).toHaveText(/^🚗 The garage is open · \d+ min$/); // (the screen keeps its own clock)
+  expect(wall.errors).toEqual([]);
 });

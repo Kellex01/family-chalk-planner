@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Demo | board.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-07
- Updated:   2026-12-07
+ Updated:   2026-12-15
 
  Purpose:
      The board put together for the demo, the way server/main.ts puts it
@@ -20,6 +20,9 @@
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
  1.5.0     2026-12-07   joshua    New file.
+                        claude
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts (none in the demo).
                         claude
 ===============================================================================
 */
@@ -67,6 +70,7 @@ import * as motion from '../server/motion.ts';
 import * as pantry from '../server/pantry.ts';
 import * as media from '../server/media.ts';
 import * as haTodos from '../server/ha-todos.ts';
+import * as haAlerts from '../server/haalerts.ts';
 import * as webclip from '../server/webclip.ts';
 import * as photos from '../server/photos/photos.ts';
 import { registerSettingsRoutes } from '../server/settings-routes.ts';
@@ -302,6 +306,7 @@ function assemble(opts: StartOptions, live: Live, stillAllowed: (req: Req) => bo
     who: req => who.whoOf(req)
   });
   haTodos.setup({ app, ha, lists: cfg.haTodoLists, broadcast });
+  haAlerts.setup({ app, ha, rules: cfg.haAlerts, broadcast });
   reminders.setup({ app, db, clock, broadcast });
   timers.setup({ app, db, broadcast });
   chalkNotes.setup({ app, db, broadcast, who: req => who.whoOf(req) });

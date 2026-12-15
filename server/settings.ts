@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | settings.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-06
+ Updated:   2026-12-15
 
  Purpose:
      Board settings: all kept in the database and changed in the admin
@@ -68,6 +68,9 @@
 
                                   Kids' stickers, on unless turned off
                                   (KIDS_STICKERS).
+
+ 1.6.0    2026-12-15   joshua    HA_ALERTS: Home Assistant alerts.
+                        claude
 ===============================================================================
 */
 
@@ -143,6 +146,19 @@ export const FIELDS: Record<string, Field> = {
     type: 'json',
     check: v =>
       jsonList(v, c => typeof c.id === 'string' && /^todo\.[a-z0-9_]{1,200}$/.test(c.id) && isName(c.name, 100))
+  },
+  // the Home Assistant app: alerts on the board while an entity is in a state: [{ entity, state, text }]
+  HA_ALERTS: {
+    type: 'json',
+    check: v =>
+      jsonList(
+        v,
+        c =>
+          typeof c.entity === 'string' &&
+          /^[a-z_]{1,40}\.[a-z0-9_]{1,200}$/.test(c.entity) &&
+          isName(c.state, 60) &&
+          isName(c.text, 80)
+      )
   },
   CALDAV_URL: { type: 'url' },
   CALDAV_USER: { type: 'text', max: 200, private: true },

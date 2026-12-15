@@ -73,6 +73,10 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: cross out and draw across days.** While ✍️ Writing in, a pen line through an event asks "Cancel Piano on
   Wednesday?" and takes it off the calendar. A line from one day to another makes one all-day event over those
   days (write what it is). A finger still swipes and taps as before.
+- **New: Home Assistant alerts (the Home Assistant app).** The admin console → ⚙️ Board → Home Assistant alerts:
+  pick something in Home Assistant, a state and the words ("🚗 The garage is open"). While it's in that state,
+  the words wait at the top of the Notes column on every screen, and go when it changes.
+- Updating from 1.5 is tested with a full board's database: chores, streaks, jars, notes and drawings are kept.
 - The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers

@@ -160,6 +160,13 @@ A swipe on the dashboard is Home Assistant's; use **📅 Calendar** (or swipe on
 to goes back to the calendar after the screen's quiet minutes (at least 10 minutes on this page), counted from the first
 tap into the dashboard.
 
+### 🚨 Home Assistant alerts (the Home Assistant app)
+Words at the top of the Notes column on every screen while something in Home Assistant is in a state: "🚗 The
+garage is open" while the garage door is **open**, "🧺 Laundry's done" while the washer is **off**, "🏠 Josh is
+home" while a person is **home**. They wait there in chalk, with how long it's been, and go by themselves when
+it changes. Pick them in the admin console → ⚙️ Board → **Home Assistant alerts**: **List what Home Assistant
+has**, pick what, the state (each is listed with its state now), and the words to show (up to 8).
+
 ### ⚙️ Settings
 - Shown to admins signed in to the admin console (it asks again after 30 quiet minutes). **🛠 Admin console** opens `/admin` for screens and people.
 - **Calendar:** shows which calendar the board uses. With Google Calendar this is where you sign in and pick the calendar (see [google-calendar.md](google-calendar.md)).

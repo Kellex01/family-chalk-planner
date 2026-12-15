@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | homeassistant.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-12-06
+ Updated:   2026-12-15
 
  Purpose:
      Talking to Home Assistant, when the board runs as its app: who its
@@ -35,6 +35,9 @@
 
  1.5.0     2026-12-06   joshua    Watching motion sensors, so a screen wakes
                         claude    when someone walks in.
+
+ 1.6.0    2026-12-15   joshua    Any change of state, and every entity's state
+                        claude    (Home Assistant alerts).
 ===============================================================================
 */
 
@@ -260,7 +263,13 @@ export function makeHomeAssistant({
   // (server/motion.ts): a trigger on each going to "on". When Home          //
   // Assistant restarts or the connection drops, it connects again after     //
   // reconnectMs and subscribes again. The function it returns stops it.     //
-  function watchOn(entities: string[], on: (entity: string) => void, reconnectMs = 30000): () => void {
+  // (to: null watches every change of state, and says the new one: Home Assistant alerts, server/haalerts.ts)
+  function watchOn(
+    entities: string[],
+    on: (entity: string, state?: string) => void,
+    reconnectMs = 30000,
+    to: string | null = 'on'
+  ): () => void {
     let stopped = false;
     let sock: WebSocket | null = null;
     let timer: NodeJS.Timeout | null = null;
@@ -287,7 +296,10 @@ export function makeHomeAssistant({
         if (sock === s) again();
       };
       s.onmessage = ev => {
-        let m: { type: string; event?: { variables?: { trigger?: { entity_id?: unknown } } } };
+        let m: {
+          type: string;
+          event?: { variables?: { trigger?: { entity_id?: unknown; to_state?: { state?: unknown } | null } } };
+        };
         try {
           m = JSON.parse(String(ev.data));
         } catch {
@@ -300,12 +312,17 @@ export function makeHomeAssistant({
             JSON.stringify({
               id: 1,
               type: 'subscribe_trigger',
-              trigger: { platform: 'state', entity_id: entities, to: 'on' }
+              trigger:
+                to === null
+                  ? { platform: 'state', entity_id: entities }
+                  : { platform: 'state', entity_id: entities, to }
             })
           );
         else if (m.type === 'event') {
-          const e = m.event?.variables?.trigger?.entity_id;
-          if (typeof e === 'string' && entities.includes(e)) on(e);
+          const t = m.event?.variables?.trigger;
+          const e = t?.entity_id;
+          const st = t?.to_state?.state;
+          if (typeof e === 'string' && entities.includes(e)) on(e, typeof st === 'string' ? st : undefined);
         }
       };
     };
@@ -331,6 +348,12 @@ export function makeHomeAssistant({
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  // every entity's state now, with its name (Home Assistant alerts)
+  async function states(): Promise<{ id: string; name: string; state: string }[]> {
+    const all = await rest<{ entity_id: string; state: string; attributes?: { friendly_name?: string } }[]>('/states');
+    return all.map(s => ({ id: s.entity_id, name: s.attributes?.friendly_name || s.entity_id, state: s.state }));
+  }
+
   // a service call: { domain: 'homeassistant', name: 'turn_off', data: { entity_id } }
   const service = (domain: string, name: string, data: Record<string, unknown>) =>
     rest(`/services/${domain}/${name}`, { method: 'POST', body: data });
@@ -338,6 +361,7 @@ export function makeHomeAssistant({
     service,
     watchOn,
     binarySensors,
+    states,
     listPeople,
     person,
     calendars,

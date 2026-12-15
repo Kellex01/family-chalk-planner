@@ -83,6 +83,9 @@
 
  1.6.0    2026-12-15   joshua    📝 This month: the month's own notes, added
                         claude    and removed on a screen that edits.
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts at the top.
+                        claude
 ===============================================================================
 */
 
@@ -106,6 +109,7 @@ import type { Photo, Photos } from './photos.ts';
 import { howLong, useCountdowns, useSleeps } from '../lib/countdowns.ts';
 import { useBigDay } from './BigDay.tsx';
 import { ChalkNotes } from '../ui/NoteArt.tsx';
+import { HaAlerts } from './HaAlerts.tsx';
 import { useLive } from '../lib/live.ts';
 import { fmtLeft, left, useTimers } from '../lib/timers.ts';
 import { fmtTime } from '../lib/today.ts';
@@ -688,6 +692,7 @@ export function Notes({
         ) : (
           <h2 className="chalk">Notes</h2>
         )}
+        <HaAlerts />
         <ChalkNotes />
         {edit && <LunchReminder />}
         {x &&

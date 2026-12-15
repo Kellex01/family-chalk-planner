@@ -336,6 +336,20 @@ button:disabled{opacity:.5;cursor:default}
         <div class="err" id="bfTodoErr"></div>
         <input type="hidden" id="bfTodoVal" data-k="HA_TODO_LISTS">
       </div>
+      <div class="card" id="bfAlertCard" hidden>
+        <h2>Home Assistant alerts</h2>
+        <p class="dim">Words at the top of the Notes column, on every screen, while something in Home Assistant is in a state: the garage door <b>open</b> (“🚗 The garage is open”), the washer <b>off</b> (“🧺 Laundry’s done”), a person <b>home</b> (“🏠 Josh is home”). They go when it changes. Up to 8.</p>
+        <div class="list" id="bfAlerts"></div>
+        <div class="actions" style="margin-top:4px"><button id="bfAlertList">List what Home Assistant has</button></div>
+        <div class="row" id="bfAlertAdd" hidden>
+          <div style="flex:2 1 220px"><label for="bfAlertEnt">What</label><select id="bfAlertEnt"></select></div>
+          <div><label for="bfAlertState">When it’s</label><input id="bfAlertState" maxlength="60" placeholder="open"></div>
+          <div style="flex:2 1 220px"><label for="bfAlertText">Show</label><input id="bfAlertText" maxlength="80" placeholder="🚗 The garage is open"></div>
+        </div>
+        <div class="actions" id="bfAlertAddBtns" hidden><button id="bfAlertAddBtn">+ Add alert</button></div>
+        <div class="err" id="bfAlertErr"></div>
+        <input type="hidden" id="bfAlertVal" data-k="HA_ALERTS">
+      </div>
       <div class="card">
         <h2>Calendar links</h2>
         <p class="dim">Read-only calendars from a link (iCal, “.ics” or “webcal://”): the school calendar, a sports team, your work calendar’s “publish” link. Checked every 15 minutes.</p>
@@ -744,6 +758,35 @@ button:disabled{opacity:.5;cursor:default}
     busy($('bfTodoList'), api('api/board-settings/ha-todos')).then(function (r) { todoAvail = r.lists; drawTodos(); })
       .catch(function (e) { $('bfTodoErr').textContent = e.message; });
   });
+  // the Home Assistant app: alerts on the board while an entity is in a state
+  var alertAvail = null;
+  function drawAlerts() {
+    var box = $('bfAlerts'); box.innerHTML = '';
+    jsonVal('bfAlertVal').forEach(function (a, i) {
+      var it = el('div', 'item'), line = el('div', 'line');
+      var nm = el('div'); nm.style.cssText = 'flex:1 1 160px;min-width:0';
+      nm.appendChild(el('b', null, a.text)); nm.appendChild(el('div', 'dim', a.entity + ' is ' + a.state)); nm.lastChild.style.fontSize = '13px';
+      var x = el('button', null, '✕'); x.setAttribute('aria-label', 'Remove ' + a.text);
+      x.addEventListener('click', function () { var all = jsonVal('bfAlertVal'); all.splice(i, 1); setJson('bfAlertVal', all); drawAlerts(); });
+      line.appendChild(nm); line.appendChild(x); it.appendChild(line); box.appendChild(it);
+    });
+    $('bfAlertAdd').hidden = $('bfAlertAddBtns').hidden = !alertAvail;
+    var sel = $('bfAlertEnt'); sel.innerHTML = '';
+    (alertAvail || []).forEach(function (e) { sel.appendChild(new Option(e.name + ' (now: ' + e.state + ')', e.id)); });
+  }
+  $('bfAlertList').addEventListener('click', function () {
+    $('bfAlertErr').textContent = '';
+    busy($('bfAlertList'), api('api/board-settings/ha-alerts')).then(function (r) { alertAvail = r.entities; drawAlerts(); })
+      .catch(function (e) { $('bfAlertErr').textContent = e.message; });
+  });
+  $('bfAlertAddBtn').addEventListener('click', function () {
+    var all = jsonVal('bfAlertVal'), state = $('bfAlertState').value.trim(), text = $('bfAlertText').value.trim();
+    $('bfAlertErr').textContent = '';
+    if (!state || !text) return ($('bfAlertErr').textContent = 'Say when (its state) and what to show');
+    if (all.length >= 8) return ($('bfAlertErr').textContent = 'At most 8 alerts');
+    all.push({ entity: $('bfAlertEnt').value, state: state, text: text });
+    setJson('bfAlertVal', all); $('bfAlertState').value = $('bfAlertText').value = ''; drawAlerts();
+  });
   function loadBoard() {
     api('api/board-settings').then(function (d) {
       bf.data = d; var F = d.fields;
@@ -770,6 +813,7 @@ button:disabled{opacity:.5;cursor:default}
       $('bfProvHa').hidden = !d.homeAssistant;
       haAvail = null; drawHa();
       $('bfTodoCard').hidden = !d.homeAssistant; todoAvail = null; drawTodos();
+      $('bfAlertCard').hidden = !d.homeAssistant; alertAvail = null; drawAlerts();
       bfSetProv(bfDefaultProv());
       bfPhotoShow();
       if ($('bfPick').value === 'picked') bfPickLoad().catch(function () {});

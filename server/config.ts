@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | config.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-05
+ Updated:   2026-12-15
 
  Purpose:
      The board's settings, read once at start-up: the environment (.env),
@@ -41,6 +41,9 @@
                                   (school lunch), in the tests only.
                                   A test-only request limit (REQUEST_LIMIT,
                                   read only when NODE_ENV=test).
+
+ 1.6.0    2026-12-15   joshua    HA_ALERTS.
+                        claude
 ===============================================================================
 */
 
@@ -90,6 +93,7 @@ export function readConfig(env: NodeJS.ProcessEnv, appDir: string, dataDir: stri
   const cfg = {
     port: num(env.PORT, 3002),
     haTodoLists: jsonList<{ id: string; name: string }>(env.HA_TODO_LISTS), // the Home Assistant app: on the Chores page
+    haAlerts: jsonList<{ entity: string; state: string; text: string }>(env.HA_ALERTS), // the app: alerts on the board
     bind: env.BIND || '0.0.0.0',
     backupDir: env.BACKUP_DIR || path.join(dataDir, 'backup'), // snapshots, the key, and uploads (media/)
     // else the server's own time zone

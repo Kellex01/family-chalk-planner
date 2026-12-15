@@ -71,6 +71,9 @@
 
  1.6.0    2026-12-15   joshua    The chore chart; stickers that become events.
                         claude
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts; pen lines.
+                        claude
 ===============================================================================
 */
 
@@ -1825,6 +1828,7 @@ const ES: Dict = {
   '{#0} minutes': '{0} minutos',
   '1 minutes': '1 minuto',
   '{#0} min': '{0} min',
+  '{#0} hr': '{0} h',
   '{0}’s chores': 'Las tareas de {0}',
   '{#0} times': '{0} veces',
   '{0} is': '{0} es',
