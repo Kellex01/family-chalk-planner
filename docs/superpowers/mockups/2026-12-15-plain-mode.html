@@ -512,6 +512,71 @@
         margin-top: 8px;
       }
 
+      /* ---------- small tablet, portrait 744 x 1133 (an iPad mini, a Fire HD 8) ---------- */
+      .tab {
+        width: 744px;
+        height: 1133px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 28px;
+        border: 12px solid #111;
+      }
+      .tab .status {
+        height: 30px;
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 22px 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .tab header {
+        padding: 6px 18px 8px;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .tab header h2 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .tab header .wx {
+        color: var(--dim);
+        font-size: 15px;
+        margin-left: auto;
+      }
+      .tab .monthwrap {
+        height: 560px;
+        display: flex;
+        flex-direction: column;
+        padding: 0 14px;
+      }
+      .tab .grid .d {
+        font-size: 12.5px;
+      }
+      .tab .below {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 14px;
+        padding: 12px 14px 0;
+        overflow: hidden;
+      }
+      .tab .below h3 {
+        margin: 0 0 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--dim);
+      }
+      .tab .fab {
+        bottom: 96px;
+      }
+      .tab .write {
+        bottom: 102px;
+      }
+
       /* settings card */
       .set {
         width: 390px;
@@ -599,6 +664,61 @@
           <b>A small wall display (1024 × 600), Plain dark.</b> The month in clean lines: a dot in each person's color,
           times in grey, all-day events as soft bars, today circled. Down the side: the clock, today, chores to check
           off, the meal plan.
+        </p>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 30px">
+      <div>
+        <div class="scr tab light">
+          <div class="status"><span>4:12</span><span>●●● ▮</span></div>
+          <header>
+            <h2>December 2026</h2>
+            <span class="wx">☀︎ 41° · rain tonight</span>
+          </header>
+          <div class="monthwrap">
+            <div class="wk">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span
+              ><span>Sat</span>
+            </div>
+            <div class="grid" id="tgrid"></div>
+          </div>
+          <div class="below">
+            <div>
+              <div class="dh today"><b>Today</b><span>Mon, Dec 14</span></div>
+              <div class="item p-theo"><span class="t">3:30 PM</span>Swim practice<small>Theo</small></div>
+              <div class="item p-nora"><span class="t">4:00 PM</span>Piano<small>Nora</small></div>
+              <div class="item p-all"><span class="t">6:00 PM</span>Tacos 🌮</div>
+              <div class="dh" style="margin-top: 10px">
+                <b>Tomorrow</b><span>Tue, Dec 15</span><span class="pill">🗑 Trash</span>
+              </div>
+              <div class="item p-mom"><span class="t">9:00 AM</span>Dentist<small>Mom</small></div>
+            </div>
+            <div>
+              <h3>Chores · 3 of 5</h3>
+              <div class="chk done"><span class="box on"></span><span>Feed the cat · Theo</span></div>
+              <div class="chk done"><span class="box on"></span><span>Dishwasher · Nora</span></div>
+              <div class="chk"><span class="box"></span><span>Take out trash · Dad</span></div>
+              <div class="chk"><span class="box"></span><span>Homework · Theo</span></div>
+              <h3 style="margin-top: 12px">Meals</h3>
+              <div class="li"><span class="t">Tue</span>Pasta night</div>
+              <div class="li"><span class="t">Wed</span>Leftovers</div>
+            </div>
+          </div>
+          <div class="write">✍️ Write in</div>
+          <div class="fab">+</div>
+          <div class="tabs">
+            <div class="on"><i>📅</i>Calendar</div>
+            <div><i>✅</i>Chores</div>
+            <div><i>🍽️</i>Meals</div>
+            <div><i>🫙</i>Jars</div>
+            <div><i>☰</i>More</div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>A small tablet standing up (744 × 1133), Plain light: Jon's screen.</b> The whole month on top, today and
+          tomorrow underneath with the chores to check off and the meal plan. Turned sideways it's the layout of the
+          dark one above. + and ✍️ Write in stay at hand.
         </p>
       </div>
     </div>
@@ -696,12 +816,12 @@
           <b>On a phone</b>
           <div class="opt"><span class="on">Start on the list</span><span>Start on the month</span></div>
           <b>Turn on by itself</b>
-          <div class="opt"><span class="on">On any screen narrower than a tablet</span><span>Never</span></div>
-          <div class="hint">The wall and the family tablet stay chalkboards unless you pick Plain for them.</div>
+          <div class="opt"><span class="on">On a phone</span><span>Never</span></div>
+          <div class="hint">A tablet, big or small, and the wall stay chalkboards unless you pick Plain for them.</div>
         </div>
         <p class="cap">
-          <b>Where it's chosen.</b> Per screen, like Low-power. It can also turn on by itself for phones, so nobody has
-          to set it up.
+          <b>Where it's chosen.</b> Per screen, like Low-power: Jon picks Plain once on his small tablet. Phones can
+          turn it on by themselves.
         </p>
       </div>
     </div>
@@ -753,6 +873,7 @@
       for (let d = 1; d <= 31; d++) cells.push({ n: d });
       for (let d = 1; cells.length < 35; d++) cells.push({ n: d, out: 1 });
       const w = document.getElementById('wgrid');
+      const tg = document.getElementById('tgrid');
       const p = document.getElementById('pgrid');
       for (const c of cells) {
         const evs = (!c.out && EV[c.n]) || [];
@@ -771,6 +892,7 @@
             (evs.length > 3 ? `<div class="more">+${evs.length - 3} more</div>` : '') +
             '</div>'
         );
+        tg.insertAdjacentHTML('beforeend', w.lastElementChild.outerHTML);
         p.insertAdjacentHTML(
           'beforeend',
           `<div class="pd${c.out ? ' out' : ''}${today ? ' today' : ''}${!c.out && c.n === 15 ? ' sel' : ''}"><span class="n">${c.n}</span>` +
