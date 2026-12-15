@@ -88,6 +88,8 @@
 
  1.6.0    2026-12-13   joshua    Settings lists 🏷️ Section names and ✍️
                         claude    Writing in the days.
+                                  ↻ Every month carries one part of a month's
+                                  style over.
 ===============================================================================
 */
 
@@ -986,6 +988,42 @@ test('board style: a style and colors just for this month', async ({ as, board }
   expect(theme.p).not.toBe('holiday');
   expect(theme.o?.lineC).toBeUndefined();
   await board.admin.post('/api/meta', { ym, look: null });
+});
+
+test('board style: ↻ Every month carries one part over to every month, the rest stays this month’s', async ({
+  as,
+  board
+}) => {
+  const { ym, name } = thisMonth();
+  const before = await (await board.admin.api('/api/theme')).json();
+  const t = await as('tablet', { path: '/edit' });
+  await t.locator('#styleBtn').click();
+  const sheet = t.locator('#styleSheet');
+  await expect(sheet.getByRole('radio', { name: `Just ${name}` })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('tab', { name: 'Events' }).click();
+  // two parts just for this month: the holidays' and the all-day events' colors
+  const row = (label: string) =>
+    sheet.locator('.threl').filter({ has: t.locator('b').getByText(label, { exact: true }) });
+  // (colors neither row has yet)
+  await row('Holidays').locator('.colors button').nth(10).click();
+  const hol = await row('Holidays').locator('.colors button').nth(10).getAttribute('data-color');
+  await row('All-day events').locator('.colors button').nth(11).click();
+  // the holidays' color for every month: its button goes, the all-day events' stays
+  await row('Holidays').getByRole('button', { name: 'Use Holidays for every month' }).click();
+  await expect(row('Holidays').locator('.every')).toHaveCount(0);
+  await expect(row('All-day events').locator('.every')).toHaveCount(1);
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect
+    .poll(async () => (await (await board.admin.api('/api/theme')).json()).o?.holC?.toLowerCase())
+    .toBe(hol!.toLowerCase());
+  // the all-day events', still just this month's (saved just after)
+  await expect
+    .poll(async () => (await (await board.admin.api(`/api/meta?ym=${ym}`)).json()).look?.alldayC)
+    .toBeTruthy();
+  const look = (await (await board.admin.api(`/api/meta?ym=${ym}`)).json()).look;
+  expect(look.holC).toBeUndefined();
+  await board.admin.post('/api/meta', { ym, look: null });
+  await board.admin.post('/api/theme', before);
 });
 
 test('📷 Albums: every album with its cover; tap one to play it, tap again to stop', async ({ as }) => {

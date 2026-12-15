@@ -2143,7 +2143,10 @@ const ES: Dict = {
   'Fall wreath': 'Corona de otoño',
   'Nothing yet. Tap 📷 Scan a drawing to bring in one from a chalkboard or paper, in its own colors.':
     'Aún no hay nada. Toca 📷 Escanear un dibujo para traer uno de una pizarra o de papel, con sus colores.',
-  'That pack is the grown-ups’': 'Ese paquete es de los adultos'
+  'That pack is the grown-ups’': 'Ese paquete es de los adultos',
+  // ↻ Every month: one part of a month's style carried over (1.6.0)
+  '↻ Every month': '↻ Todos los meses',
+  'Use {0} for every month': 'Usar {0} todos los meses'
 };
 
 export default ES;

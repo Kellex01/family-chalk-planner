@@ -454,3 +454,21 @@
   color: var(--yellow, #f2d479);
   opacity: 0.85;
 }
+
+/* ↻ Every month: one part of this month's style carried over to every month (StyleEditor.tsx) */
+#styleSheet :has(> .every) {
+  position: relative;
+}
+#styleSheet .every {
+  position: absolute; /* beside the part's name, at the row's right */
+  top: 6px;
+  right: 0;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--yellow, #f2d479);
+  background: transparent;
+  border: 1px solid var(--yellow, #f2d479);
+  border-radius: 999px;
+  cursor: pointer;
+}

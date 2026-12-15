@@ -64,6 +64,9 @@
  1.6.0    2026-12-13   colby     Event size (Colby Way's).
                         joshua
                         claude
+                                  ↻ Every month beside each part changed just
+                                  for this month: that part carries over to
+                                  every month.
 ===============================================================================
 */
 
@@ -587,6 +590,37 @@ export function StyleEditor({
     const bg = { ...(lk.s ? { s: lk.s } : {}), ...(lk.img ? { img: lk.img } : {}) }; // its background stays
     setLk(id === d.p ? bg : { ...bg, p: id });
   };
+  // ↻ Every month: what this month has of its own for one part (a font, a color…) becomes every month's,
+  // so it carries over to the months after, while the rest stays just this month's
+  const toEvery = (keys: string[]) => {
+    const preset = themeVals({ p: d.p, o: {} });
+    const o = { ...(d.o || {}) };
+    const m = { ...lk };
+    for (const k of keys)
+      if (k in m) {
+        if (preset[k] === m[k]) delete o[k];
+        else o[k] = m[k];
+        delete m[k];
+      }
+    setD({ ...d, o });
+    setLk(m);
+  };
+  const bgToEvery = () => {
+    const n: Theme = { ...d, s: lk.s };
+    delete n.img;
+    if (lk.s === 'slate') delete n.s;
+    if (lk.img) n.img = lk.img;
+    const m = { ...lk };
+    delete m.s;
+    delete m.img;
+    setD(n);
+    setLk(m);
+  };
+  const everyBtn = (label: string, go: () => void) => (
+    <button type="button" className="every" aria-label={`Use ${label} for every month`} onClick={go}>
+      ↻ Every month
+    </button>
+  );
   const pick = (id: string) => {
     if (scope === 'month') return pickMonth(id);
     const name = PRESETS.find(x => x.id === id)?.name;
@@ -655,6 +689,7 @@ export function StyleEditor({
                 ? `Background just for ${monthName}`
                 : `Background for ${monthName} (now the same as every month: pick one to change it)`
               : 'Background for every month'}
+            {scope === 'month' && lk.s && everyBtn('Background', bgToEvery)}
           </div>
           <div className="surfaces">
             {SURFACES.map(sf => {
@@ -748,6 +783,9 @@ export function StyleEditor({
       {ROWS.filter(r => TAB_OF[r.label] === tab).map(r => (
         <div className="threl" key={r.label}>
           <b>{r.label}</b>
+          {scope === 'month' &&
+            r.parts.some(([k]) => k in lk) &&
+            everyBtn(r.label, () => toEvery(r.parts.map(([k]) => k)))}
           {r.parts.map(([k, kind]) =>
             kind === 'font' ? (
               <FontPicker
