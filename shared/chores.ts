@@ -24,6 +24,9 @@
 
  1.6.0    2026-12-15   joshua    Each person's color; whose turn a chore that
                         claude    rotates is.
+
+ 1.6.0    2026-12-15   joshua    The chore chart's days in the chores view.
+                        claude
 ===============================================================================
 */
 
@@ -102,6 +105,7 @@ export interface ChoresView {
   chores: ChoreProgress[];
   mine: string | null; // on a kid's tablet: whose it is
   streaks: Record<string, number>; // 'person:routine' -> days in a row it was finished (from today or yesterday)
+  chart?: Record<string, string[]>; // 'person:chore' -> the days this week a daily chore was done
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

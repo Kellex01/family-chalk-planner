@@ -68,6 +68,9 @@
 
  1.6.0    2026-12-15   joshua    Turns, colors, this month's notes, Plan next
                         claude    week, printing a month.
+
+ 1.6.0    2026-12-15   joshua    The chore chart; stickers that become events.
+                        claude
 ===============================================================================
 */
 
@@ -551,6 +554,11 @@ const ES: Dict = {
   Once: 'Una vez',
   'Each does their own': 'Cada uno hace la suya',
   '🔄 Take turns': '🔄 Por turnos',
+  '📋 Chart': '📋 Tabla',
+  '📅 Make “': '📅 Convertir “',
+  '” an event that day': '” en un evento ese día',
+  'Just the sticker': 'Solo la pegatina',
+  'Taking turns': 'Por turnos',
   'They take turns, one each day, in the family’s order': 'Se turnan, uno cada día, en el orden de la familia',
   'They take turns, one each week, in the family’s order': 'Se turnan, uno cada semana, en el orden de la familia',
   'They take turns, one each month, in the family’s order': 'Se turnan, uno cada mes, en el orden de la familia',

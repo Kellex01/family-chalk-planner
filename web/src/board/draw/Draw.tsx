@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Drawing | Draw.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      Drawing on the board (a tablet): chalk or Posca lines (Apple Pencil
@@ -39,6 +39,9 @@
 
  1.3.0    2026-11-28   joshua    🖍 Look on a picture: the next look with each
                         claude    tap. Path lines, and ✈ Add a path.
+
+ 1.6.0    2026-12-15   joshua    A stamp's tap says where on the screen it
+                        claude    was.
 ===============================================================================
 */
 
@@ -134,7 +137,7 @@ export function DrawLayer({
   onRecolor: () => void;
   onSaveStamp?: () => void; // not on a family screen
   placing: boolean; // a stamp is waiting for a tap
-  onPlace: (at: [number, number]) => void;
+  onPlace: (at: [number, number], screen: [number, number]) => void;
   onHide: (ids: number[]) => void; // what the eraser is rubbing out, hidden until it's saved
   h?: number; // the slate's height on this screen (taller where it fills the screen)
 }) {
@@ -168,7 +171,7 @@ export function DrawLayer({
     e.preventDefault();
     (e.target as Element).setPointerCapture?.(e.pointerId);
     const pt = toBoard(e);
-    if (placing) return onPlace(pt);
+    if (placing) return onPlace(pt, [e.clientX, e.clientY]);
     if (pathFor !== null) {
       const c = pen.color[pen.medium];
       const item: ArtItem = { id: -1e9, c, w: SIZES[pen.size], d: pen.dash || 'dash', p: [pt[0], pt[1]] };

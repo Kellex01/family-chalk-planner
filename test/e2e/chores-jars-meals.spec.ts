@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | chores-jars-meals.spec.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      Chores (tablet, phone, kid's tablet, wall), reward jars and the meal
@@ -38,6 +38,9 @@
  1.4.0     2026-11-28   joshua    A morning routine on a kid's tablet fills
                         claude    their jar; a chore into the bedtime routine;
                                   🌟 My day.
+
+ 1.6.0    2026-12-15   joshua    📋 Chart: today's box ticks.
+                        claude
 ===============================================================================
 */
 
@@ -97,6 +100,31 @@ test('chores from the tablet: swipe across the board, tick one off, back to the 
   await page.locator('#tabbar a', { hasText: 'Calendar' }).click(); // a tablet: the tab bar
   await expect(page).toHaveURL(/\/edit$/);
   await setPins(page, before);
+});
+
+test('📋 Chart: the week\u2019s daily chores, each person down the side; today\u2019s box ticks', async ({
+  as,
+  board
+}) => {
+  await exampleChores(board);
+  const page = await as('tablet');
+  await page.goto(page.url().replace(/edit$/, 'chores'));
+  await page.locator('#chChartBtn').click();
+  const chart = page.locator('#choreChart');
+  await expect(chart).toBeVisible();
+  await expect(page.locator('#chCols')).toBeHidden();
+  await expect(chart.locator('.chwho', { hasText: 'Theo' })).toBeVisible();
+  const row = chart.locator('tr', { hasText: 'Quick living room pickup' }).first();
+  const cell = row.locator('td.today .chcell');
+  const was = await doneOf(board, 'Quick living room pickup');
+  if (was) await cell.click(); // (from an earlier test: start from not done)
+  await expect(cell).not.toHaveClass(/done/);
+  await cell.click();
+  await expect(cell).toHaveClass(/done/);
+  await expect.poll(() => doneOf(board, 'Quick living room pickup')).toBe(1);
+  await page.screenshot({ path: test.info().outputPath('chart.png') });
+  await cell.click(); // undone again
+  await expect(cell).not.toHaveClass(/done/);
 });
 
 test('swiping goes through the pinned pages and back, and stops at the last one', async ({ as }) => {

@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      Chores: today's, this week's and this month's, a column per person
@@ -62,6 +62,9 @@
 
  1.6.0    2026-12-13   joshua    The sticker maker downloads only when a kid's
                         claude    tablet makes one (a wall shows chores too).
+
+ 1.6.0    2026-12-15   joshua    📋 Chart: the week's daily chores, each person
+                        claude    down the side, the days across.
 ===============================================================================
 */
 
@@ -69,6 +72,8 @@ import { backToBoard, swipedFrom } from '../lib/swipePages.ts';
 import { useShell } from '../ui/Shell.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import type { Chore, ChoreProgress, ChoresView, Every, HaTodoView, Person } from '../../../shared/chores.ts';
+import { colorOf, whoseTurn } from '../../../shared/chores.ts';
+import { locale } from '../../../shared/i18n.ts';
 import { post } from '../lib/api.ts';
 import { useCountdowns, useSleeps } from '../lib/countdowns.ts';
 import { useLive } from '../lib/live.ts';
@@ -148,6 +153,7 @@ export function Chores({ who }: { who: Who | null }) {
     return () => clearInterval(t);
   }, [haReload]);
   const [tab, setTab] = useState<Every>('day');
+  const [chart, setChart] = useState(false);
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState('');
   const editor = (who?.rank || 0) >= RANK.editor;
@@ -272,12 +278,22 @@ export function Chores({ who }: { who: Who | null }) {
           {have.map(([t, label]) => {
             const left = listed(d, t).filter(en => en.done < en.c.times).length;
             return (
-              <button key={t} type="button" className={t === shown ? 'on' : ''} onClick={() => setTab(t)}>
+              <button
+                key={t}
+                type="button"
+                className={t === shown && !chart ? 'on' : ''}
+                onClick={() => (setTab(t), setChart(false))}
+              >
                 {label}
                 <small>{left ? `${left} to do` : 'all done ✓'}</small>
               </button>
             );
           })}
+          {listed(d, 'day').length > 0 && (
+            <button id="chChartBtn" type="button" className={chart ? 'on' : ''} onClick={() => setChart(true)}>
+              📋 Chart
+            </button>
+          )}
         </div>
       )}
       <div className="err">{err || (live.error && live.error.message)}</div>
@@ -288,7 +304,8 @@ export function Chores({ who }: { who: Who | null }) {
             : 'No chores yet. Someone signed in can add them.'}
         </div>
       )}
-      <div id="chCols">
+      {chart && d && listed(d, 'day').length > 0 && <ChoreChart d={d} names={names} can={can} tick={tick} />}
+      <div id="chCols" hidden={chart}>
         {groups.map(g => {
           const done = g.list.filter(en => en.done >= en.c.times).length;
           return (
@@ -379,3 +396,90 @@ export function Chores({ who }: { who: Who | null }) {
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------- //
+// | The chore chart | //
+// ------------------- //
+// The week's daily chores like the paper one on the fridge: each person     //
+// down the side, the days across, a ✓ for each day one was done. Today's    //
+// boxes tick; a chore they take turns at only has a box on that person's    //
+// days.                                                                     //
+function ChoreChart(p: {
+  d: ChoresView;
+  names: Record<string, string>;
+  can: (en: Entry) => boolean;
+  tick: (en: Entry) => void;
+}) {
+  const { d, names } = p;
+  const start = Date.parse(d.periods.week + 'T00:00:00Z');
+  const days = Array.from({ length: 7 }, (_, i) => new Date(start + i * 864e5).toISOString().slice(0, 10));
+  const today = d.periods.day;
+  const daily = d.chores.filter(c => c.every === 'day' && !c.routine);
+  const rows = d.people
+    .filter(pp => !d.mine || pp.id === d.mine)
+    .map(pp => ({ pp, list: daily.filter(c => (c.everyone || c.who).includes(pp.id)) }))
+    .filter(r => r.list.length);
+  // whether it's theirs that day: a chore they take turns at, only on their turn
+  const theirs = (c: ChoreProgress, id: string, day: string) =>
+    !c.rotate || whoseTurn({ ...c, who: c.everyone || c.who }, day) === id;
+  // today's box: the same tick as the lists (an "each" chore, theirs)
+  const entry = (c: ChoreProgress, id: string): Entry | undefined =>
+    entries(d, 'day').find(en => en.c.id === c.id && (!en.person || en.person === id));
+  return (
+    <div id="choreChart" className="section chchart">
+      <table>
+        <thead>
+          <tr>
+            <th />
+            {days.map(day => (
+              <th key={day} className={day === today ? 'today' : ''}>
+                {new Date(day + 'T12:00:00Z').toLocaleDateString(locale() || 'en-US', {
+                  weekday: 'short',
+                  timeZone: 'UTC'
+                })}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ pp, list }) => [
+            <tr key={pp.id} className="chwho">
+              <th colSpan={8} style={{ color: colorOf(d.people, pp.id) }} translate="no">
+                {names[pp.id]}
+              </th>
+            </tr>,
+            ...list.map(c => (
+              <tr key={pp.id + c.id}>
+                <th className="chrow">
+                  {c.icon && <img className="chpic" alt="" src={clipSrc(c.icon)} />}
+                  <span translate="no">{c.title}</span>
+                  {c.rotate && <span title="Taking turns"> 🔄</span>}
+                </th>
+                {days.map(day => {
+                  if (!theirs(c, pp.id, day)) return <td key={day} className="off" />;
+                  const done = (d.chart?.[pp.id + ':' + c.id] || []).includes(day);
+                  const en = day === today ? entry(c, pp.id) : undefined;
+                  return (
+                    <td key={day} className={day === today ? 'today' : ''}>
+                      <button
+                        type="button"
+                        className={'chcell' + (done ? ' done' : '')}
+                        aria-pressed={done}
+                        aria-label={`${c.title}, ${names[pp.id]}, ${day}`}
+                        disabled={!en || !p.can(en)}
+                        onClick={() => en && p.tick(en)}
+                      >
+                        {done ? '✓' : ''}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))
+          ])}
+        </tbody>
+      </table>
+    </div>
+  );
+}

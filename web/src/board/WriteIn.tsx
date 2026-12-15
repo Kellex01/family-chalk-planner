@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-13
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      ✍️ Writing in a day, like a paper planner: a line opens inside the day
@@ -35,6 +35,9 @@
                                   iPad, an S Pen or Gboard on Android) turns
                                   it into text; tapping another day, or Done
                                   writing, saves the line; ✓ Save.
+
+ 1.6.0    2026-12-15   joshua    A line can start with a sticker's name.
+                        claude
 ===============================================================================
 */
 
@@ -84,12 +87,14 @@ function why(r: Read) {
 // ---------------------- //
 export function WriteIn({
   date,
+  start = '',
   want,
   onDate,
   onClose,
   onSaved
 }: {
   date: string;
+  start?: string; // what the line starts with: a sticker's name, put on this day
   want: string | null; // another day was tapped, or 'done': this line is saved first, like moving down a paper planner
   onDate: (date: string) => void; // go to this day (this one, if the line couldn't be saved)
   onClose: () => void;
@@ -122,14 +127,16 @@ export function WriteIn({
     return () => removeEventListener('resize', place);
   }, [date]);
   useEffect(() => {
-    setText('');
+    setText(start);
     setFix(null);
     setErr('');
-  }, [date]);
+  }, [date, start]);
   // (once the box is over its day: it isn't drawn until then)
   const placed = !!box;
   useEffect(() => {
-    if (placed) input.current?.focus();
+    if (!placed) return;
+    input.current?.focus();
+    input.current?.select(); // (a sticker’s name, ready to be changed)
   }, [date, placed]);
 
   const plain = text.trim() ? read(text, opts) : null;

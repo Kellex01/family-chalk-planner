@@ -57,6 +57,9 @@
 
  1.6.0    2026-12-15   joshua    Each person's color; chores that rotate: one
                         claude    person's turn each day, week or month.
+
+ 1.6.0    2026-12-15   joshua    The days each daily chore was done this week,
+                        claude    for the chore chart.
 ===============================================================================
 */
 
@@ -271,6 +274,9 @@ function store(db: DatabaseSync) {
     days: db.prepare('SELECT person, routine, day FROM routine_days'),
     addDay: db.prepare('INSERT OR IGNORE INTO routine_days (person, routine, day) VALUES (?, ?, ?)'),
     delDay: db.prepare('DELETE FROM routine_days WHERE person = ? AND routine = ? AND day = ?'),
+    chartDays: db.prepare('SELECT person, chore, day FROM chore_days WHERE day >= ?'),
+    addChartDay: db.prepare('INSERT OR IGNORE INTO chore_days (person, chore, day) VALUES (?, ?, ?)'),
+    delChartDay: db.prepare('DELETE FROM chore_days WHERE person = ? AND chore = ? AND day = ?'),
     delChore: db.prepare('DELETE FROM chores WHERE id = ?'),
     checks: db.prepare('SELECT key, period, n, by, at FROM chore_checks'),
     check: db.prepare('SELECT key, period, n, by, at, credit FROM chore_checks WHERE key = ?'),
@@ -412,7 +418,16 @@ function store(db: DatabaseSync) {
       return out;
     },
     finished: (person: string, routine: Routine, day: string, yes: boolean) =>
-      (yes ? q.addDay : q.delDay).run(person, routine, day)
+      (yes ? q.addDay : q.delDay).run(person, routine, day),
+    // the chore chart: 'person:chore' -> the days (from `from`) a daily chore was done
+    chart(from: string) {
+      const out: Record<string, string[]> = {};
+      for (const r of q.chartDays.all(from) as { person: string; chore: string; day: string }[])
+        (out[r.person + ':' + r.chore] ||= []).push(r.day);
+      return out;
+    },
+    chartDay: (person: string, chore: string, day: string, yes: boolean) =>
+      (yes ? q.addChartDay : q.delChartDay).run(person, chore, day)
   };
 }
 
@@ -464,6 +479,7 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
       people: data.people,
       periods: per,
       streaks,
+      chart: st.chart(per.week),
       chores: data.chores.map((raw): ChoreProgress => {
         const c = turnNow(raw, per);
         if (c.each) {
@@ -522,6 +538,11 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
       at: Date.now(),
       credit: c.each ? null : whose
     });
+    // a daily chore on the chore chart: done today (or not) for whose it is, or all of them
+    if (c.every === 'day' && !c.routine) {
+      const yes = (undo ? Math.max(0, n - 1) : Math.min(c.times, n + 1)) >= c.times;
+      for (const p of whose ? [whose] : c.who) st.chartDay(p, c.id, today(), yes);
+    }
     // a chore, or a whole routine, just finished (or undone): a piece into (or out of) their jar
     const after = finishedNow();
     people.forEach((p, i) => {

@@ -64,6 +64,12 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: chores that take turns.** In Change the chores, a chore with several people can be **🔄 Take turns**:
   one person's turn each day, week or month, in the family list's order. It shows under whoever's turn it is,
   only their tablet can tick it off, and it moves on to the next person by itself.
+- **New: 📋 the chore chart.** On the Chores page, **📋 Chart** shows the week like the paper chart on the fridge:
+  each person down the side, the days across, a ✓ for each day a daily chore was done. Today's boxes tick off
+  right there. A chore people take turns at only has a box on that person's days.
+- **New: stickers that become events.** Put a sticker on a day and a **📅 Make it an event** button comes up. It
+  opens ✍️ Write in on that day with the sticker's name, ready to change ("Soccer 9", or just "Soccer" to use its
+  usual time). ✕ keeps it just a sticker.
 - The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers

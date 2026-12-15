@@ -35,6 +35,9 @@
 
  1.6.0    2026-12-15   joshua    Chores that rotate; people's colors on their
                         claude    events.
+
+ 1.6.0    2026-12-15   joshua    The chore chart's days.
+                        claude
 ===============================================================================
 */
 
@@ -321,6 +324,16 @@ test('chores that rotate: whose turn it is this period, only they can tick it; c
   const month = await (await ed.api('/api/month?ym=' + date.slice(0, 7))).json();
   assert.equal(month.events.find(e => e.title === 'Theo swim')?.calColor, '#abcdef');
   await ed.post('/api/chores/item/delete', { id: 'r1' });
+});
+
+test('the chore chart: the days this week a daily chore was done, for whose it is', async () => {
+  await ed.post('/api/chores/people', { people: [{ id: 'k1', name: 'Theo', kid: true }] });
+  await ed.post('/api/chores/item', { chore: { id: 'bed', title: 'Make bed', who: ['k1'], every: 'day' } });
+  let v = await (await ed.post('/api/chores/check', { id: 'bed' })).json();
+  assert.deepEqual(v.chart['k1:bed'], [v.periods.day], 'done today');
+  v = await (await ed.post('/api/chores/check', { id: 'bed', undo: true })).json();
+  assert.equal(v.chart['k1:bed'], undefined, 'undone: off the chart');
+  await ed.post('/api/chores/item/delete', { id: 'bed' });
 });
 
 test('a shared routine step finishes only the people who have completed their own steps', async () => {

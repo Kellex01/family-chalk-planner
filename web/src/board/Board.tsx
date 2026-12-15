@@ -199,6 +199,9 @@
  1.6.0    2026-12-15   joshua    🗓️ Plan next week (on Sundays, and as a quick
                         claude    button); the month's notes follow the month
                                   shown.
+
+ 1.6.0    2026-12-15   joshua    A sticker put on a day can become that day's
+                        claude    event.
 ===============================================================================
 */
 
@@ -923,6 +926,7 @@ export function Board({
   const [writing, setWriting] = useState(false);
   const [wday, setWday] = useState<string | null>(null);
   const [want, setWant] = useState<string | null>(null); // where to go once the open line is saved
+  const [start, setStart] = useState(''); // what the line starts with (a sticker's name)
   const toggleWrite = () => {
     if (writing && wday) return setWant('done');
     setDrawing(false);
@@ -1023,8 +1027,19 @@ export function Board({
   );
   const items = hidden.length ? base.filter(x => !hidden.includes(x.id)) : base;
   const selItems = view.items.filter(x => selection.includes(x.id));
-  const place = async (at: [number, number]) => {
+  // a sticker put on a day: it can become that day's event (📅, then Write in with its name)
+  const [stuck, setStuck] = useState<{ date: string; name: string } | null>(null);
+  useEffect(() => setStuck(null), [artKey]);
+  const place = async (at: [number, number], screen?: [number, number]) => {
     if (!placing) return;
+    const day = screen
+      ? document
+          .elementsFromPoint(screen[0], screen[1])
+          .map(el => el.closest('#grid [data-date]'))
+          .find(Boolean)
+          ?.getAttribute('data-date')
+      : null;
+    setStuck(day && !placing.st.name.startsWith('GIF') ? { date: day, name: placing.st.name } : null);
     const b = unionBox(placing.st.items) || { x1: 0, y1: 0, x2: 0, y2: 0 };
     const cx = (b.x1 + b.x2) / 2;
     const cy = (b.y1 + b.y2) / 2;
@@ -1364,7 +1379,7 @@ export function Board({
               </button>
             </div>
           )}
-          {!ask && drawing && selCover && !placing && !note && (
+          {!ask && drawing && selCover && !placing && !note && !stuck && (
             <div className="status ask" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
               <span className="why">
                 {selCover === 'hide' ? 'The events under this are hidden on the board' : 'This is behind the writing'}
@@ -1375,6 +1390,32 @@ export function Board({
                 onClick={() => setCover(selection, selCover === 'hide' ? 'under' : 'hide')}
               >
                 {selCover === 'hide' ? 'Show them over it' : 'Hide the events under it'}
+              </button>
+            </div>
+          )}
+          {stuck && !placing && !ask && !note && !ed.err && (
+            <div
+              className="status ask"
+              id="stuckBar"
+              onPointerDown={e => e.stopPropagation()}
+              onPointerUp={e => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="go"
+                id="stuckEvent"
+                onClick={() => {
+                  setDrawing(false);
+                  setWriting(true);
+                  setStart(stuck.name);
+                  setWday(stuck.date);
+                  setStuck(null);
+                }}
+              >
+                📅 Make “<span translate="no">{stuck.name}</span>” an event that day
+              </button>
+              <button type="button" onClick={() => setStuck(null)} aria-label="Just the sticker">
+                ✕
               </button>
             </div>
           )}
@@ -1626,6 +1667,7 @@ export function Board({
       {writing && wday && (
         <EDITING.WriteIn
           date={wday}
+          start={start}
           want={want}
           onDate={ds => {
             // the next day is on another month: go to it (its box is drawn first, then the line opens over it)
@@ -1634,13 +1676,20 @@ export function Board({
             setWant(null);
           }}
           onClose={() => {
-            if (want === 'done') setWriting(false);
+            if (want === 'done' || start) setWriting(false);
             setWday(null);
             setWant(null);
+            setStart('');
           }}
           onSaved={() => {
             month.reload();
             if (otherYm) other.reload();
+            // a sticker's event: written, so the line closes
+            if (start) {
+              setWriting(false);
+              setWday(null);
+              setStart('');
+            }
           }}
         />
       )}

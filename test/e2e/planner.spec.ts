@@ -20,6 +20,9 @@
  -------   ----------   -------   --------------------------------------------
  1.6.0    2026-12-15   joshua    New file.
                         claude
+
+ 1.6.0    2026-12-15   joshua    A sticker on a day becomes its event.
+                        claude
 ===============================================================================
 */
 
@@ -115,5 +118,31 @@ test('🖨️ print the month: the print dialog opens, only the month and its no
   await fam.getByRole('button', { name: 'The month after' }).click();
   await expect(fam.locator('#printMonth h1')).not.toContainText(name);
   await board.admin.post('/api/monthnotes', { ym, lines: [] });
+  expect(fam.errors).toEqual([]);
+});
+
+test('a sticker put on a day can become that day’s event, through Write in', async ({ as, board }) => {
+  const { ym } = thisMonth();
+  await board.admin.post('/api/art/clear', { ym });
+  const target = ym + '-20';
+  const fam = await as('family', { context: { viewport: { width: 1280, height: 720 } } });
+  await fam.locator('#editBtn').click();
+  await fam.locator('#picturesBtn').click();
+  const fl = fam.locator('#libSheet');
+  await expect(fl.locator('.clipq')).toBeVisible();
+  await fam.waitForTimeout(400); // (the sheet opening)
+  await fl.locator('#pack-summer').click();
+  await fl.locator('.ptile .ctile img[src*="/api/clip/dd-summer-sailboat."]').first().click();
+  const cell = (await fam.locator(`#grid [data-date="${target}"]`).boundingBox())!;
+  await fam.mouse.click(cell.x + cell.width / 2, cell.y + cell.height / 2);
+  await fam.locator('#stuckEvent').click();
+  const line = fam.locator('#writeIn input');
+  await expect(line).toHaveValue('summer sailboat');
+  await line.fill('Sailing 10am');
+  await line.press('Enter');
+  await expect(line).toHaveCount(0); // (written: the line closes)
+  const evs = (await (await board.admin.api('/api/month?ym=' + ym)).json()).events;
+  expect(evs.some(e => e.title === 'Sailing' && e.start.startsWith(target))).toBe(true);
+  await board.admin.post('/api/art/clear', { ym });
   expect(fam.errors).toEqual([]);
 });

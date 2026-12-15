@@ -43,6 +43,9 @@
 
  1.6.0    2026-12-15   joshua    People's colors, and chores that rotate.
                         claude
+
+ 1.6.0    2026-12-15   joshua    The days each daily chore was done (chore
+                        claude    chart).
 ===============================================================================
 */
 
@@ -189,6 +192,15 @@ export const STEPS: Step[] = [
         ALTER TABLE people ADD COLUMN color TEXT;
         ALTER TABLE chores ADD COLUMN rotate INTEGER NOT NULL DEFAULT 0;
       `);
+    }
+  },
+  {
+    // 1.6.0: the days each daily chore was done, for the chore chart
+    name: 'chore chart days',
+    run(db) {
+      db.exec(
+        'CREATE TABLE chore_days (person TEXT NOT NULL, chore TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (person, chore, day))'
+      );
     }
   }
 ];
