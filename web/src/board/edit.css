@@ -455,7 +455,7 @@
   opacity: 0.85;
 }
 
-/* ↻ Every month: one part of this month's style carried over to every month (StyleEditor.tsx) */
+/* ↻ Keep for all months: one part of this month's style carried over to every month (StyleEditor.tsx) */
 #styleSheet :has(> .every) {
   position: relative;
 }

@@ -803,7 +803,7 @@ test('the board (new screen, tablet): the month’s title, its border and the bo
     .poll(async () => (await (await board.admin.api(`/api/meta?ym=${ym}`)).json()).border?.items.length)
     .toBeGreaterThan(0);
   await t.locator('#styleBtn').click();
-  await t.locator('#styleSheet').getByRole('radio', { name: 'Every month' }).click();
+  await t.locator('#styleSheet').getByRole('radio', { name: 'All months' }).click();
   await t
     .locator('#styleSheet')
     .getByRole('button', { name: /Pastel/ })
@@ -969,7 +969,7 @@ test('board style: a style and colors just for this month', async ({ as, board }
   await t.locator('#styleBtn').click();
   await t
     .locator('#styleSheet')
-    .getByRole('radio', { name: `Just ${name}` })
+    .getByRole('radio', { name: `${name} only` })
     .click();
   // a style of its own (December in Holiday, the rest as they were)
   await t.locator('#styleSheet .presets button', { hasText: 'Holiday' }).click();
@@ -999,7 +999,7 @@ test('board style: ↻ Every month carries one part over to every month, the res
   const t = await as('tablet', { path: '/edit' });
   await t.locator('#styleBtn').click();
   const sheet = t.locator('#styleSheet');
-  await expect(sheet.getByRole('radio', { name: `Just ${name}` })).toHaveAttribute('aria-checked', 'true');
+  await expect(sheet.getByRole('radio', { name: `${name} only` })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByRole('tab', { name: 'Events' }).click();
   // two parts just for this month: the holidays' and the all-day events' colors
   const row = (label: string) =>
@@ -1009,8 +1009,13 @@ test('board style: ↻ Every month carries one part over to every month, the res
   const hol = await row('Holidays').locator('.colors button').nth(10).getAttribute('data-color');
   await row('All-day events').locator('.colors button').nth(11).click();
   // the holidays' color for every month: its button goes, the all-day events' stays
-  await row('Holidays').getByRole('button', { name: 'Use Holidays for every month' }).click();
+  await row('Holidays').getByRole('button', { name: 'Keep Holidays for all months' }).click();
   await expect(row('Holidays').locator('.every')).toHaveCount(0);
+  await expect(row('All-day events').locator('.every')).toHaveCount(1);
+  // on All months there's nothing to keep: everything there is every month's already
+  await sheet.getByRole('radio', { name: 'All months' }).click();
+  await expect(sheet.locator('.every')).toHaveCount(0);
+  await sheet.getByRole('radio', { name: `${name} only` }).click();
   await expect(row('All-day events').locator('.every')).toHaveCount(1);
   await sheet.getByRole('button', { name: 'Save' }).click();
   await expect

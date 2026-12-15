@@ -445,6 +445,7 @@ const ES: Dict = {
   '🍂 Change with the season': '🍂 Cambiar con la estación',
   'Undo my tweaks': 'Deshacer mis ajustes',
   'Like every month': 'Como todos los meses',
+  'Same as all months': 'Igual que todos los meses',
   'Title for {0}': 'Título de {0}',
   Typed: 'Escrito',
   'I’ll hand-letter it': 'Lo escribiré a mano',
@@ -2145,8 +2146,13 @@ const ES: Dict = {
     'Aún no hay nada. Toca 📷 Escanear un dibujo para traer uno de una pizarra o de papel, con sus colores.',
   'That pack is the grown-ups’': 'Ese paquete es de los adultos',
   // ↻ Every month: one part of a month's style carried over (1.6.0)
-  '↻ Every month': '↻ Todos los meses',
-  'Use {0} for every month': 'Usar {0} todos los meses'
+  '↻ Keep for all months': '↻ Mantener todos los meses',
+  'Keep {0} for all months': 'Mantener {0} todos los meses',
+  '{0} only': 'Solo {0}',
+  'All months': 'Todos los meses',
+  'Changes are for': 'Los cambios son para',
+  'Changes here are just for {0}. Like one enough to keep? Tap ↻ Keep for all months beside it.':
+    'Los cambios aquí son solo para {0}. ¿Te gusta uno lo suficiente para mantenerlo? Toca ↻ Mantener todos los meses a su lado.'
 };
 
 export default ES;

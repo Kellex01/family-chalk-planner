@@ -64,9 +64,9 @@
  1.6.0    2026-12-13   colby     Event size (Colby Way's).
                         joshua
                         claude
-                                  ↻ Every month beside each part changed just
-                                  for this month: that part carries over to
-                                  every month.
+                                  "December only | All months" at the top; on
+                                  December only, ↻ Keep for all months beside
+                                  each part changed: that part carries over.
 ===============================================================================
 */
 
@@ -590,7 +590,7 @@ export function StyleEditor({
     const bg = { ...(lk.s ? { s: lk.s } : {}), ...(lk.img ? { img: lk.img } : {}) }; // its background stays
     setLk(id === d.p ? bg : { ...bg, p: id });
   };
-  // ↻ Every month: what this month has of its own for one part (a font, a color…) becomes every month's,
+  // ↻ Keep for all months: what this month has of its own for one part (a font, a color…) becomes every month's,
   // so it carries over to the months after, while the rest stays just this month's
   const toEvery = (keys: string[]) => {
     const preset = themeVals({ p: d.p, o: {} });
@@ -617,8 +617,8 @@ export function StyleEditor({
     setLk(m);
   };
   const everyBtn = (label: string, go: () => void) => (
-    <button type="button" className="every" aria-label={`Use ${label} for every month`} onClick={go}>
-      ↻ Every month
+    <button type="button" className="every" aria-label={`Keep ${label} for all months`} onClick={go}>
+      ↻ Keep for all months
     </button>
   );
   const pick = (id: string) => {
@@ -660,10 +660,10 @@ export function StyleEditor({
             value={scope}
             onChange={setScope}
             options={[
-              ['month', `Just ${monthName}`],
-              ['all', 'Every month']
+              ['month', `${monthName} only`],
+              ['all', 'All months']
             ]}
-            label="What to change"
+            label="Changes are for"
           />
           <Tabs
             label="Parts of the board"
@@ -675,12 +675,12 @@ export function StyleEditor({
         </>
       }
     >
-      {tab === 'style' && scope === 'month' && (
+      {scope === 'month' && (
         <div className="sublbl">
-          A style, fonts and colors just for {monthName}; every other month keeps the board style.
+          {`Changes here are just for ${monthName}. Like one enough to keep? Tap ↻ Keep for all months beside it.`}
         </div>
       )}
-      {/* the background: this month's own (Just {month}), or the board's (Every month) */}
+      {/* the background: this month's own (December only), or the board's (All months) */}
       {tab === 'style' && (
         <>
           <div className="sublbl">
@@ -819,7 +819,7 @@ export function StyleEditor({
           </Btn>
         ) : (
           <Btn className="left" id="lookClear" onClick={() => setLk({})}>
-            Like every month
+            Same as all months
           </Btn>
         )}
         <Btn onClick={close}>Cancel</Btn>

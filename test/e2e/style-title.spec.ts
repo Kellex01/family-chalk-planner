@@ -59,7 +59,7 @@ test('🎨 Board style → Your styles: save one by name, put it back, and share
   const page = await as('tablet');
   await page.locator('#styleBtn').click();
   const sheet = page.locator('#styleSheet');
-  await sheet.getByRole('radio', { name: /Every month/ }).click();
+  await sheet.getByRole('radio', { name: /All months/ }).click();
   await sheet.locator('.presets button', { hasText: 'Bold' }).click();
   await sheet.locator('#saveStyleBtn').click();
   await sheet.locator('#styleName').fill('Our kitchen');
@@ -106,7 +106,7 @@ test('🎨 Board style warns when a color is hard to read on the background pick
   const page = await as('tablet');
   await page.locator('#styleBtn').click();
   const sheet = page.locator('#styleSheet');
-  await sheet.getByRole('radio', { name: /Every month/ }).click();
+  await sheet.getByRole('radio', { name: /All months/ }).click();
   await sheet.getByRole('tab', { name: 'Days' }).click();
   await expect(sheet.locator('.hardread')).toHaveCount(0); // chalk yellow on the black slate: fine
   await sheet.getByRole('tab', { name: 'Style' }).click();
@@ -142,7 +142,7 @@ test('board style: a different background and preset, saved and sent to the wall
   // it opens on just this month, and the backgrounds are there too (a month can have its own)
   await expect(page.locator('#styleSheet .surfaces:not(.presets) button').first()).toBeVisible();
   await expect(page.locator('#styleSheet')).toContainText('now the same as every month');
-  await page.locator('#styleSheet').getByRole('radio', { name: 'Every month' }).click();
+  await page.locator('#styleSheet').getByRole('radio', { name: 'All months' }).click();
   await page.locator('#styleSheet .surfaces:not(.presets) button').nth(3).click(); // cork
   await page.locator('#styleSheet .presets button').filter({ hasText: 'Pastel' }).click();
   await page.locator('#styleSheet').getByRole('button', { name: 'Save' }).click();
@@ -158,7 +158,7 @@ test('board style: Cancel puts the board back', async ({ as, board }) => {
   await expect.poll(() => surfaceOf(page)).toBe('slate');
   const before = 'slate';
   await page.locator('#styleBtn').click();
-  await page.locator('#styleSheet').getByRole('radio', { name: 'Every month' }).click();
+  await page.locator('#styleSheet').getByRole('radio', { name: 'All months' }).click();
   await page.locator('#styleSheet .surfaces:not(.presets) button').nth(2).click();
   await expect.poll(() => surfaceOf(page)).not.toBe(before); // shown as she picks
   await page.locator('#styleSheet').getByRole('button', { name: 'Cancel' }).click();
@@ -241,7 +241,7 @@ test('board style: a background just for this month; every other month keeps the
   // the next month: the board's background
   await page.getByRole('button', { name: 'Next month' }).click();
   await expect.poll(() => surfaceOf(page)).toBe('green');
-  // Like every month takes it away
+  // Same as all months takes it away
   await page.getByRole('button', { name: 'Previous month' }).click();
   await page.locator('#styleBtn').click();
   await card.locator('#lookClear').click();

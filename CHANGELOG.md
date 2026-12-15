@@ -37,10 +37,11 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   wall: ⭐ Pictures → 🎨 Our drawings → **📷 Scan a drawing**, pick a chalkboard or paper, take a photo or choose one
   you already have, drag the dots around the drawing, and keep it. Each chalk keeps its own colour, with the solid
   strokes bright over the softer colouring-in, like the kids' stickers. It's on the board to place like any picture.
-- **New: ↻ Every month, one part at a time** (asked for by Colby Way's family). 🎨 Board style opens on just this
-  month, so a font picked in December was gone in January. Now each part you change for this month (a font, a
-  color, the background) has **↻ Every month** beside it: tap it and that part carries over to every month, while
-  the rest stays this month's.
+- **New: keep one part for all months** (asked for by Colby Way's family). 🎨 Board style opens on just this month,
+  so a font picked in December was gone in January. The switch at the top now reads **December only | All months**,
+  and on December only each part you change (a font, a color, the background) has **↻ Keep for all months** beside
+  it: tap it and that part carries over to every month, while the rest stays December's. On All months the buttons
+  go, since everything there is already for every month.
 - The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers
