@@ -3,7 +3,7 @@
  Family Chalk Planner | Server | Access | access.ts
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-06
  Updated:   2026-12-13
 
@@ -166,8 +166,8 @@
 
  1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's) is one
                         colby     of the screens' pages, with their strict
-                        kellex01  rules; a family screen sets its own.
-                        claude    /section-names (Kellex01's): what this
+                        jon       rules; a family screen sets its own.
+                        claude    /section-names (Jon Schiavi's): what this
                                   family calls each section, the same rank
                                   as the Notes column's own pages.
                                   ✍️ /when/fix and /when/morning: a family

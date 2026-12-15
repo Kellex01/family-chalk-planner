@@ -12,15 +12,15 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
 - **New: event size on the month** (by Colby Way). 🎨 Board style → Event size: tiny, small, normal or large. On a
   day with nothing at the top (no trash day or countdown), its events start beside the day's number, so a busy day
   fits more.
-- **New: name the sections yourself** (by Kellex01) (⚙️ Settings → 🏷️ Section names). Call the Meal Plan “School lunch”, or Up Next
+- **New: name the sections yourself** (by Jon Schiavi) (⚙️ Settings → 🏷️ Section names). Call the Meal Plan “School lunch”, or Up Next
   “Will's day” — whatever your family actually calls it. The name shows wherever that section does: on the wall, in the
   Notes column, under the week, and in the lists that pick them. Leave a box empty for the name it came with.
-- **New: arrange the spaces under the week** (by Kellex01) (⚙️ Settings → Week → ⊞ Arrange the spaces). In 🗓️ Week's Split View you
+- **New: arrange the spaces under the week** (by Jon Schiavi) (⚙️ Settings → Week → ⊞ Arrange the spaces). In 🗓️ Week's Split View you
   could pick one thing for the left and one for the right; now you can drag each one to move it, drag its corner to make
   it bigger or smaller, and put up to six under one week. Buttons beside the picture do the same without dragging, so it
   works with a keyboard too, and **↩︎ Back to two spaces side by side** puts it back. A week nobody has arranged looks
   exactly as it did before.
-- **New: a long list can scroll** (by Kellex01) (⚙️ Settings → Week → A long list). A list too long for its space still ends with
+- **New: a long list can scroll** (by Jon Schiavi) (⚙️ Settings → Week → A long list). A list too long for its space still ends with
   “+3 more”, which is right for a wall nobody touches; choose **Scrolls to the rest** and it keeps every line for you to
   scroll through with your finger, which suits a tablet or a touch screen on the wall.
 - **New: ✍️ write in the days, like a paper planner.** Tap ✍️ Write in, tap a day and type “swim 6” or “piano

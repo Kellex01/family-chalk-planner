@@ -3,7 +3,7 @@
  Family Chalk Planner | Screens | Board | Notes.tsx
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-07
  Updated:   2026-12-13
 
@@ -77,7 +77,7 @@
  1.5.0    2026-12-05   joshua    In a month's last days: add next month's
                         claude    lunch menu.
 
- 1.6.0    2026-12-13   kellex01  Each page's heading is the one this family
+ 1.6.0    2026-12-13   jon       Each page's heading is the one this family
                         joshua    gave it; the pages that trim a long list
                         claude    leave it whole in a space that scrolls.
 ===============================================================================

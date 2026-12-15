@@ -3,7 +3,7 @@
  Family Chalk Planner | Screens | Helpers | weekFrom.ts
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Updated:   2026-12-13
 
  Purpose:
@@ -29,7 +29,7 @@
                         colby     built the same on his board) and Split View
                         claude    (his idea), kept on the board per screen.
 
- 1.6.0    2026-12-04   kellex01  Split View's spaces arranged on a grid, and
+ 1.6.0    2026-12-04   jon       Split View's spaces arranged on a grid, and
                         joshua    scrolling instead of trimming. The space
                         claude    list moved to shared/spaces.ts.
 ===============================================================================

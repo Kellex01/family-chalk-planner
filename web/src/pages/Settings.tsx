@@ -3,7 +3,7 @@
  Family Chalk Planner | Screens | Pages | Settings.tsx
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-07
  Updated:   2026-12-13
 
@@ -95,7 +95,7 @@
                                   This screen: ✍️ the month draws itself in
                                   (on, off, or the board's usual).
 
- 1.6.0    2026-12-13   kellex01  🗓️ Week: the spaces under the week arranged
+ 1.6.0    2026-12-13   jon       🗓️ Week: the spaces under the week arranged
                         joshua    on a grid (dragged, or moved and resized
                         claude    with buttons), and what a list too long for
                                   its space does. 🏷️ Section names: what this

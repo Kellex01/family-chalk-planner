@@ -3,7 +3,7 @@
  Family Chalk Planner | Server | favorites.ts
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Updated:   2026-12-13
 
  Purpose:
@@ -157,8 +157,8 @@
 
  1.6.0    2026-12-13   joshua    Each screen's 📆 6 month outlook (Colby
                         colby     Way's page): its months, size, font and
-                        kellex01  wrapping (/api/outlook). 🗓️ Week's Split
-                        claude    View (Kellex01's): the spaces arranged on
+                        jon       wrapping (/api/outlook). 🗓️ Week's Split
+                        claude    View (Jon Schiavi's): the spaces arranged on
                                   a grid (moved and resized), and scrolling
                                   instead of trimming. The space list now
                                   comes from shared/spaces.ts, so the server,

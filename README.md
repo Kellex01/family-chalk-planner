@@ -74,8 +74,9 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). What changed in each versi
 ## Thanks
 
 To Tarin, who decorated our family's real chalkboard calendar by hand and whose feedback shaped this one;
-to Theo and Nora, its first testers; and to Colby Way, whose own board brought the Immich photos, reminders,
-timers, the pantry and the floating ☰ menu.
+to Theo and Nora, its first testers; to Colby Way, whose own board brought the Immich photos, reminders,
+timers, the pantry, the floating ☰ menu and the 6 month outlook; and to Jon Schiavi, who brought your own names for
+the board's sections, the spaces under the week arranged how you like, and lists that scroll.
 
 ## License
 

@@ -3,7 +3,7 @@
  Family Chalk Planner | Screens | Helpers | sectionNames.ts
 ===============================================================================
  Version:   1.6.0
- Author:    Kellex01, Joshua D. Miller, Claude
+ Author:    Jon Schiavi, Joshua D. Miller, Claude
  Created:   2026-12-04
  Updated:   2026-12-13
 
@@ -33,7 +33,7 @@
 ===============================================================================
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
- 1.6.0    2026-12-04   kellex01  New file: a family's own name for each
+ 1.6.0    2026-12-04   jon       New file: a family's own name for each
                         joshua    section.
                         claude
 ===============================================================================

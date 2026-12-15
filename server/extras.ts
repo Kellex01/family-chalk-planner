@@ -3,7 +3,7 @@
  Family Chalk Planner | Server | extras.ts
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-06
  Updated:   2026-12-13
 
@@ -68,7 +68,7 @@
                                   screen asking again kept a busy Open-Meteo
                                   turning the home away.
 
- 1.6.0    2026-12-04   kellex01  What this family calls each section, kept for
+ 1.6.0    2026-12-04   jon       What this family calls each section, kept for
                         joshua    the whole board (kv 'sectionnames'), on
                         claude    /api/extras and saved by /api/section-names.
 ===============================================================================

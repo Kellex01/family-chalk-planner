@@ -3,7 +3,7 @@
  Family Chalk Planner | Shared | spaces.ts
 ===============================================================================
  Version:   1.6.0
- Author:    Kellex01, Joshua D. Miller, Claude
+ Author:    Jon Schiavi, Joshua D. Miller, Claude
  Created:   2026-12-04
  Updated:   2026-12-13
 
@@ -46,7 +46,7 @@
 ===============================================================================
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
- 1.6.0    2026-12-04   kellex01  New file: the sections in one place, the
+ 1.6.0    2026-12-04   jon       New file: the sections in one place, the
                         joshua    names a family gives them, and the grid
                         claude    Split View arranges them on.
 ===============================================================================

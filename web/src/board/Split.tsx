@@ -3,7 +3,7 @@
  Family Chalk Planner | Screens | Board | Split.tsx
 ===============================================================================
  Version:   1.6.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-21
  Updated:   2026-12-13
 
@@ -36,7 +36,7 @@
                         colby     by side, with a choice of what's beside the
                         claude    week). A tap on a jar opens the big jar.
 
- 1.6.0    2026-12-04   kellex01  The spaces arranged on a grid (moved and
+ 1.6.0    2026-12-04   jon       The spaces arranged on a grid (moved and
                         joshua    resized), and spaces that scroll.
                         claude
 ===============================================================================
