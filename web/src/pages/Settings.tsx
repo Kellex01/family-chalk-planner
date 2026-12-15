@@ -102,6 +102,9 @@
                                   family calls each part of the board.
                                   ✍️ Writing in the days: where a bare number's
                                   morning starts.
+                                  Section names shows its boxes once the
+                                  names have come (typing sooner emptied the
+                                  others).
 ===============================================================================
 */
 
@@ -1978,7 +1981,9 @@ function WritingPart() {
 }
 
 function SectionNamesPart() {
-  const saved = useSectionNames();
+  // (the boxes wait for the names: typing in one before they came would save the others as empty)
+  const loaded = useLive<{ names?: SectionNames }>('api/extras', ['extras']).data;
+  const saved = loaded?.names || {};
   const [draft, setDraft] = useState<SectionNames | null>(null);
   const { run, line } = useSaved();
   const names = draft || saved;
@@ -1993,17 +1998,18 @@ function SectionNamesPart() {
       <p className="dim small">
         What this family calls each part of the board. Leave one empty for the name it comes with.
       </p>
-      {Object.entries(ALL_SECTIONS).map(([k, s]) => (
-        <Field
-          key={k}
-          label={s.label}
-          value={names[k] || ''}
-          placeholder={s.label}
-          maxLength={NAME_MAX}
-          onChange={e => set(k, e.target.value)}
-        />
-      ))}
-      <Btn kind="go" onClick={save}>
+      {loaded &&
+        Object.entries(ALL_SECTIONS).map(([k, s]) => (
+          <Field
+            key={k}
+            label={s.label}
+            value={names[k] || ''}
+            placeholder={s.label}
+            maxLength={NAME_MAX}
+            onChange={e => set(k, e.target.value)}
+          />
+        ))}
+      <Btn kind="go" disabled={!loaded} onClick={save}>
         Save
       </Btn>
       {line}

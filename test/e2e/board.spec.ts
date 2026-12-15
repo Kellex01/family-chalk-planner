@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | board.spec.ts
 ===============================================================================
- Version:   1.3.0
- Author:    Joshua D. Miller, Claude
- Updated:   2026-11-28
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Jon Schiavi, Claude
+ Updated:   2026-12-13
 
  Purpose:
      The board itself: this month on the tablet, moving between months,
@@ -56,6 +56,11 @@
  1.3.0    2026-11-26   joshua    The month arrows fading on a family screen;
                         claude    the month picker; what a screen does
                                   overnight.
+
+ 1.6.0    2026-12-13   jon       🏷️ Section names, arranging the week's spaces
+                        joshua    and lists that scroll (Jon Schiavi's). The
+                        claude    names' boxes wait for the names, even slow
+                                  ones.
 ===============================================================================
 */
 
@@ -674,9 +679,15 @@ test('🏷️ Section names: what this family calls a section, on the board and 
   await expect(
     card.getByRole('radiogroup', { name: 'Under the week, on the left' }).getByRole('radio', { name: 'School lunch' })
   ).toHaveCount(1);
-  // an empty box puts the built-in name back
+  // an empty box puts the built-in name back; the boxes wait for the names, even when they come slowly
+  // (a box cleared before they came would save the old name, and one typed in would empty the rest)
+  await page.route('**/api/extras', async r => {
+    await new Promise(done => setTimeout(done, 1500));
+    await r.continue();
+  });
   await card.locator('#setTab-names').click();
   await card.getByLabel('🍽️ Meal plan').fill('');
+  await page.unroute('**/api/extras');
   await card.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('.space-meals h3')).toHaveText('Meal Plan');
   await card.locator('.shead .closex').click();
