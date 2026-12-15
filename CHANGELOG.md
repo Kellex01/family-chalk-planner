@@ -11,7 +11,9 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   admin console → 📺 Screens. Look at earlier or later months, and it comes back to this month next time. Made to
   work on small screens too: the buttons never cover a month; when a day is too narrow for names, each event shows
   as its emoji or a dot in its color, and tapping a day shows its events in full, to change one or add one there; a
-  phone shows one month across, scrolling down through them.
+  phone shows one month across, scrolling down through them. Each month shows in its own style, as it is on the
+  board: a month given its own colors, fonts or background in 🎨 Board style looks the same here, with its colors
+  kept readable on it.
 - **New: event size on the month** (by Colby Way). 🎨 Board style → Event size: tiny, small, normal or large. On a
   day with nothing at the top (no trash day or countdown), its events start beside the day's number, so a busy day
   fits more.

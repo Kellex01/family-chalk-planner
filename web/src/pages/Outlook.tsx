@@ -33,6 +33,7 @@
                                   translated. The buttons in their own strip;
                                   a narrow day shows marks, a tapped day its
                                   events in full; a phone one month across.
+                                  Each month in its own style (🎨 Board style).
 ===============================================================================
 */
 
@@ -50,8 +51,9 @@ import { MONTHS, addDays, evText } from '../board/Month.tsx';
 import type { BoardEvent, MonthData, WritableCal } from '../board/Month.tsx';
 import { EventEditor } from '../board/EventEditor.tsx';
 import { readable } from '../board/color.ts';
-import { TFONTS, themeVals } from '../board/theme.ts';
-import type { Theme } from '../board/theme.ts';
+import { TFONTS, monthVals } from '../board/theme.ts';
+import type { Theme, ThemeVals } from '../board/theme.ts';
+import type { MonthMeta } from '../board/Board.tsx';
 import { Btn, Segs } from '../ui/bits.tsx';
 import { FontPicker } from '../ui/FontPicker.tsx';
 import { Menu } from '../ui/Menu.tsx';
@@ -127,6 +129,7 @@ function MiniMonth({
   fontId,
   wrapNames,
   showHeader = true,
+  paint,
   canEdit,
   onOpenMonth,
   onDay,
@@ -139,6 +142,7 @@ function MiniMonth({
   fontId: string;
   wrapNames: boolean;
   showHeader?: boolean;
+  paint?: CSSProperties;
   canEdit: boolean;
   onOpenMonth?: () => void;
   onDay?: (ds: string) => void;
@@ -168,7 +172,7 @@ function MiniMonth({
   }
 
   return (
-    <section className="mini-cal" aria-label={`${MONTHS[g.m - 1]} ${g.y}`}>
+    <section className="mini-cal" style={paint} aria-label={`${MONTHS[g.m - 1]} ${g.y}`}>
       {showHeader && (
         <button
           type="button"
@@ -333,6 +337,7 @@ export function Outlook({ who }: { who: Who | null }) {
   const today = useLive<{ ym: string; today: string }>('api/today', ['calendar']);
   const theme = useLive<Theme>('api/theme', ['theme']);
   const [months, setMonths] = useState<(MonthData | null)[]>([]);
+  const [looks, setLooks] = useState<(Record<string, string> | undefined)[]>([]); // each month's own style
 
   const effectiveStart = startYm || today.data?.ym || '';
   const countNum = monthCount === '4' ? 4 : 6;
@@ -344,13 +349,18 @@ export function Outlook({ who }: { who: Who | null }) {
     Promise.all(yms.map(ym => get<MonthData>('api/month?ym=' + ym).catch(() => null))).then(res => {
       setMonths(res);
     });
+    Promise.all(yms.map(ym => get<MonthMeta>('api/meta?ym=' + ym).catch(() => null))).then(res =>
+      setLooks(res.map(m => m?.look))
+    );
   }, [ymsKey]);
 
   useEffect(() => {
     loadMonths();
     const offCal = subscribe('calendar', loadMonths);
     const offHello = subscribe('hello', loadMonths);
+    const offMeta = subscribe('meta', loadMonths);
     return () => {
+      offMeta();
       offCal();
       offHello();
     };
@@ -368,9 +378,25 @@ export function Outlook({ who }: { who: Who | null }) {
     setZoomIdx(null);
   };
 
-  const tv = useMemo(() => themeVals(theme.data), [theme.data]);
+  const tv = useMemo(() => monthVals(theme.data), [theme.data]);
   const sf = surfaceOf(theme.data?.s || 'slate');
   const lineColor = readable(tv.lineC, sf.lum, 1.8);
+  // a month as it is on the board: its own style and background, if it has them (its colors made readable on it)
+  const lookOf = (i: number): { tv: ThemeVals; bg: number; paint?: CSSProperties } => {
+    const look = looks[i];
+    const mtv = look ? monthVals(theme.data, look) : tv;
+    const own = !!look?.s && look.s !== sf.id;
+    const msf = own ? surfaceOf(look!.s) : sf;
+    const line = readable(mtv.lineC, msf.lum, 1.8);
+    return {
+      tv: mtv,
+      bg: msf.lum,
+      paint: {
+        '--mini-line': line,
+        ...(own && { background: `radial-gradient(circle at 50% 40%, ${msf.base[0]}, ${msf.base[1]})` })
+      } as CSSProperties
+    };
+  };
   const baseYear = today.data?.today ? Number(today.data.today.slice(0, 4)) : new Date().getFullYear();
   const scale = OUTLOOK_SCALE[fontSize];
   const zoomedMonth = zoomIdx !== null ? months[zoomIdx] : null;
@@ -402,7 +428,7 @@ export function Outlook({ who }: { who: Who | null }) {
           </button>
         )}
         {yms.length > 0 && (
-          <span className="outlook-range-top">
+          <span className="outlook-range-top" style={{ color: readable(tv.numC, sf.lum, 3) }}>
             {/* (each month name its own text, so it's translated) */}
             <span>{MONTHS[Number(yms[0].slice(5)) - 1]}</span> –{' '}
             <span>{MONTHS[Number(yms[yms.length - 1].slice(5)) - 1]}</span>{' '}
@@ -448,8 +474,7 @@ export function Outlook({ who }: { who: Who | null }) {
               <MiniMonth
                 key={m.ym}
                 data={m}
-                bg={sf.lum}
-                tv={tv}
+                {...lookOf(i)}
                 baseYear={baseYear}
                 fontId={fontId}
                 wrapNames={wrapNames}
@@ -553,8 +578,11 @@ export function Outlook({ who }: { who: Who | null }) {
             className="outlook-zoom-wrap"
             style={
               {
-                '--mini-line': lineColor,
-                '--ol-scale': scale
+                '--ol-scale': scale,
+                // its background behind it, so its colors read as they do on the board
+                background: `radial-gradient(circle at 50% 40%, ${surfaceOf((looks[zoomIdx]?.s || sf.id)!).base.join(', ')})`,
+                padding: 8,
+                borderRadius: 10
               } as CSSProperties
             }
           >
@@ -585,8 +613,7 @@ export function Outlook({ who }: { who: Who | null }) {
             </div>
             <MiniMonth
               data={zoomedMonth}
-              bg={sf.lum}
-              tv={tv}
+              {...lookOf(zoomIdx)}
               baseYear={baseYear}
               fontId={fontId}
               wrapNames={wrapNames}

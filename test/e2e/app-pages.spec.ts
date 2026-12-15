@@ -90,7 +90,8 @@
                         claude    Writing in the days.
                                   ↻ Every month carries one part of a month's
                                   style over.
-                                  📆 The outlook on a small tablet and a phone.
+                                  📆 The outlook on a small tablet and a phone,
+                                  each month in its own style.
 ===============================================================================
 */
 
@@ -1032,8 +1033,9 @@ test('board style: ↻ Every month carries one part over to every month, the res
   await board.admin.post('/api/theme', before);
 });
 
-test('📆 6 month outlook on small screens: nothing under the buttons, narrow days as marks, a tapped day in full; a phone, one month across', async ({
-  as
+test('📆 6 month outlook on small screens: nothing under the buttons, narrow days as marks, a tapped day in full; a phone, one month across; each month in its own style', async ({
+  as,
+  board
 }) => {
   const { ym } = thisMonth();
   const tab = await as('family', { path: '/outlook', context: { viewport: { width: 744, height: 1133 } } });
@@ -1061,6 +1063,13 @@ test('📆 6 month outlook on small screens: nothing under the buttons, narrow d
   await expect(phone.locator('.mini-ev', { hasText: 'Tiny tablet' }).locator('.mini-txt')).toBeVisible();
   const [a, b] = await Promise.all([0, 1].map(i => phone.locator('.mini-cal').nth(i).boundingBox()));
   expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
+  // a month with its own style in 🎨 Board style shows in it here too, as soon as it's picked
+  const first = tab.locator('.outlook-grid .mini-cal').first();
+  await expect(first).not.toHaveAttribute('style', /gradient/);
+  await board.admin.post('/api/meta', { ym, look: { s: 'linen' } });
+  await expect(first).toHaveAttribute('style', /gradient/);
+  await expect(tab.locator('.outlook-grid .mini-cal').nth(1)).not.toHaveAttribute('style', /gradient/);
+  await board.admin.post('/api/meta', { ym, look: null });
   expect(tab.errors.concat(phone.errors)).toEqual([]);
 });
 

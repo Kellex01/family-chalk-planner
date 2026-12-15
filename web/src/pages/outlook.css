@@ -86,6 +86,9 @@ html.shell-drawer .page.outlook-page {
 .mini-cal {
   display: flex;
   flex-direction: column;
+  /* the same frame for every month, so a month with its own background lines up with the rest */
+  padding: 2px 4px 4px;
+  border-radius: 8px;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
