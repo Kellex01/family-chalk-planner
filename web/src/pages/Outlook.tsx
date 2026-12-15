@@ -30,12 +30,15 @@
  1.6.0    2026-12-13   colby     New file.
                         joshua    Its choices kept on the board for each
                         claude    screen; the family's own words never
-                                  translated.
+                                  translated. The buttons in their own strip;
+                                  a narrow day shows marks, a tapped day its
+                                  events in full; a phone one month across.
 ===============================================================================
 */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { locale } from '../../../shared/i18n.ts';
 import { get, post } from '../lib/api.ts';
 import { subscribe, tellThisScreen, useLive } from '../lib/live.ts';
 import { navigate } from '../lib/nav.ts';
@@ -57,6 +60,8 @@ import { useShell } from '../ui/Shell.tsx';
 import './outlook.css';
 
 const SHORT_DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+// an event's own emoji at the start of its name, shown alone when a day is too narrow for names
+const EMOJI = /^\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*/u;
 type OutlookSize = 'xs' | 'sm' | 'normal' | 'lg' | 'xl';
 type OutlookCount = '4' | '6';
 const OUTLOOK_SCALE: Record<OutlookSize, number> = {
@@ -213,6 +218,7 @@ function MiniMonth({
                         ? alldayColor
                         : evColor;
                 const label = multi ? ev.title : evText(ev, data.cake);
+                const mark = ev.holiday ? ev.icon : EMOJI.exec(ev.title)?.[0] || '●';
                 return (
                   <div
                     key={idx}
@@ -235,7 +241,10 @@ function MiniMonth({
                         : undefined
                     }
                   >
-                    {label}
+                    <span className="mini-mark" aria-hidden="true">
+                      {mark}
+                    </span>
+                    <span className="mini-txt">{label}</span>
                   </div>
                 );
               })}
@@ -244,6 +253,63 @@ function MiniMonth({
         ))}
       </div>
     </section>
+  );
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// -------------- //
+// | A day tapped | //
+// -------------- //
+// Its events in full (a narrow day shows only marks), each opened to      //
+// change it, and adding one on that day.                                  //
+function DaySheet({
+  ds,
+  month,
+  canEdit,
+  onClose,
+  onOpenMonth,
+  onEdit
+}: {
+  ds: string;
+  month: MonthData;
+  canEdit: boolean;
+  onClose: () => void;
+  onOpenMonth?: () => void;
+  onEdit: (ev: BoardEvent | null, date: string) => void;
+}) {
+  const evs = month.events.filter(e => e.start <= ds && e.end >= ds);
+  const date = new Date(ds + 'T12:00:00');
+  const title = date.toLocaleDateString(locale() || 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  return (
+    <Sheet title={title} id="outlookDaySheet" onClose={onClose}>
+      {evs.length ? (
+        <ul className="outlook-day-list">
+          {evs.map((ev, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                disabled={!canEdit}
+                onClick={() => onEdit(ev, ev.start)}
+                translate={ev.holiday ? undefined : 'no'}
+              >
+                <i style={{ background: ev.color || ev.calColor || 'currentColor' }} aria-hidden="true" />
+                {ev.start !== ev.end ? ev.title : evText(ev, month.cake)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dim">Nothing on this day.</p>
+      )}
+      <div className="actions">
+        {onOpenMonth && <Btn onClick={onOpenMonth}>{`Open ${MONTHS[date.getMonth()]} larger`}</Btn>}
+        {canEdit && (
+          <Btn kind="go" onClick={() => onEdit(null, ds)}>
+            + Add on this day
+          </Btn>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
@@ -259,6 +325,7 @@ export function Outlook({ who }: { who: Who | null }) {
   const monthCount: OutlookCount = prefs.count === 4 ? '4' : '6';
   const [startYm, setStartYm] = useState(''); // (looking earlier or later: not kept, so it comes back to this month)
   const [zoomIdx, setZoomIdx] = useState<number | null>(null);
+  const [day, setDay] = useState<{ ds: string; idx: number } | null>(null);
   const [editing, setEditing] = useState<{ ev: BoardEvent | null; date: string; calendars: WritableCal[] } | null>(
     null
   );
@@ -322,43 +389,53 @@ export function Outlook({ who }: { who: Who | null }) {
         } as CSSProperties
       }
     >
-      {shell.kind === 'none' && (
-        <button
-          type="button"
-          className="btn round outlook-menu"
-          aria-label="Menu"
-          aria-expanded={menu}
-          onClick={() => setMenu(true)}
-        >
-          ☰
-        </button>
-      )}
-      <div className="outlook-actions">
-        {canEdit && (
-          <Btn
-            className="outlook-icon-btn"
-            onClick={() =>
-              setEditing({
-                ev: null,
-                date: today.data?.today || new Date().toISOString().slice(0, 10),
-                calendars: defaultCalendars
-              })
-            }
+      <div className="outlook-top">
+        {shell.kind === 'none' && (
+          <button
+            type="button"
+            className="btn round outlook-menu"
+            aria-label="Menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(true)}
           >
-            + Add
-          </Btn>
+            ☰
+          </button>
         )}
-        <button
-          type="button"
-          className="btn round outlook-icon-btn"
-          aria-label="Outlook settings"
-          title="Outlook settings"
-          onClick={() => setShowPrefs(true)}
-        >
-          ⚙️
-        </button>
-        <div className="outlook-icon-btn">
-          <CloseX onClose={() => navigate(homeHref(who))} label="Back to the calendar" />
+        {yms.length > 0 && (
+          <span className="outlook-range-top">
+            {/* (each month name its own text, so it's translated) */}
+            <span>{MONTHS[Number(yms[0].slice(5)) - 1]}</span> –{' '}
+            <span>{MONTHS[Number(yms[yms.length - 1].slice(5)) - 1]}</span>{' '}
+            <span>{yms[yms.length - 1].slice(0, 4)}</span>
+          </span>
+        )}
+        <div className="outlook-actions">
+          {canEdit && (
+            <Btn
+              className="outlook-icon-btn"
+              onClick={() =>
+                setEditing({
+                  ev: null,
+                  date: today.data?.today || new Date().toISOString().slice(0, 10),
+                  calendars: defaultCalendars
+                })
+              }
+            >
+              + Add
+            </Btn>
+          )}
+          <button
+            type="button"
+            className="btn round outlook-icon-btn"
+            aria-label="Outlook settings"
+            title="Outlook settings"
+            onClick={() => setShowPrefs(true)}
+          >
+            ⚙️
+          </button>
+          <div className="outlook-icon-btn">
+            <CloseX onClose={() => navigate(homeHref(who))} label="Back to the calendar" />
+          </div>
         </div>
       </div>
 
@@ -378,6 +455,7 @@ export function Outlook({ who }: { who: Who | null }) {
                 wrapNames={wrapNames}
                 canEdit={canEdit}
                 onOpenMonth={() => setZoomIdx(i)}
+                onDay={ds => setDay({ ds, idx: i })}
                 onEvent={ev => setEditing({ ev, date: ev.start, calendars: m.calendars || defaultCalendars })}
               />
             ) : (
@@ -514,11 +592,7 @@ export function Outlook({ who }: { who: Who | null }) {
               wrapNames={wrapNames}
               showHeader={false}
               canEdit={canEdit}
-              onDay={
-                canEdit
-                  ? ds => setEditing({ ev: null, date: ds, calendars: zoomedMonth.calendars || defaultCalendars })
-                  : undefined
-              }
+              onDay={ds => setDay({ ds, idx: zoomIdx })}
               onEvent={
                 canEdit
                   ? ev => setEditing({ ev, date: ev.start, calendars: zoomedMonth.calendars || defaultCalendars })
@@ -527,6 +601,27 @@ export function Outlook({ who }: { who: Who | null }) {
             />
           </div>
         </Sheet>
+      )}
+
+      {day && months[day.idx] && (
+        <DaySheet
+          ds={day.ds}
+          month={months[day.idx]!}
+          canEdit={canEdit}
+          onClose={() => setDay(null)}
+          onOpenMonth={
+            zoomIdx === null
+              ? () => {
+                  setZoomIdx(day.idx);
+                  setDay(null);
+                }
+              : undefined
+          }
+          onEdit={(ev, date) => {
+            setDay(null);
+            setEditing({ ev, date, calendars: months[day.idx]!.calendars || defaultCalendars });
+          }}
+        />
       )}
 
       {editing && (

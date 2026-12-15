@@ -63,7 +63,8 @@
                         claude    Assistant app.
 
  1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's).
-                        claude    ✍️ Writing in the days.
+                        claude    ✍️ Writing in the days. The outlook's
+                                  tapped day.
 ===============================================================================
 */
 
@@ -2099,6 +2100,8 @@ const ES: Dict = {
   '‹ Prev month': '‹ Mes anterior',
   'Next month ›': 'Mes siguiente ›',
   'Open {0} larger': 'Abrir {0} en grande',
+  'Nothing on this day.': 'No hay nada este día.',
+  '+ Add on this day': '+ Añadir en este día',
   'Loading {#0} month outlook…': 'Cargando los próximos {0} meses…',
   'The rest of this screen’s outlook is set in the admin console → 📺 Screens.':
     'El resto de esta vista se ajusta en la consola de administración → 📺 Pantallas.',

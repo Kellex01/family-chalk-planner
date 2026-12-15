@@ -90,6 +90,7 @@
                         claude    Writing in the days.
                                   ↻ Every month carries one part of a month's
                                   style over.
+                                  📆 The outlook on a small tablet and a phone.
 ===============================================================================
 */
 
@@ -1029,6 +1030,38 @@ test('board style: ↻ Every month carries one part over to every month, the res
   expect(look.holC).toBeUndefined();
   await board.admin.post('/api/meta', { ym, look: null });
   await board.admin.post('/api/theme', before);
+});
+
+test('📆 6 month outlook on small screens: nothing under the buttons, narrow days as marks, a tapped day in full; a phone, one month across', async ({
+  as
+}) => {
+  const { ym } = thisMonth();
+  const tab = await as('family', { path: '/outlook', context: { viewport: { width: 744, height: 1133 } } });
+  // the buttons have their own strip: the first month's name is below them
+  const buttons = (await tab.locator('.outlook-actions').boundingBox())!;
+  const head = (await tab.locator('.mini-head').first().boundingBox())!;
+  expect(head.y).toBeGreaterThanOrEqual(buttons.y + buttons.height - 1);
+  // tap a day: its events in full and + Add on that day
+  const day10 = tab.locator('.outlook-grid .mini-cal').first().locator('.mini-day:not(.other)').nth(9);
+  await day10.click();
+  const sheet = tab.locator('#outlookDaySheet');
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: '+ Add on this day' }).click();
+  await expect(tab.locator('#evDate')).toHaveValue(ym + '-10');
+  await tab.locator('#evTitle').fill('Tiny tablet');
+  await tab.locator('#evSave').click();
+  // too narrow for names: a mark for it, the name in the day's sheet
+  const ev = tab.locator('.mini-ev', { hasText: 'Tiny tablet' });
+  await expect(ev.locator('.mini-mark')).toBeVisible();
+  await expect(ev.locator('.mini-txt')).toBeHidden();
+  await day10.click();
+  await expect(sheet.getByRole('button', { name: /Tiny tablet/ })).toBeVisible();
+  // a phone: one month across, tall enough for the names
+  const phone = await as('phone', { path: '/outlook' });
+  await expect(phone.locator('.mini-ev', { hasText: 'Tiny tablet' }).locator('.mini-txt')).toBeVisible();
+  const [a, b] = await Promise.all([0, 1].map(i => phone.locator('.mini-cal').nth(i).boundingBox()));
+  expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
+  expect(tab.errors.concat(phone.errors)).toEqual([]);
 });
 
 test('📷 Albums: every album with its cover; tap one to play it, tap again to stop', async ({ as }) => {

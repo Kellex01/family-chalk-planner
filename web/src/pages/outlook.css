@@ -32,11 +32,28 @@ html.shell-drawer .page.outlook-page {
   padding-bottom: 8px;
 }
 
+/* the buttons get their own strip, so no month's name is ever under them */
+.outlook-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+.outlook-range-top {
+  font-family: var(--script);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--chalk);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .outlook-actions {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  z-index: 5;
+  margin-left: auto;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -50,10 +67,6 @@ html.shell-drawer .page.outlook-page {
 }
 
 .outlook-menu {
-  position: absolute;
-  top: 6px;
-  left: 8px;
-  z-index: 5;
   opacity: 0.78;
 }
 
@@ -134,6 +147,7 @@ html.shell-drawer .page.outlook-page {
   gap: 1px;
   overflow: hidden;
   cursor: pointer;
+  container-type: size;
 }
 .mini-day:hover {
   background: rgba(255, 255, 255, 0.04);
@@ -180,6 +194,9 @@ html.shell-drawer .page.outlook-page {
   text-overflow: clip;
   flex: none;
 }
+.mini-mark {
+  display: none;
+}
 .mini-ev.editable {
   cursor: pointer;
 }
@@ -194,6 +211,91 @@ html.shell-drawer .page.outlook-page {
 .mini-ev.multi {
   padding: 0 2px;
   background: rgba(255, 255, 255, 0.08);
+}
+
+/* a day too narrow for names: each event as its emoji or a dot in its color, under the date; tapping the day
+   shows them in full */
+@container (max-width: 76px) {
+  .mini-evs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 1px 3px;
+    margin-top: calc(11px * var(--ol-scale, 1));
+  }
+  .mini-ev,
+  .mini-ev.wrap,
+  .mini-ev.beside,
+  .mini-ev.multi {
+    padding: 0;
+    background: none;
+    pointer-events: none;
+    font-size: calc(10px * var(--ol-scale, 1));
+    line-height: 1.1;
+  }
+  .mini-mark {
+    display: inline;
+    font-size: calc(13px * var(--ol-scale, 1));
+  }
+  .mini-txt {
+    display: none;
+  }
+}
+/* narrow but tall (a phone): the names fit wrapped, small, one under another */
+@container (max-width: 76px) and (min-height: 64px) {
+  .mini-evs {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .mini-mark {
+    display: none;
+  }
+  .mini-txt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A day's events */
+.outlook-day-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.outlook-day-list button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 18px;
+  text-align: left;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.outlook-day-list button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.outlook-day-list i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
 /* Zoomed single-month popup */
@@ -267,5 +369,32 @@ html.shell-drawer .page.outlook-page {
   .outlook-grid.four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* a phone: one month across, scrolling down through them */
+@media (max-width: 599px) {
+  .page.outlook-page {
+    overflow-y: auto;
+  }
+  .outlook-grid,
+  .outlook-grid.four {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(340px, 58vh);
+    gap: 16px;
+  }
+  .mini-head {
+    font-size: 22px;
+  }
+  .outlook-range-top {
+    font-size: 18px;
+  }
+  .mini-wks {
+    font-size: 12px;
+  }
+  .mini-num {
+    font-size: 12px;
   }
 }
