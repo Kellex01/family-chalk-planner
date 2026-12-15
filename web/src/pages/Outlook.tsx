@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Colby Way, Joshua D. Miller, Claude
  Created:   2026-12-13
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      📆 6 month outlook (Colby Way's): this month and the next five (or
@@ -36,6 +36,9 @@
                                   Each month in its own style (🎨 Board style).
                                   A month or a day zooms out of its place and
                                   back into it.
+
+ 1.6.0    2026-12-15   joshua    🖨️ Print a month: on white paper in the
+                        claude    board's fonts, with its notes.
 ===============================================================================
 */
 
@@ -355,7 +358,100 @@ function DaySheet({
   );
 }
 
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------- //
+// | 🖨️ The month, printed | //
+// ------------------- //
+// /outlook?print=YYYY-MM (or ?print=1: this month): one month on paper,    //
+// in the board's own fonts with its colors made dark enough for white      //
+// paper, and the month's 📝 notes under it. The print dialog opens once    //
+// it's ready; the bar above it (‹ › 🖨️ ✕) isn't printed.                  //
+function PrintMonth({ ym: asked, who }: { ym: string; who: Who | null }) {
+  const today = useLive<{ ym: string; today: string }>('api/today', ['calendar']).data;
+  const [picked, setPicked] = useState(/^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : '');
+  const ym = picked || today?.ym || '';
+  const theme = useLive<Theme>('api/theme', ['theme']).data;
+  const notes = useLive<{ ym: string; lines: string[] }>('api/monthnotes?ym=' + ym, ['monthnotes']).data;
+  const [data, setData] = useState<MonthData | null>(null);
+  const [look, setLook] = useState<Record<string, string> | undefined>();
+  const printed = useRef('');
+  useEffect(() => {
+    if (!ym) return;
+    setData(null);
+    get<MonthData>('api/month?ym=' + ym).then(setData, () => {});
+    get<MonthMeta>('api/meta?ym=' + ym).then(
+      m => setLook(m?.look),
+      () => setLook(undefined)
+    );
+  }, [ym]);
+  // the print dialog, once for each month opened here, when its letters have loaded
+  useEffect(() => {
+    if (!data || !theme || printed.current === ym) return;
+    printed.current = ym;
+    void document.fonts.ready.then(() => setTimeout(() => print(), 150));
+  }, [data, theme, ym]);
+  const tv = monthVals(theme, look);
+  // (in place: the address keeps up, for a reload, but the page is the same one)
+  const go = (d: number) => {
+    const next = shiftYm(ym, d);
+    setPicked(next);
+    history.replaceState(null, '', '?print=' + next);
+  };
+  const lines = notes && notes.ym === ym ? notes.lines : [];
+  return (
+    <div className="page print-page" id="printMonth">
+      <div className="print-bar">
+        <Btn onClick={() => go(-1)} aria-label="The month before">
+          ‹
+        </Btn>
+        <Btn kind="go" onClick={() => print()}>
+          🖨️ Print
+        </Btn>
+        <Btn onClick={() => go(1)} aria-label="The month after">
+          ›
+        </Btn>
+        <CloseX onClose={() => navigate(homeHref(who))} label="Back to the calendar" />
+      </div>
+      {data && (
+        <>
+          <h1 style={{ fontFamily: (TFONTS[tv.headF] || TFONTS.script).ff }}>
+            <span>{MONTHS[data.grid.m - 1]}</span> <span>{data.grid.y}</span>
+          </h1>
+          <MiniMonth
+            data={data}
+            bg={1}
+            tv={tv}
+            baseYear={data.grid.y}
+            fontId=""
+            wrapNames
+            showHeader={false}
+            canEdit={false}
+            paint={{ '--mini-line': readable(tv.lineC, 1, 1.8), '--ol-scale': 1.35 } as CSSProperties}
+          />
+          {lines.length > 0 && (
+            <section className="print-notes">
+              <h2 style={{ fontFamily: (TFONTS[tv.headF] || TFONTS.script).ff }}>This Month</h2>
+              <ul>
+                {lines.map((l, i) => (
+                  <li key={i} translate="no">
+                    {l}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Outlook({ who }: { who: Who | null }) {
+  const asked = new URLSearchParams(location.search).get('print');
+  return asked ? <PrintMonth ym={asked} who={who} /> : <Outlook6 who={who} />;
+}
+
+function Outlook6({ who }: { who: Who | null }) {
   const shell = useShell();
   const canEdit = (who?.rank || 0) >= RANK.family;
   const [menu, setMenu] = useState(false);
@@ -527,6 +623,15 @@ export function Outlook({ who }: { who: Who | null }) {
           <button
             type="button"
             className="btn round outlook-icon-btn"
+            aria-label="Print a month"
+            title="Print a month"
+            onClick={() => navigate('outlook?print=' + (yms[0] || '1'))}
+          >
+            🖨️
+          </button>
+          <button
+            type="button"
+            className="btn round outlook-icon-btn"
             aria-label="Outlook settings"
             title="Outlook settings"
             onClick={() => setShowPrefs(true)}
@@ -678,6 +783,7 @@ export function Outlook({ who }: { who: Who | null }) {
                   + Add event
                 </Btn>
               )}
+              <Btn onClick={() => navigate('outlook?print=' + zoomedMonth.ym)}>🖨️ Print</Btn>
               <Btn
                 disabled={zoomIdx >= months.length - 1}
                 onClick={() => setZoomIdx(i => (i !== null && i < months.length - 1 ? i + 1 : i))}

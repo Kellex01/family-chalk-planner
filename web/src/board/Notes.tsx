@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-07
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The right-hand column: up to 3 pages, chosen in ⚙️ Settings (weather,
@@ -80,6 +80,9 @@
  1.6.0    2026-12-13   jon       Each page's heading is the one this family
                         joshua    gave it; the pages that trim a long list
                         claude    leave it whole in a space that scrolls.
+
+ 1.6.0    2026-12-15   joshua    📝 This month: the month's own notes, added
+                        claude    and removed on a screen that edits.
 ===============================================================================
 */
 
@@ -87,6 +90,7 @@ import { useNotesCol } from '../lib/notesCol.ts';
 import type { BoardNotes, Bottom } from '../lib/notesCol.ts';
 import { navigate } from '../lib/nav.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { post } from '../lib/api.ts';
 import type { ReactNode } from 'react';
 import type { ChoresView } from '../../../shared/chores.ts';
 import type { Jar, Meals, PantryItem, RemindersView } from '../../../shared/lists.ts';
@@ -485,6 +489,61 @@ export function RemindersPage({ time24 }: { time24: boolean }) {
     </div>
   );
 }
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------ //
+// | This month's notes | //
+// ------------------------ //
+// A planner's "this month" box: short lines that belong to the month      //
+// shown, and stay with it. On a screen that edits: add one, ✕ to remove.  //
+export function MonthNotesPage({ ym, edit }: { ym?: string; edit: boolean }) {
+  const names = useSectionNames();
+  const r = useLive<{ ym: string; lines: string[] }>('api/monthnotes?ym=' + (ym || ''), ['monthnotes']);
+  const [line, setLine] = useState('');
+  const lines = r.data && r.data.ym === ym ? r.data.lines : [];
+  const save = (next: string[]) => post('api/monthnotes', { ym, lines: next }).catch(() => {});
+  return (
+    <div className="npage monthnotes">
+      <SectionHeading k="monthnotes" names={names} />
+      <ul className="nlist">
+        {lines.map((l, i) => (
+          <li key={i}>
+            <span translate="no">{l}</span>
+            {edit && (
+              <button
+                type="button"
+                className="mnx"
+                aria-label={`Remove ${l}`}
+                onClick={e => {
+                  e.stopPropagation();
+                  void save(lines.filter((_, j) => j !== i));
+                }}
+              >
+                ✕
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {edit && lines.length < 12 && (
+        <input
+          className="mnadd"
+          value={line}
+          maxLength={80}
+          placeholder="+ A note for this month"
+          aria-label="A note for this month"
+          onClick={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
+          onChange={e => setLine(e.target.value)}
+          onKeyDown={e => {
+            if (e.key !== 'Enter' || !line.trim()) return;
+            void save([...lines, line.trim()]);
+            setLine('');
+          }}
+        />
+      )}
+    </div>
+  );
+}
 function TimersPage() {
   const { timers, now } = useTimers();
   const names = useSectionNames();
@@ -581,6 +640,7 @@ export function Notes({
   drawing = false,
   under,
   view = 'month',
+  ym,
   dockRef
 }: {
   time24: boolean;
@@ -588,6 +648,7 @@ export function Notes({
   drawing?: boolean; // (a tap on a jar while drawing is drawing, not the big jar)
   under?: string[]; // Split View: what's under the week (those pages stay out of the column)
   view?: 'month' | 'week'; // which view's pages it shows
+  ym?: string; // the month shown (its notes)
   dockRef?: (el: HTMLDivElement | null) => void; // the menu in the Notes column: its last row, for the buttons
 }) {
   const x = useLive<Extras>('api/extras', ['extras']).data;
@@ -669,6 +730,7 @@ export function Notes({
                 {p === 'pantry' && <PantryPage />}
                 {p === 'reminders' && <RemindersPage time24={time24} />}
                 {p === 'timers' && <TimersPage />}
+                {p === 'monthnotes' && <MonthNotesPage ym={ym} edit={edit && !drawing} />}
               </div>
             );
           })}

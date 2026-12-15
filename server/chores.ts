@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | chores.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      Chores: the family's checklist, kept on the server so every screen
@@ -54,12 +54,15 @@
 
                                   Undoing a finished shared chore takes the
                                   piece from whoever got it.
+
+ 1.6.0    2026-12-15   joshua    Each person's color; chores that rotate: one
+                        claude    person's turn each day, week or month.
 ===============================================================================
 */
 
 import type { Express, Request } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { ROUTINES } from '../shared/chores.ts';
+import { ROUTINES, whoseTurn } from '../shared/chores.ts';
 import type { Chore, ChoreList, ChoreProgress, ChoresView, Every, Periods, Person, Routine } from '../shared/chores.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -164,7 +167,12 @@ export function clean(input: unknown): ChoreList & { errs: string[] } {
       continue;
     }
     personIds.add(p.id);
-    people.push({ id: p.id, name, ...(p.kid ? { kid: true } : {}) });
+    people.push({
+      id: p.id,
+      name,
+      ...(p.kid ? { kid: true } : {}),
+      ...(typeof p.color === 'string' && /^#[0-9a-f]{6}$/i.test(p.color) ? { color: p.color.toLowerCase() } : {})
+    });
   }
   const chores: Chore[] = [];
   const choreIds = new Set<string>();
@@ -186,7 +194,8 @@ export function clean(input: unknown): ChoreList & { errs: string[] } {
       who,
       every,
       times,
-      ...(c.each && who.length > 1 ? { each: true } : {}),
+      ...(c.each && !c.rotate && who.length > 1 ? { each: true } : {}),
+      ...(c.rotate && who.length > 1 ? { rotate: true } : {}), // (taking turns wins over each their own)
       ...(routine ? { routine } : {}),
       ...(isTime(c.at) ? { at: c.at } : {}),
       ...(isPicture(c.icon) ? { icon: c.icon } : {})
@@ -246,18 +255,18 @@ export function streak(days: Set<string>, today: string): number {
 // The tables (server/migrations.ts): people, chores (who is a JSON list of  //
 // person ids), chore_checks (key = chore id, or "chore id:person id" for    //
 // "each" chores; only the current period counts)                            //
-const COLS = 'id, title, who, every, times, each, routine, at, icon';
+const COLS = 'id, title, who, every, times, each, routine, at, icon, rotate';
 function store(db: DatabaseSync) {
   const q = {
-    people: db.prepare('SELECT id, name, kid FROM people ORDER BY sort, rowid'),
+    people: db.prepare('SELECT id, name, kid, color FROM people ORDER BY sort, rowid'),
     chores: db.prepare(`SELECT ${COLS} FROM chores ORDER BY sort, rowid`),
     chore: db.prepare(`SELECT ${COLS} FROM chores WHERE id = ?`),
     addChore: db.prepare(
-      `INSERT INTO chores (${COLS}, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,
+      `INSERT INTO chores (${COLS}, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
          COALESCE((SELECT MAX(sort) + 1 FROM chores), 0))
        ON CONFLICT(id) DO UPDATE SET title = excluded.title, who = excluded.who, every = excluded.every,
          times = excluded.times, each = excluded.each, routine = excluded.routine, at = excluded.at,
-         icon = excluded.icon`
+         icon = excluded.icon, rotate = excluded.rotate`
     ),
     days: db.prepare('SELECT person, routine, day FROM routine_days'),
     addDay: db.prepare('INSERT OR IGNORE INTO routine_days (person, routine, day) VALUES (?, ?, ?)'),
@@ -282,6 +291,7 @@ function store(db: DatabaseSync) {
     routine: Routine | null;
     at: string | null;
     icon: string | null;
+    rotate: number;
   };
   const toChore = (r: ChoreRow): Chore => ({
     id: r.id,
@@ -292,7 +302,8 @@ function store(db: DatabaseSync) {
     ...(r.each ? { each: true } : {}),
     ...(r.routine ? { routine: r.routine } : {}),
     ...(r.at ? { at: r.at } : {}),
-    ...(r.icon ? { icon: r.icon } : {})
+    ...(r.icon ? { icon: r.icon } : {}),
+    ...(r.rotate ? { rotate: true } : {})
   });
   const row = (c: Chore) =>
     [
@@ -304,7 +315,8 @@ function store(db: DatabaseSync) {
       c.each ? 1 : 0,
       c.routine ?? null,
       c.at ?? null,
-      c.icon ?? null
+      c.icon ?? null,
+      c.rotate ? 1 : 0
     ] as const;
   const tx = (fn: () => void) => {
     db.exec('BEGIN IMMEDIATE');
@@ -318,10 +330,11 @@ function store(db: DatabaseSync) {
   };
   return {
     list(): ChoreList {
-      const people = (q.people.all() as { id: string; name: string; kid: number }[]).map(p => ({
+      const people = (q.people.all() as { id: string; name: string; kid: number; color: string | null }[]).map(p => ({
         id: p.id,
         name: p.name,
-        ...(p.kid ? { kid: true } : {})
+        ...(p.kid ? { kid: true } : {}),
+        ...(p.color ? { color: p.color } : {})
       }));
       return { people, chores: (q.chores.all() as ChoreRow[]).map(toChore) };
     },
@@ -351,9 +364,9 @@ function store(db: DatabaseSync) {
     replace(list: ChoreList) {
       tx(() => {
         db.exec('DELETE FROM people; DELETE FROM chores;');
-        const addP = db.prepare('INSERT INTO people (id, name, kid, sort) VALUES (?, ?, ?, ?)');
-        list.people.forEach((p, i) => addP.run(p.id, p.name, p.kid ? 1 : 0, i));
-        const addC = db.prepare(`INSERT INTO chores (${COLS}, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+        const addP = db.prepare('INSERT INTO people (id, name, kid, color, sort) VALUES (?, ?, ?, ?, ?)');
+        list.people.forEach((p, i) => addP.run(p.id, p.name, p.kid ? 1 : 0, p.color ?? null, i));
+        const addC = db.prepare(`INSERT INTO chores (${COLS}, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
         list.chores.forEach((c, i) => addC.run(...row(c), i));
         const keep = new Set(list.chores.map(c => c.id));
         for (const k of Object.keys(this.checks()))
@@ -373,13 +386,14 @@ function store(db: DatabaseSync) {
     savePeople(people: Person[]) {
       tx(() => {
         db.exec('DELETE FROM people');
-        const addP = db.prepare('INSERT INTO people (id, name, kid, sort) VALUES (?, ?, ?, ?)');
-        people.forEach((p, i) => addP.run(p.id, p.name, p.kid ? 1 : 0, i));
+        const addP = db.prepare('INSERT INTO people (id, name, kid, color, sort) VALUES (?, ?, ?, ?, ?)');
+        people.forEach((p, i) => addP.run(p.id, p.name, p.kid ? 1 : 0, p.color ?? null, i));
         const ids = new Set(people.map(p => p.id));
         for (const c of (q.chores.all() as ChoreRow[]).map(toChore)) {
           const who = c.who.filter(id => ids.has(id));
           if (!who.length) this.removeChoreInTx(c.id);
-          else if (who.length !== c.who.length) q.addChore.run(...row({ ...c, who, each: c.each && who.length > 1 }));
+          else if (who.length !== c.who.length)
+            q.addChore.run(...row({ ...c, who, each: c.each && who.length > 1, rotate: c.rotate && who.length > 1 }));
         }
       });
     },
@@ -408,6 +422,9 @@ function store(db: DatabaseSync) {
 // -------------- //
 export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward }: ChoresDeps) {
   const st = store(db);
+  // a chore that rotates is, this period, only whose turn it is (everyone: all of them, for the editor)
+  const turnNow = (c: Chore, per = periods(today(), weekStart)): Chore & { everyone?: string[] } =>
+    c.rotate && c.who.length > 1 ? { ...c, who: [whoseTurn(c, per[c.every])], everyone: c.who } : c;
 
   // ----------------------------- //
   // | Finished, for whom, today | //
@@ -418,7 +435,7 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
   function finishedNow() {
     const per = periods(today(), weekStart);
     const done = st.checks();
-    const list = st.list().chores;
+    const list = st.list().chores.map(c => turnNow(c, per));
     const chore = (c: Chore, person: string) => {
       const r = done[c.each ? c.id + ':' + person : c.id];
       return !!r && r.p === per[c.every] && r.n >= c.times;
@@ -447,7 +464,8 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
       people: data.people,
       periods: per,
       streaks,
-      chores: data.chores.map((c): ChoreProgress => {
+      chores: data.chores.map((raw): ChoreProgress => {
+        const c = turnNow(raw, per);
         if (c.each) {
           const doneEach: Record<string, number> = {};
           for (const id of c.who) doneEach[id] = current(c.id + ':' + id, c)?.n ?? 0;
@@ -471,8 +489,9 @@ export function setup({ app, db, broadcast, today, weekStart, kidOf, who, reward
   // a kid's tablet, only their own                                          //
   app.post('/api/chores/check', (req, res) => {
     const { id, undo, person } = (req.body || {}) as { id?: string; undo?: boolean; person?: string };
-    const c = typeof id === 'string' ? st.chore(id) : null;
-    if (!c) return res.status(404).json({ error: 'That chore was removed' });
+    const found = typeof id === 'string' ? st.chore(id) : null;
+    if (!found) return res.status(404).json({ error: 'That chore was removed' });
+    const c = turnNow(found);
     const kid = kidOf(req);
     if (kid && !c.who.includes(kid)) return res.status(403).json({ error: 'That one isn’t yours' });
     let key = c.id;

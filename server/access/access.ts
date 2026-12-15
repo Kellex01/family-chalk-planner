@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-06
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      Who may do what.
@@ -173,6 +173,9 @@
                                   ✍️ /when/fix and /when/morning: a family
                                   screen saves the time it picked for "swim
                                   6", and where its morning starts.
+
+ 1.6.0    2026-12-15   joshua    📝 This month's notes are the family's to
+                        claude    change.
 ===============================================================================
 */
 
@@ -746,6 +749,7 @@ export function setup(
     '/events',
     '/when/fix', // ✍️ the time a family picked for "swim 6": wins the next time
     '/when/morning', // ✍️ where the family's morning starts
+    '/monthnotes', // 📝 this month's notes
     '/events/update',
     '/events/delete',
     '/meals',

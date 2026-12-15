@@ -401,3 +401,83 @@ html.shell-drawer .page.outlook-page {
     font-size: 12px;
   }
 }
+
+/* 🖨️ the month, printed: white paper, the month as large as the page allows, its notes under it */
+.page.print-page {
+  max-width: none;
+  margin: 0;
+  min-height: 100dvh;
+  padding: 12px 18px 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #222;
+}
+.print-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.print-page h1 {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 44px;
+  font-weight: 700;
+  color: #222;
+}
+.print-page .mini-cal {
+  flex: 1;
+  min-height: 70vh;
+  padding: 0;
+}
+.print-page .mini-head {
+  display: none;
+}
+.print-page .mini-day {
+  cursor: default;
+}
+.print-notes h2 {
+  margin: 10px 0 2px;
+  font-size: 26px;
+  color: #222;
+}
+.print-notes ul {
+  margin: 0;
+  padding-left: 22px;
+  columns: 2;
+  font-size: 15px;
+}
+@page {
+  size: landscape;
+  margin: 10mm;
+}
+@media print {
+  /* only the month: not the menu, the tabs or the cork */
+  body * {
+    visibility: hidden;
+  }
+  .print-page,
+  .print-page * {
+    visibility: visible;
+  }
+  .print-page {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+  }
+  .print-bar {
+    display: none;
+  }
+  .print-page .mini-cal {
+    min-height: 0;
+  }
+  .print-page * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

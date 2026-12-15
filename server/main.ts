@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | main.ts (the start)
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-06
+ Updated:   2026-12-15
 
  Purpose:
      Family Chalk Planner: a chalkboard-style family wall calendar. This
@@ -104,6 +104,9 @@
                                   once).
 
                                   Kids' stickers (kids.ts).
+
+ 1.6.0    2026-12-15   joshua    The family's colors for the calendar's
+                        claude    events.
 ===============================================================================
 */
 
@@ -407,6 +410,7 @@ registerCalendarRoutes({
   kvGet,
   kvSet,
   outage,
+  people: () => choresOf.people(), // (set up further down: only asked once a month is shown)
   status: () => {
     const c = cfg.calendar;
     if (c.provider === 'google') {
@@ -471,7 +475,7 @@ lunch.setup({
 // 🏠 the Home Assistant page's settings
 hapage.setup({ app, kv, broadcast });
 const jarsOf = jars.setup({ app, db, broadcast });
-chores.setup({
+const choresOf = chores.setup({
   app,
   reward: jarsOf.reward,
   broadcast,

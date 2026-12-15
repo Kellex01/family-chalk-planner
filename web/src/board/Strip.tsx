@@ -4,7 +4,7 @@
 ===============================================================================
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The cork under the board when it's being changed: on a family
@@ -46,6 +46,9 @@
 
  1.6.0    2026-12-13   joshua    The ✍️ Write in button.
                         claude
+
+ 1.6.0    2026-12-15   joshua    The 🗓️ Plan next week button.
+                        claude
 ===============================================================================
 */
 
@@ -67,6 +70,7 @@ export interface DockActions {
   weekly?: boolean; // (on the week now)
   today?: () => void; // 📍 back to this month (or week)
   write?: () => void; // ✍️ write in the days, and done
+  plan?: () => void; // 🗓️ plan next week
   writing?: boolean; // (writing in now)
 }
 const PAGE_BTNS: DockBtn[] = ['chores', 'meals', 'reminders', 'timers', 'pantry', 'jars'];
@@ -252,13 +256,15 @@ function SideStrip({
                   ? actions.today
                   : b === 'write'
                     ? actions.write
-                    : b === 'settings'
-                      ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
-                      : b === 'fullscreen'
-                        ? fullScreen()
-                        : page
-                          ? () => navigate(b)
-                          : undefined;
+                    : b === 'plan'
+                      ? actions.plan
+                      : b === 'settings'
+                        ? () => showSettings() // (the card over the board, as the ☰ menu opens it)
+                        : b === 'fullscreen'
+                          ? fullScreen()
+                          : page
+                            ? () => navigate(b)
+                            : undefined;
     if (!run) return null; // (no photos yet: no ▶; no full screen here: no ⛶)
     const week = b === 'week' && actions.weekly;
     return (

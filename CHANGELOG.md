@@ -48,6 +48,22 @@ one also appear on the GitHub Releases page. Versions follow [semantic versionin
   and on December only each part you change (a font, a color, the background) has **↻ Keep for all months** beside
   it: tap it and that part carries over to every month, while the rest stays December's. On All months the buttons
   go, since everything there is already for every month.
+- **New: each person in their own color.** Write “Sam” in an event and it shows in Sam's color on the month, in
+  the outlook and in Up next, with nothing to pick. The colors come from the family list in 🧹 Chores → Change
+  the chores, where each person now has a color you can change; until you do, everyone gets their own chalk
+  color.
+- **New: 📝 This month, a notes box for the month.** Pick it as a page in the Notes column. Add lines like
+  “Book Nora's checkup” or “Field trip money due” on a screen that edits; they belong to that month and stay
+  with it, so next month starts with a clean box and last month's are still there to look back on.
+- **New: 🗓️ Plan next week.** On Sundays a **🗓️ Plan next week** button sits beside ✍️ Write in (any day, it can
+  be a quick button). It shows last week's events on the same days next week, ticked; untick what isn't
+  happening again and add the rest in one tap. Anything next week already has, like a repeating event, isn't
+  offered twice.
+- **New: 🖨️ print the month.** ☰ Menu → 🖨️ Print the month (or 🖨️ in the 6 month outlook) gives a clean copy on
+  white paper, in your board's fonts, with the month's notes underneath, for the fridge or a backpack.
+- **New: chores that take turns.** In Change the chores, a chore with several people can be **🔄 Take turns**:
+  one person's turn each day, week or month, in the family list's order. It shows under whoever's turn it is,
+  only their tablet can tick it off, and it moves on to the next person by itself.
 - The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
 
 ## 1.5.3 — Before asking for testers

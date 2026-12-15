@@ -472,3 +472,26 @@
   border-radius: 999px;
   cursor: pointer;
 }
+
+/* 🗓️ Plan next week: last week's events, each with a tick */
+.planlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.planlist .tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.planlist .pday {
+  flex: none;
+  min-width: 120px;
+  color: var(--yellow);
+}

@@ -4,7 +4,7 @@
 ===============================================================================
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      Favorites: the few things each person (and each family screen) uses
@@ -164,6 +164,9 @@
                                   comes from shared/spaces.ts, so the server,
                                   the screens and the console share one copy.
                                   ✍️ Write in can be a quick button.
+
+ 1.6.0    2026-12-15   joshua    🗓️ Plan next week as a quick button.
+                        claude
 ===============================================================================
 */
 
@@ -379,6 +382,7 @@ export function setup({
     'draw',
     'today',
     'write',
+    'plan',
     'chores',
     'meals',
     'reminders',

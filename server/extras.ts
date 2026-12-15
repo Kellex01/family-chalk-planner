@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-06
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The top of the Notes column: weather (Open-Meteo, no account needed)
@@ -35,6 +35,8 @@
      POST   /api/notes
      POST   /api/right-pages
      POST   /api/section-names
+     GET    /api/monthnotes
+     POST   /api/monthnotes
 
  Used by:
      server/main.ts
@@ -71,6 +73,9 @@
  1.6.0    2026-12-04   jon       What this family calls each section, kept for
                         joshua    the whole board (kv 'sectionnames'), on
                         claude    /api/extras and saved by /api/section-names.
+
+ 1.6.0    2026-12-15   joshua    📝 This month's notes (/api/monthnotes), a
+                        claude    page for the Notes column.
 ===============================================================================
 */
 
@@ -101,7 +106,8 @@ export const RIGHT_PAGES = [
   'today',
   'photos',
   'timers',
-  'pantry'
+  'pantry',
+  'monthnotes'
 ];
 type NotesView = 'month' | 'week';
 interface NotesCfg {
@@ -433,6 +439,39 @@ export function setup({
     kvSet('trash', cfg);
     broadcast('extras', {});
     res.json(trash() || { cfg });
+  });
+  // ----------------------- //
+  // | This month's notes | //
+  // ----------------------- //
+  // A planner's "this month" box: short lines that belong to a month ("Book //
+  // Nora's checkup", "Field trip money due") and stay with it once it's     //
+  // over. kv 'monthnotes' { 'YYYY-MM': string[] }: the newest 24 months,    //
+  // up to 12 lines of 80 characters each.                                   //
+  const monthNotes = () => (kvGet('monthnotes') as Record<string, string[]> | null) || {};
+  app.get('/api/monthnotes', (req, res) => {
+    const ym = String(req.query.ym || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return res.status(400).json({ error: 'bad month' });
+    res.json({ ym, lines: monthNotes()[ym] || [] });
+  });
+  app.post('/api/monthnotes', (req, res) => {
+    const { ym, lines } = (req.body || {}) as { ym?: unknown; lines?: unknown };
+    if (typeof ym !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(ym) || !Array.isArray(lines))
+      return res.status(400).json({ error: 'bad note' });
+    const clean = lines
+      .map(l =>
+        String(l ?? '')
+          .replace(/[\r\n<>]/g, ' ')
+          .trim()
+          .slice(0, 80)
+      )
+      .filter(Boolean)
+      .slice(0, 12);
+    const all = { ...monthNotes(), [ym]: clean };
+    if (!clean.length) delete all[ym];
+    const keep = Object.keys(all).sort().slice(-24);
+    kvSet('monthnotes', Object.fromEntries(keep.map(k => [k, all[k]])));
+    broadcast('monthnotes', { ym });
+    res.json({ ym, lines: clean });
   });
   app.post('/api/notes', (req, res) => res.json(saveNotes(req.body || {})));
   app.post('/api/right-pages', (req, res) => res.json(saveNotes(req.body || {})));

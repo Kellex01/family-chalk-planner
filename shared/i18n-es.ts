@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The board in Spanish: each piece of English on the screens and in the
@@ -65,6 +65,9 @@
  1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's).
                         claude    ✍️ Writing in the days. The outlook's
                                   tapped day.
+
+ 1.6.0    2026-12-15   joshua    Turns, colors, this month's notes, Plan next
+                        claude    week, printing a month.
 ===============================================================================
 */
 
@@ -547,6 +550,30 @@ const ES: Dict = {
   Times: 'Veces',
   Once: 'Una vez',
   'Each does their own': 'Cada uno hace la suya',
+  '🔄 Take turns': '🔄 Por turnos',
+  'They take turns, one each day, in the family’s order': 'Se turnan, uno cada día, en el orden de la familia',
+  'They take turns, one each week, in the family’s order': 'Se turnan, uno cada semana, en el orden de la familia',
+  'They take turns, one each month, in the family’s order': 'Se turnan, uno cada mes, en el orden de la familia',
+  'Their color on the board': 'Su color en el tablero',
+  '📝 This month': '📝 Este mes',
+  'This Month': 'Este mes',
+  '+ A note for this month': '+ Una nota para este mes',
+  'A note for this month': 'Una nota para este mes',
+  '🗓️ Plan next week': '🗓️ Planear la próxima semana',
+  'Plan next week': 'Planear la próxima semana',
+  'Last week’s events, for the same days next week. Untick anything that isn’t happening again.':
+    'Los eventos de la semana pasada, en los mismos días de la próxima. Desmarca lo que no se repite.',
+  'Looking at last week…': 'Mirando la semana pasada…',
+  'Nothing from last week to add: next week already has it all.':
+    'Nada de la semana pasada para añadir: la próxima semana ya lo tiene todo.',
+  'Adding…': 'Añadiendo…',
+  'Add 1 event': 'Añadir 1 evento',
+  'Add {#0} events': 'Añadir {0} eventos',
+  'Print a month': 'Imprimir un mes',
+  'Print the month': 'Imprimir el mes',
+  '🖨️ Print': '🖨️ Imprimir',
+  'The month before': 'El mes anterior',
+  'The month after': 'El mes siguiente',
   '+ Chore': '+ Tarea',
   'Start from an example': 'Empezar con un ejemplo',
   'No jars yet.': 'Todavía no hay frascos.',

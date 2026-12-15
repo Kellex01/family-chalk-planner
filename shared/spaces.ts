@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Jon Schiavi, Joshua D. Miller, Claude
  Created:   2026-12-04
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The board's sections, in one place: the meal plan, the pantry, the
@@ -49,6 +49,9 @@
  1.6.0    2026-12-04   jon       New file: the sections in one place, the
                         joshua    names a family gives them, and the grid
                         claude    Split View arranges them on.
+
+ 1.6.0    2026-12-15   joshua    📝 This month, a section of its own.
+                        claude
 ===============================================================================
 */
 
@@ -74,7 +77,8 @@ export const SECTIONS: Record<string, Section> = {
   reminders: { label: '🔔 Reminders', heading: 'Reminders' },
   upnext: { label: '📅 Up next', heading: 'Up Next' },
   today: { label: '☀️ Today', heading: 'Today' },
-  timers: { label: '⏲️ Timers', heading: 'Timers' }
+  timers: { label: '⏲️ Timers', heading: 'Timers' },
+  monthnotes: { label: '📝 This month', heading: 'This Month' }
 };
 
 // what can go under the week in Split View, in the order the lists show them
@@ -91,7 +95,8 @@ export const NOTES_KEYS = [
   'chores',
   'timers',
   'pantry',
-  'photos'
+  'photos',
+  'monthnotes'
 ] as const;
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

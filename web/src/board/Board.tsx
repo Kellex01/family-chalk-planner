@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      The board: the month, the art on it, and the right-hand column, on
@@ -195,6 +195,10 @@
                         claude
                                   ✍️ Write in: tap a day and write in it, like
                                   a paper planner (WriteIn.tsx).
+
+ 1.6.0    2026-12-15   joshua    🗓️ Plan next week (on Sundays, and as a quick
+                        claude    button); the month's notes follow the month
+                                  shown.
 ===============================================================================
 */
 
@@ -270,6 +274,7 @@ const tools = () => import('./draw/Tools.tsx');
 const EDITING = {
   EventEditor: later(() => import('./EventEditor.tsx').then(m => m.EventEditor)),
   WriteIn: later(() => import('./WriteIn.tsx').then(m => m.WriteIn)),
+  PlanWeek: later(() => import('./PlanWeek.tsx').then(m => m.PlanWeek)),
   BorderEditor: later(() => import('./editors/BorderEditor.tsx').then(m => m.BorderEditor)),
   StyleEditor: later(() => import('./editors/StyleEditor.tsx').then(m => m.StyleEditor)),
   TitleEditor: later(() => import('./editors/TitleEditor.tsx').then(m => m.TitleEditor)),
@@ -283,6 +288,7 @@ const EDITING = {
   SaveStampSheet: later(() => tools().then(m => m.SaveStampSheet))
 };
 const { EventEditor, BorderEditor, StyleEditor, TitleEditor, PhotosEditor, NotesEditor, Library, PastMonths } = EDITING;
+const { PlanWeek } = EDITING;
 const { Tools, TextSheet, RecolorSheet, SaveStampSheet } = EDITING;
 
 const W = 1252;
@@ -379,6 +385,7 @@ type Editing =
   | { k: 'photos' }
   | { k: 'notes' }
   | { k: 'months' }
+  | { k: 'plan' }
   | null;
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -1286,6 +1293,7 @@ export function Board({
               drawing={drawing}
               under={split ? [weekView.a, weekView.b] : undefined}
               view={week ? 'week' : 'month'}
+              ym={shown || undefined}
               dockRef={edit && shell.dock ? setDockEl : undefined}
             />
           )}
@@ -1395,6 +1403,7 @@ export function Board({
                 setWk(null);
               },
               write: m ? toggleWrite : undefined,
+              plan: m ? () => setEditing({ k: 'plan' }) : undefined,
               writing
             }}
             add={
@@ -1419,6 +1428,12 @@ export function Board({
                   >
                     {writing ? '✍️ Done writing' : '✍️ Write in'}
                   </button>
+                  {/* on Sunday, when a paper planner gets filled in (any day: the 🗓️ quick button) */}
+                  {new Date(m.today + 'T12:00:00').getDay() === 0 && !writing && (
+                    <button type="button" className="pill" id="planBtn" onClick={() => setEditing({ k: 'plan' })}>
+                      🗓️ Plan next week
+                    </button>
+                  )}
                 </>
               ) : undefined
             }
@@ -1626,6 +1641,15 @@ export function Board({
           onSaved={() => {
             month.reload();
             if (otherYm) other.reload();
+          }}
+        />
+      )}
+      {editing?.k === 'plan' && m && (
+        <PlanWeek
+          today={m.today}
+          onClose={() => {
+            setEditing(null);
+            month.reload();
           }}
         />
       )}

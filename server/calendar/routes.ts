@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      What the screens ask the calendar for: a month (with holidays and the
@@ -80,6 +80,9 @@
                         claude    timed events, the family's fixes and where
                                   its morning starts), and saving a fix or the
                                   morning.
+
+ 1.6.0    2026-12-15   joshua    An event with someone's name in it takes
+                        claude    their color on the month and in Up next.
 ===============================================================================
 */
 
@@ -89,6 +92,8 @@ import type { Clock } from '../dates.ts';
 import type { HolidayEvent } from '../holidays.ts';
 import type { CalendarSource } from './source.ts';
 import type { EventChange, EventRef } from './ical.ts';
+import { colorOf } from '../../shared/chores.ts';
+import type { Person } from '../../shared/chores.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // -------------------- //
@@ -174,6 +179,24 @@ export interface CalendarRouteDeps {
   showHolidays: boolean; // HOLIDAYS isn't 'none'
   status: () => Record<string, unknown>; // for ⚙️: which calendar, connected, problems
   outage?: () => Promise<string | null>; // Apple's or Google's status page, when the calendar is failing
+  people?: () => Person[]; // the family (chores): an event with someone's name in it takes their color
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ---------------------- //
+// | Whose color it is | //
+// ---------------------- //
+// The color of the first person named in a title, as a whole word ("Sam   //
+// practice", "practice with Sam"; never "Samantha"), else none            //
+export function personColor(title: string, people: Person[]): string | undefined {
+  let best: { at: number; id: string } | null = null;
+  for (const p of people) {
+    const esc = p.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!esc) continue;
+    const m = new RegExp(`(^|[^\\p{L}\\p{N}])${esc}(?=$|[^\\p{L}\\p{N}])`, 'iu').exec(title);
+    if (m && (!best || m.index < best.at)) best = { at: m.index, id: p.id };
+  }
+  return best ? colorOf(people, best.id) : undefined;
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -205,7 +228,8 @@ export function registerCalendarRoutes({
   holidays,
   showHolidays,
   status,
-  outage = async () => null
+  outage = async () => null,
+  people = () => []
 }: CalendarRouteDeps) {
   // the month doesn't wait on a status page: what's known now (the answer is kept for the next time)
   const outageNow = () =>
@@ -243,7 +267,11 @@ export function registerCalendarRoutes({
       const cd = countdowns();
       const col = colors();
       const sz = sizes();
+      const family = people();
       const events = (await source.eventsForMonth(ym)).map(e => {
+        // someone named in it: their color, over the calendar's (as calColor: it's never saved back as its own)
+        const pc = personColor(e.title, family);
+        if (pc) e = { ...e, calColor: pc };
         if (!e.ref) return e;
         const c = forEvent(col, e.ref);
         const z = forEvent(sz, e.ref);
@@ -301,6 +329,7 @@ export function registerCalendarRoutes({
       const nowMin = onlyToday ? -1 : now.h * 60 + now.mi;
       const until = onlyToday ? today : addDays(today, 14);
       const col = colors();
+      const family = people();
       const all: {
         date: string;
         title: string;
@@ -318,7 +347,7 @@ export function registerCalendarRoutes({
             title: e.title,
             time: e.allDay ? null : e.time,
             sort: e.allDay ? -1 : e.sort,
-            color: (e.ref && forEvent(col, e.ref)) || e.calColor || null,
+            color: (e.ref && forEvent(col, e.ref)) || personColor(e.title, family) || e.calColor || null,
             ...(onlyToday && e.cal ? { cal: e.cal } : {})
           });
         }

@@ -191,3 +191,14 @@
   height: 40px;
   object-fit: contain;
 }
+
+/* a person's color on the board (the family list in Change the chores) */
+.pcolor input {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
