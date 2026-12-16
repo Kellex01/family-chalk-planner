@@ -52,6 +52,9 @@
 
  1.6.0    2026-12-15   joshua    📝 This month, a section of its own.
                         claude
+
+ 1.6.0    2026-12-15   joshua    Keys a screen sends are checked against the
+                        claude    board's own (CodeQL).
 ===============================================================================
 */
 
@@ -126,7 +129,7 @@ export function cleanNames(body: unknown): SectionNames | null {
   if (!body || typeof body !== 'object') return null;
   const out: SectionNames = {};
   for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
-    if (!(k in SECTIONS)) return null;
+    if (!Object.hasOwn(SECTIONS, k)) return null; // (not `in`: "constructor" is in every object)
     const name = cleanName(v);
     // a name the same as the built-in one is no name at all (so Spanish still translates it)
     if (name && name !== SECTIONS[k].label && name !== SECTIONS[k].heading) out[k] = name;

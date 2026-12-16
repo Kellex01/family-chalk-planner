@@ -5,7 +5,7 @@
  Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-13
- Updated:   2026-12-13
+ Updated:   2026-12-15
 
  Purpose:
      Reads a line written in a day box, the way a family writes on a paper
@@ -37,6 +37,9 @@
  -------   ----------   -------   --------------------------------------------
  1.6.0    2026-12-13   joshua    New file.
                         claude
+
+ 1.6.0    2026-12-15   joshua    Keys a screen sends are checked against the
+                        claude    board's own (CodeQL).
 ===============================================================================
 */
 
@@ -95,7 +98,7 @@ export const key = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 const pmOf = (m: string | undefined) =>
-  m ? (/^p|tarde|noche/i.test(m) ? true : /^a|mañana/i.test(m) ? false : null) : null;
+  m ? (/^(?:p|.*tarde|.*noche)/i.test(m) ? true : /^(?:a|.*mañana)/i.test(m) ? false : null) : null;
 const tidy = (s: string) => {
   s = s
     .replace(/\s+(at|@|from|for|a las|de|por)\s*$/i, '')

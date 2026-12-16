@@ -76,12 +76,15 @@
 
  1.6.0    2026-12-15   joshua    📝 This month's notes (/api/monthnotes), a
                         claude    page for the Notes column.
+
+ 1.6.0    2026-12-15   joshua    Keys a screen sends are checked against the
+                        claude    board's own (CodeQL).
 ===============================================================================
 */
 
 import type { Express } from 'express';
 import { addDays, isDate } from './dates.ts';
-import { cleanNames } from '../shared/spaces.ts';
+import { cleanNames, SECTIONS } from '../shared/spaces.ts';
 import type { SectionNames } from '../shared/spaces.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -410,7 +413,8 @@ export function setup({
     // only the sections sent are changed, so one card can save one name; an empty
     // name (or the built-in one typed back in) drops it and the built-in returns
     const next = { ...sectionNames() };
-    for (const k of Object.keys(body as Record<string, unknown>)) {
+    for (const k of Object.keys(SECTIONS)) {
+      if (!Object.hasOwn(body as object, k)) continue;
       if (given[k]) next[k] = given[k];
       else delete next[k];
     }

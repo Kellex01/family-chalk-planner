@@ -83,6 +83,9 @@
 
  1.6.0    2026-12-15   joshua    An event with someone's name in it takes
                         claude    their color on the month and in Up next.
+
+ 1.6.0    2026-12-15   joshua    Keys a screen sends are checked against the
+                        claude    board's own (CodeQL).
 ===============================================================================
 */
 
@@ -560,10 +563,11 @@ export function registerCalendarRoutes({
     if (typeof key !== 'string' || !key.trim() || key.length > 80) return res.status(400).json({ error: 'What it is' });
     if (!(start === null || (Number.isInteger(start) && start >= 0 && start < 1440)))
       return res.status(400).json({ error: 'A time of day' });
-    const map = fixes();
-    delete map[key];
-    if (start !== null) map[key] = start;
-    kvSet('whenfixes', Object.fromEntries(Object.entries(map).slice(-200)));
+    // (a Map: the key is what the family wrote, so never a property of a plain object)
+    const map = new Map(Object.entries(fixes()));
+    map.delete(key);
+    if (start !== null) map.set(key, start);
+    kvSet('whenfixes', Object.fromEntries([...map].slice(-200)));
     broadcast('when', {});
     res.json({ fixes: fixes() });
   });
