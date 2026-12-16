@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | ChoresEditor.tsx
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      Changing the chores (signed-in people): the people, and each chore's
@@ -35,11 +35,15 @@
                                   so a routine's steps match.
 
                                   A late answer to an older search is ignored.
+
+ 1.6.0    2026-12-15   joshua    Each person's color; 🔄 Take turns for a chore
+                        claude    with several people.
 ===============================================================================
 */
 
 import { useEffect, useState } from 'react';
 import type { Chore, ChoreList, ChoresView, Every, Person, Routine } from '../../../shared/chores.ts';
+import { PERSON_COLORS } from '../../../shared/chores.ts';
 import { get, post } from '../lib/api.ts';
 import { clipSrc } from '../board/clip.ts';
 import { Btn, Segs } from '../ui/bits.tsx';
@@ -163,6 +167,13 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 // ---------------------- //
 // The whole list is edited here and saved at once; an example list can be   //
 // loaded to start from.                                                     //
+// what 🔄 Take turns means, for each how often
+const TURNS: Record<Every, string> = {
+  day: 'They take turns, one each day, in the family’s order',
+  week: 'They take turns, one each week, in the family’s order',
+  month: 'They take turns, one each month, in the family’s order'
+};
+
 export function ChoresEditor({
   data,
   onClose,
@@ -172,13 +183,14 @@ export function ChoresEditor({
   onClose: () => void;
   onSaved: (v: ChoresView) => void;
 }) {
-  const strip = (c: Chore): Chore => ({
+  const strip = (c: Chore & { everyone?: string[] }): Chore => ({
     id: c.id,
     title: c.title,
-    who: c.who,
+    who: c.everyone || c.who, // (a chore that rotates: everyone in it, not only whose turn it is)
     every: c.every,
     times: c.times,
     ...(c.each ? { each: true } : {}),
+    ...(c.rotate && !c.each ? { rotate: true } : {}),
     ...(c.every === 'day' && c.routine ? { routine: c.routine } : {}),
     ...(c.at ? { at: c.at } : {}),
     ...(c.icon ? { icon: c.icon } : {})
@@ -206,7 +218,8 @@ export function ChoresEditor({
           strip({
             ...c,
             who: c.who.filter(id => ids.has(id)),
-            each: c.each && c.who.filter(id => ids.has(id)).length > 1
+            each: c.each && c.who.filter(id => ids.has(id)).length > 1,
+            rotate: c.rotate && c.who.filter(id => ids.has(id)).length > 1
           })
         )
         .filter(c => c.title.trim() && c.who.length);
@@ -248,6 +261,14 @@ export function ChoresEditor({
                   onChange={e => setPeople(ps => ps.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                 />
               </label>
+              <label className="fixed pcolor" title="Their color on the board">
+                <span className="sr">{`Color for ${p.name || '?'}`}</span>
+                <input
+                  type="color"
+                  value={p.color || PERSON_COLORS[i % PERSON_COLORS.length]}
+                  onChange={e => setPeople(ps => ps.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))}
+                />
+              </label>
               <div className="fixed">
                 <Segs
                   label={`${p.name} is`}
@@ -259,7 +280,14 @@ export function ChoresEditor({
                   onChange={v =>
                     setPeople(ps =>
                       ps.map((x, j) =>
-                        j === i ? { id: x.id, name: x.name, ...(v === 'kid' ? { kid: true } : {}) } : x
+                        j === i
+                          ? {
+                              id: x.id,
+                              name: x.name,
+                              ...(v === 'kid' ? { kid: true } : {}),
+                              ...(x.color ? { color: x.color } : {})
+                            }
+                          : x
                       )
                     )
                   }
@@ -337,9 +365,20 @@ export function ChoresEditor({
                     type="button"
                     className={'seg' + (c.each ? ' on' : '')}
                     aria-pressed={!!c.each}
-                    onClick={() => change(c.id, { each: !c.each })}
+                    onClick={() => change(c.id, { each: !c.each, rotate: false })}
                   >
                     Each does their own
+                  </button>
+                )}
+                {c.who.length > 1 && (
+                  <button
+                    type="button"
+                    className={'seg' + (c.rotate ? ' on' : '')}
+                    aria-pressed={!!c.rotate}
+                    title={TURNS[c.every]}
+                    onClick={() => change(c.id, { rotate: !c.rotate, each: false })}
+                  >
+                    🔄 Take turns
                   </button>
                 )}
               </div>

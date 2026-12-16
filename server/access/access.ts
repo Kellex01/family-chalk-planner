@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Access | access.ts
 ===============================================================================
- Version:   1.5.3
- Author:    Joshua D. Miller, Colby Way, Claude
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-06
- Updated:   2026-12-12
+ Updated:   2026-12-15
 
  Purpose:
      Who may do what.
@@ -162,6 +162,22 @@
                                   make one.
 
  1.5.3    2026-12-12   joshua    Says when Home Assistant can't be reached, so the console can say so too.
+                        claude
+
+ 1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's) is one
+                        colby     of the screens' pages, with their strict
+                        jon       rules; a family screen sets its own.
+                        claude    /section-names (Jon Schiavi's): what this
+                                  family calls each section, the same rank
+                                  as the Notes column's own pages.
+                                  ✍️ /when/fix and /when/morning: a family
+                                  screen saves the time it picked for "swim
+                                  6", and where its morning starts.
+
+ 1.6.0    2026-12-15   joshua    📝 This month's notes are the family's to
+                        claude    change.
+
+ 1.6.0    2026-12-15   joshua    /minimal is a family screen's own.
                         claude
 ===============================================================================
 */
@@ -644,7 +660,7 @@ export function setup(
   const CSP_APP =
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
   const APP_PATHS =
-    /^\/(|edit|week|chores|myday|note|settings|meals|lunch|home-assistant|reminders|timers|pantry|jars|albums|stickers|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
+    /^\/(|edit|week|outlook|chores|myday|note|settings|meals|lunch|home-assistant|reminders|timers|pantry|jars|albums|stickers|next\/[a-z-]+)$/; // (every page: test/smoke.test.ts)
   // 🏠 the Home Assistant page: the one other site shown inside the pages, the address the admin gave
   const appCsp = () => {
     const ha = haOrigin(kv);
@@ -734,6 +750,9 @@ export function setup(
   // calendar and trash day (the admin's).
   const FAMILY_POSTS = new Set([
     '/events',
+    '/when/fix', // ✍️ the time a family picked for "swim 6": wins the next time
+    '/when/morning', // ✍️ where the family's morning starts
+    '/monthnotes', // 📝 this month's notes
     '/events/update',
     '/events/delete',
     '/meals',
@@ -791,7 +810,10 @@ export function setup(
     '/monthin', // the month drawing itself in
     '/idleoff', // when nobody's around (server/favorites.ts)
     '/lunchshow', // the school lunch menus it shows
-    '/weekview', // its 🗓️ Week: Split View, and what's under the week
+    '/weekview', // its 🗓️ Week: Split View, how its spaces are arranged, and whether they scroll
+    '/outlook', // its 📆 6 month outlook: months, size, font, wrapping
+    '/minimal', // ▤ Minimal: its layout and look
+    '/section-names', // what this family calls each section (the board's, like /right-pages)
     '/boardfit', // fill the screen, and the wooden frame
     '/lang', // its language
     '/clip/favorites', // ★ a picture into Favorites

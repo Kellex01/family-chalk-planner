@@ -29,7 +29,7 @@ test('the new backgrounds, and a photo of your own', async ({ as, board }) => {
   const t = await as('tablet', { path: '/edit' });
   await t.locator('#styleBtn').click();
   const card = t.locator('#styleSheet');
-  await card.getByRole('radio', { name: 'Every month' }).click();
+  await card.getByRole('radio', { name: 'All months' }).click();
   if (process.env.SHOTS) await card.screenshot({ path: 'test-results/bg-tiles.png' });
 
   // ---------------------------------------------- //

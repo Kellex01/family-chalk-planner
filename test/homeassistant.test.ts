@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | homeassistant.test.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-12-12
+ Updated:   2026-12-15
 
  Purpose:
      The board as the Home Assistant app, against a pretend Home Assistant
@@ -31,6 +31,9 @@
                         claude
 
  1.5.3    2026-12-12   joshua    An ingress request from the wrong address is explained, not trusted.
+                        claude
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts.
                         claude
 ===============================================================================
 */
@@ -71,7 +74,8 @@ test.before(async () => {
         { id: 'calendar.work', name: 'Work', color: '#E8A35C' },
         { id: 'calendar.holidays', name: 'Holidays', color: '#F26B6B' }
       ]),
-      HA_TODO_LISTS: JSON.stringify([{ id: 'todo.chores', name: 'Chores' }])
+      HA_TODO_LISTS: JSON.stringify([{ id: 'todo.chores', name: 'Chores' }]),
+      HA_ALERTS: JSON.stringify([{ entity: 'cover.garage_door', state: 'open', text: '🚗 The garage is open' }])
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -105,6 +109,13 @@ const as =
       }
     });
 const admin = as('u-admin', 'Alex');
+const waitFor = async (ok: () => Promise<boolean>) => {
+  for (let i = 0; i < 50; i++) {
+    if (await ok()) return;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.fail('it never happened');
+};
 const kid = as('u-kid', 'Sam');
 const post = (who: ReturnType<typeof as>, p: string, body: unknown) =>
   who(p, { method: 'POST', body: JSON.stringify(body) });
@@ -365,4 +376,19 @@ test('a screen’s overnight “turn the screen off”, through a Home Assistant
   assert.equal((await power(true)).status, 200);
   assert.equal((await power(false)).status, 200);
   assert.deepEqual(ha.state().calls, ['turn_off switch.hall_tablet_screen', 'turn_on switch.hall_tablet_screen']);
+});
+
+test('Home Assistant alerts: on the board while the garage is open, gone when it closes', async () => {
+  const alerts = async () => (await (await kid('/api/haalerts')).json()).alerts.map(a => a.text);
+  assert.deepEqual(await alerts(), []);
+  ha.change('cover.garage_door', 'open');
+  await waitFor(async () => (await alerts()).length === 1);
+  assert.deepEqual(await alerts(), ['🚗 The garage is open']);
+  ha.change('cover.garage_door', 'closed');
+  await waitFor(async () => (await alerts()).length === 0);
+  // the console lists what Home Assistant has, to pick from; only admins
+  const r = await (await admin('/api/board-settings/ha-alerts')).json();
+  assert.ok(r.entities.some(e => e.id === 'cover.garage_door' && e.name === 'Garage door'));
+  assert.ok(!r.entities.some(e => e.id === 'light.kitchen'), 'lights aren’t offered');
+  assert.equal((await kid('/api/board-settings/ha-alerts')).status, 403);
 });

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | App.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      Which page this is, and whether this screen may see it (else: sign
@@ -75,6 +75,10 @@
                                   /home-assistant: the 🏠 Home Assistant page.
 
                                   /stickers: 🖍️ My stickers.
+
+ 1.6.0    2026-12-13   colby     📆 The 6 month outlook (Colby Way's).
+                        joshua
+                        claude
 ===============================================================================
 */
 
@@ -104,6 +108,7 @@ import type { Who } from './lib/who.ts';
 // fetches them as soon as it's up, so a page opens without a blank moment   //
 type Page = ComponentType<{ who: Who | null }>;
 const LATER = {
+  outlook: later(() => import('./pages/Outlook.tsx').then(m => m.Outlook)),
   chores: later(() => import('./pages/Chores.tsx').then(m => m.Chores)),
   myday: later(() => import('./pages/MyDay.tsx').then(m => m.MyDay)),
   note: later(() => import('./pages/Note.tsx').then(m => m.Note)),

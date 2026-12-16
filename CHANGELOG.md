@@ -4,6 +4,87 @@ What changed in each release. `deploy/update.sh` installs the newest release; th
 one also appear on the GitHub Releases page. Versions follow [semantic versioning](https://semver.org/)
 (while below 1.0, a new minor version can change how things work).
 
+## 1.6.0 — The paper planner
+- **New: 📆 6 month outlook** (by Colby Way). This month and the next five on one screen, or four months, each a
+  small calendar with its events. Tap a month to see it larger; add or change events from there. Its ⚙️ picks how
+  many months, the events' size and font, and whether long names wrap, for that screen; the wall's are set in the
+  admin console → 📺 Screens. Look at earlier or later months, and it comes back to this month next time. Made to
+  work on small screens too: the buttons never cover a month; when a day is too narrow for names, each event shows
+  as its emoji or a dot in its color, and tapping a day shows its events in full, to change one or add one there; a
+  phone shows one month across, scrolling down through them. Each month shows in its own style, as it is on the
+  board: a month given its own colors, fonts or background in 🎨 Board style looks the same here, with its colors
+  kept readable on it. A month opened larger grows out of its place in the outlook and shrinks back into it when
+  closed, and a tapped day's card pops up from that day (no motion where motion is turned down).
+- **New: event size on the month** (by Colby Way). 🎨 Board style → Event size: tiny, small, normal or large. On a
+  day with nothing at the top (no trash day or countdown), its events start beside the day's number, so a busy day
+  fits more.
+- **New: name the sections yourself** (by Jon Schiavi) (⚙️ Settings → 🏷️ Section names). Call the Meal Plan “School lunch”, or Up Next
+  “Will's day” — whatever your family actually calls it. The name shows wherever that section does: on the wall, in the
+  Notes column, under the week, and in the lists that pick them. Leave a box empty for the name it came with.
+- **New: arrange the spaces under the week** (by Jon Schiavi) (⚙️ Settings → Week → ⊞ Arrange the spaces). In 🗓️ Week's Split View you
+  could pick one thing for the left and one for the right; now you can drag each one to move it, drag its corner to make
+  it bigger or smaller, and put up to six under one week. Buttons beside the picture do the same without dragging, so it
+  works with a keyboard too, and **↩︎ Back to two spaces side by side** puts it back. A week nobody has arranged looks
+  exactly as it did before.
+- **New: a long list can scroll** (by Jon Schiavi) (⚙️ Settings → Week → A long list). A list too long for its space still ends with
+  “+3 more”, which is right for a wall nobody touches; choose **Scrolls to the rest** and it keeps every line for you to
+  scroll through with your finger, which suits a tablet or a touch screen on the wall.
+- **New: ✍️ write in the days, like a paper planner.** Tap ✍️ Write in, tap a day and type “swim 6” or “piano
+  4-4:30”; Enter puts it on your calendar, and Tab moves to the next day, so a whole week goes in quickly. A time you
+  write is used as it is. With no am or pm, the board looks at your calendar: if swim is usually in the morning (or
+  Sam's swim is), it picks the morning. It shows what it read before you save, with AM?/PM? and All day to fix it,
+  and it remembers a fix for next time. ⚙️ Settings → ✍️ Writing in the days says where a bare number's morning
+  starts.
+- **✍️ Write in with a pen.** On an iPad with an Apple Pencil, or an Android tablet with a pen, write right on the line
+  and the tablet turns your handwriting into text (Scribble on an iPad; on Android, S Pen or Gboard handwriting, which
+  may need turning on in the tablet's settings). There's no Enter key on a pen, so tapping the next day saves what
+  you wrote, like moving down a paper planner, and so does ✓ Save or ✍️ Done writing.
+- **New: 🎨 Our drawings — scan a chalk drawing in as a picture.** Made for the drawings on the chalkboard on your
+  wall: ⭐ Pictures → 🎨 Our drawings → **📷 Scan a drawing**, pick a chalkboard or paper, take a photo or choose one
+  you already have, drag the dots around the drawing, and keep it. Each chalk keeps its own colour, with the solid
+  strokes bright over the softer colouring-in, like the kids' stickers. It's on the board to place like any picture.
+- **New: keep one part for all months** (asked for by Colby Way's family). 🎨 Board style opens on just this month,
+  so a font picked in December was gone in January. The switch at the top now reads **December only | All months**,
+  and on December only each part you change (a font, a color, the background) has **↻ Keep for all months** beside
+  it: tap it and that part carries over to every month, while the rest stays December's. On All months the buttons
+  go, since everything there is already for every month.
+- **New: each person in their own color.** Write “Sam” in an event and it shows in Sam's color on the month, in
+  the outlook and in Up next, with nothing to pick. The colors come from the family list in 🧹 Chores → Change
+  the chores, where each person now has a color you can change; until you do, everyone gets their own chalk
+  color.
+- **New: 📝 This month, a notes box for the month.** Pick it as a page in the Notes column. Add lines like
+  “Book Nora's checkup” or “Field trip money due” on a screen that edits; they belong to that month and stay
+  with it, so next month starts with a clean box and last month's are still there to look back on.
+- **New: 🗓️ Plan next week.** On Sundays a **🗓️ Plan next week** button sits beside ✍️ Write in (any day, it can
+  be a quick button). It shows last week's events on the same days next week, ticked; untick what isn't
+  happening again and add the rest in one tap. Anything next week already has, like a repeating event, isn't
+  offered twice.
+- **New: 🖨️ print the month.** ☰ Menu → 🖨️ Print the month (or 🖨️ in the 6 month outlook) gives a clean copy on
+  white paper, in your board's fonts, with the month's notes underneath, for the fridge or a backpack.
+- **New: chores that take turns.** In Change the chores, a chore with several people can be **🔄 Take turns**:
+  one person's turn each day, week or month, in the family list's order. It shows under whoever's turn it is,
+  only their tablet can tick it off, and it moves on to the next person by itself.
+- **New: 📋 the chore chart.** On the Chores page, **📋 Chart** shows the week like the paper chart on the fridge:
+  each person down the side, the days across, a ✓ for each day a daily chore was done. Today's boxes tick off
+  right there. A chore people take turns at only has a box on that person's days.
+- **New: stickers that become events.** Put a sticker on a day and a **📅 Make it an event** button comes up. It
+  opens ✍️ Write in on that day with the sticker's name, ready to change ("Soccer 9", or just "Soccer" to use its
+  usual time). ✕ keeps it just a sticker.
+- **New: cross out and draw across days.** While ✍️ Writing in, a pen line through an event asks "Cancel Piano on
+  Wednesday?" and takes it off the calendar. A line from one day to another makes one all-day event over those
+  days (write what it is). A finger still swipes and taps as before.
+- **New: Home Assistant alerts (the Home Assistant app).** The admin console → ⚙️ Board → Home Assistant alerts:
+  pick something in Home Assistant, a state and the words ("🚗 The garage is open"). While it's in that state,
+  the words wait at the top of the Notes column on every screen, and go when it changes.
+- Updating from 1.5 is tested with a full board's database: chores, streaks, jars, notes and drawings are kept.
+- **New: ▤ Minimal, an idea from Jon Schiavi.** ⚙️ Settings → This screen → Layout: the month and today at a
+  glance for a small tablet or a phone, with everything the board does. It keeps the board's chalk look;
+  **▭ Plain** (system letters, flat colors, light or dark) is there as an option. Standing up, Today, Tomorrow,
+  chores and meals are under the month; sideways, beside it. A phone goes Minimal by itself and opens on a List of
+  the days ahead. Drawings, stickers, the border and photos are set aside on that screen, never changed. The wall's
+  is picked in the admin console → 📺 Screens.
+- The wall downloads less: the sticker maker now comes only to a screen that makes a sticker.
+
 ## 1.5.3 — Before asking for testers
 - **Fixed:** going back during the first-time setup to change the username (or setting up in a second tab) left
   an unfinished admin in 👪 People for a few days. It couldn't sign in, but looked like a second admin. Now only

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | migrations.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-12-05
+ Updated:   2026-12-15
 
  Purpose:
      Numbered changes to the database, run once each at start-up, in
@@ -40,6 +40,12 @@
 
  1.5.0    2026-12-05   joshua    A table for school lunch days.
                         claude
+
+ 1.6.0    2026-12-15   joshua    People's colors, and chores that rotate.
+                        claude
+
+ 1.6.0    2026-12-15   joshua    The days each daily chore was done (chore
+                        claude    chart).
 ===============================================================================
 */
 
@@ -176,6 +182,25 @@ export const STEPS: Step[] = [
         CREATE TABLE lunch_days (menu TEXT NOT NULL, date TEXT NOT NULL, entrees TEXT NOT NULL, box TEXT NOT NULL,
           PRIMARY KEY (menu, date));
       `);
+    }
+  },
+  {
+    // 1.6.0: each person's color on the board, and chores the people take turns at
+    name: 'colors, chores that rotate',
+    run(db) {
+      db.exec(`
+        ALTER TABLE people ADD COLUMN color TEXT;
+        ALTER TABLE chores ADD COLUMN rotate INTEGER NOT NULL DEFAULT 0;
+      `);
+    }
+  },
+  {
+    // 1.6.0: the days each daily chore was done, for the chore chart
+    name: 'chore chart days',
+    run(db) {
+      db.exec(
+        'CREATE TABLE chore_days (person TEXT NOT NULL, chore TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (person, chore, day))'
+      );
     }
   }
 ];

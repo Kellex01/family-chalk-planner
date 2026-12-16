@@ -2,15 +2,20 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Notes.tsx
 ===============================================================================
- Version:   1.5.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-07
- Updated:   2026-12-05
+ Updated:   2026-12-15
 
  Purpose:
      The right-hand column: up to 3 pages, chosen in ⚙️ Settings (weather,
      trash and countdowns; the meal plan; reward jars; up next; reminders;
      chores; timers; the pantry)
+
+     Each page writes the heading this family gave it (⚙️ Settings →
+     Section names; nobody renamed it: its built-in one). The same pages
+     go under the week in Split View, where they can be told to scroll
+     to the rest of a long list instead of trimming it.
 
  Used by:
      web/src/board/Board.tsx
@@ -71,6 +76,16 @@
 
  1.5.0    2026-12-05   joshua    In a month's last days: add next month's
                         claude    lunch menu.
+
+ 1.6.0    2026-12-13   jon       Each page's heading is the one this family
+                        joshua    gave it; the pages that trim a long list
+                        claude    leave it whole in a space that scrolls.
+
+ 1.6.0    2026-12-15   joshua    📝 This month: the month's own notes, added
+                        claude    and removed on a screen that edits.
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts at the top.
+                        claude
 ===============================================================================
 */
 
@@ -78,9 +93,12 @@ import { useNotesCol } from '../lib/notesCol.ts';
 import type { BoardNotes, Bottom } from '../lib/notesCol.ts';
 import { navigate } from '../lib/nav.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { post } from '../lib/api.ts';
 import type { ReactNode } from 'react';
 import type { ChoresView } from '../../../shared/chores.ts';
 import type { Jar, Meals, PantryItem, RemindersView } from '../../../shared/lists.ts';
+import { SectionHeading, useSectionNames } from '../lib/sectionNames.tsx';
+import { useScrolling } from '../lib/weekFrom.ts';
 import { entries } from '../pages/Chores.tsx';
 import { JarRow } from '../ui/JarArt.tsx';
 import { useBigJar } from '../ui/JarZoom.tsx';
@@ -91,6 +109,7 @@ import type { Photo, Photos } from './photos.ts';
 import { howLong, useCountdowns, useSleeps } from '../lib/countdowns.ts';
 import { useBigDay } from './BigDay.tsx';
 import { ChalkNotes } from '../ui/NoteArt.tsx';
+import { HaAlerts } from './HaAlerts.tsx';
 import { useLive } from '../lib/live.ts';
 import { fmtLeft, left, useTimers } from '../lib/timers.ts';
 import { fmtTime } from '../lib/today.ts';
@@ -235,13 +254,24 @@ function LunchReminder() {
 // Each page the right-hand column can show.                                 //
 export function MealsPage() {
   const m = useLive<Meals>('api/meals', ['meals']);
-  const items = (m.data?.items || []).slice(0, 20);
+  const names = useSectionNames();
+  const scrolls = useScrolling();
+  const items = scrolls ? m.data?.items || [] : (m.data?.items || []).slice(0, 20);
   const box = useRef<HTMLDivElement>(null);
   // Shrink the list a little until it fits the space it has; if it still can't, it ends with "+N more"
   // instead of running into the page below (as the board did before)
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
+    // scrolling: the whole list is there to scroll through, so put back whatever an
+    // earlier fit hid or shrank — it left those on the elements, not in React's markup
+    if (scrolls) {
+      el.querySelectorAll<HTMLElement>('li').forEach(li => (li.style.display = ''));
+      const was = el.querySelector<HTMLElement>('.more');
+      if (was) was.style.display = 'none';
+      el.style.removeProperty('--mealsz');
+      return;
+    }
     const fit = () => {
       const ul = el.querySelector('ul')!;
       const more = el.querySelector<HTMLElement>('.more')!;
@@ -275,10 +305,10 @@ export function MealsPage() {
       ro.disconnect();
       document.fonts?.removeEventListener('loadingdone', later);
     };
-  }, [items.map(it => it.id + (it.done ? '1' : '') + it.t + (it.day || '')).join('|')]);
+  }, [items.map(it => it.id + (it.done ? '1' : '') + it.t + (it.day || '')).join('|'), scrolls]);
   return (
     <div className="npage meals" ref={box}>
-      <h3 className="mh">Meal Plan</h3>
+      <SectionHeading k="meals" names={names} />
       <ul>
         {items.map(it => (
           <li key={it.id} className={it.done ? 'done' : ''}>
@@ -293,11 +323,12 @@ export function MealsPage() {
 }
 export function JarsPage({ onJar }: { onJar?: (jar: Jar, el: HTMLElement) => void }) {
   const j = useLive<Jar[]>('api/jars', ['jars']);
+  const names = useSectionNames();
   if (!j.data) return null;
   if (!j.data.length) return <UpNext todayOnly />; // no jars: today's events, as the current board does
   return (
     <div className="npage">
-      <h3 className="mh">Reward Jars</h3>
+      <SectionHeading k="jars" names={names} />
       <JarRow jars={j.data} onJarClick={onJar} />
     </div>
   );
@@ -310,6 +341,8 @@ export function UpNext({ todayOnly = false }: { todayOnly?: boolean }) {
     today: string;
     events: { date: string; title: string; time: string | null; color?: string | null; calColor?: string | null }[];
   }>('api/upnext', ['calendar']);
+  const names = useSectionNames();
+  const scrolls = useScrolling();
   const ref = useRef<HTMLUListElement>(null);
   const d = u.data;
   const rows: { k: string; cls: string; text: ReactNode; color?: string }[] = [];
@@ -349,13 +382,14 @@ export function UpNext({ todayOnly = false }: { todayOnly?: boolean }) {
     if (!ul) return;
     const items = Array.from(ul.children) as HTMLElement[];
     items.forEach(li => (li.style.display = ''));
+    if (scrolls) return; // scrolling: every line stays, to scroll through
     let i = items.length - 1;
     for (; i > 0 && ul.scrollHeight > ul.clientHeight + 1; i--) items[i].style.display = 'none';
     if (items[i]?.classList.contains('d')) items[i].style.display = 'none'; // no day heading left on its own
-  }, [d, todayOnly]);
+  }, [d, todayOnly, scrolls]);
   return (
     <div className="npage grow">
-      <h3 className="mh">{todayOnly ? 'Today' : 'Up Next'}</h3>
+      <SectionHeading k={todayOnly ? 'today' : 'upnext'} names={names} />
       <ul className="upnext" ref={ref}>
         {rows.map(r => (
           <li key={r.k} className={r.cls} style={r.color ? { color: r.color } : undefined}>
@@ -395,13 +429,14 @@ function PhotoPage() {
 // today's chores still to do, and who they're for
 export function ChoresPage() {
   const v = useLive<ChoresView>('api/chores', ['chores']).data;
+  const titles = useSectionNames(); // (this page's own `names` below are the people's)
   if (!v) return null;
   const names = Object.fromEntries(v.people.map(p => [p.id, p.name]));
   const list = entries(v, 'day');
   const left = list.filter(e => e.done < e.c.times);
   return (
     <div className="npage grow">
-      <h3 className="mh">Chores</h3>
+      <SectionHeading k="chores" names={titles} />
       <ul className="upnext">
         {left.map((e, i) => (
           <li key={i} className="chalk">
@@ -417,11 +452,12 @@ export function ChoresPage() {
 // the pantry: what's been there longest, first
 export function PantryPage() {
   const v = useLive<{ items: PantryItem[] }>('api/pantry', ['pantry']).data;
+  const names = useSectionNames();
   if (!v) return null;
   const items = v.items.slice().sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div className="npage grow">
-      <h3 className="mh">Pantry</h3>
+      <SectionHeading k="pantry" names={names} />
       <ul className="upnext">
         {items.map(it => (
           <li key={it.id} className="chalk">
@@ -436,14 +472,16 @@ export function PantryPage() {
 }
 export function RemindersPage({ time24 }: { time24: boolean }) {
   const r = useLive<RemindersView>('api/reminders', ['reminders']);
+  const names = useSectionNames();
+  const scrolls = useScrolling();
   const v = r.data;
   return (
     <div className="npage">
-      <h3 className="mh">Reminders</h3>
+      <SectionHeading k="reminders" names={names} />
       <ul className="nlist">
         {(v?.items || [])
           .filter(x => !isDone(x, v!.today))
-          .slice(0, 6)
+          .slice(0, scrolls ? undefined : 6)
           .map(x => (
             <li key={x.id}>
               {x.important && '❗ '}
@@ -455,11 +493,67 @@ export function RemindersPage({ time24 }: { time24: boolean }) {
     </div>
   );
 }
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------ //
+// | This month's notes | //
+// ------------------------ //
+// A planner's "this month" box: short lines that belong to the month      //
+// shown, and stay with it. On a screen that edits: add one, ✕ to remove.  //
+export function MonthNotesPage({ ym, edit }: { ym?: string; edit: boolean }) {
+  const names = useSectionNames();
+  const r = useLive<{ ym: string; lines: string[] }>('api/monthnotes?ym=' + (ym || ''), ['monthnotes']);
+  const [line, setLine] = useState('');
+  const lines = r.data && r.data.ym === ym ? r.data.lines : [];
+  const save = (next: string[]) => post('api/monthnotes', { ym, lines: next }).catch(() => {});
+  return (
+    <div className="npage monthnotes">
+      <SectionHeading k="monthnotes" names={names} />
+      <ul className="nlist">
+        {lines.map((l, i) => (
+          <li key={i}>
+            <span translate="no">{l}</span>
+            {edit && (
+              <button
+                type="button"
+                className="mnx"
+                aria-label={`Remove ${l}`}
+                onClick={e => {
+                  e.stopPropagation();
+                  void save(lines.filter((_, j) => j !== i));
+                }}
+              >
+                ✕
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {edit && lines.length < 12 && (
+        <input
+          className="mnadd"
+          value={line}
+          maxLength={80}
+          placeholder="+ A note for this month"
+          aria-label="A note for this month"
+          onClick={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
+          onChange={e => setLine(e.target.value)}
+          onKeyDown={e => {
+            if (e.key !== 'Enter' || !line.trim()) return;
+            void save([...lines, line.trim()]);
+            setLine('');
+          }}
+        />
+      )}
+    </div>
+  );
+}
 function TimersPage() {
   const { timers, now } = useTimers();
+  const names = useSectionNames();
   return (
     <div className="npage">
-      <h3 className="mh">Timers</h3>
+      <SectionHeading k="timers" names={names} />
       <ul className="nlist">
         {timers.map(t => (
           <li key={t.id}>
@@ -550,6 +644,7 @@ export function Notes({
   drawing = false,
   under,
   view = 'month',
+  ym,
   dockRef
 }: {
   time24: boolean;
@@ -557,6 +652,7 @@ export function Notes({
   drawing?: boolean; // (a tap on a jar while drawing is drawing, not the big jar)
   under?: string[]; // Split View: what's under the week (those pages stay out of the column)
   view?: 'month' | 'week'; // which view's pages it shows
+  ym?: string; // the month shown (its notes)
   dockRef?: (el: HTMLDivElement | null) => void; // the menu in the Notes column: its last row, for the buttons
 }) {
   const x = useLive<Extras>('api/extras', ['extras']).data;
@@ -596,6 +692,7 @@ export function Notes({
         ) : (
           <h2 className="chalk">Notes</h2>
         )}
+        <HaAlerts />
         <ChalkNotes />
         {edit && <LunchReminder />}
         {x &&
@@ -638,6 +735,7 @@ export function Notes({
                 {p === 'pantry' && <PantryPage />}
                 {p === 'reminders' && <RemindersPage time24={time24} />}
                 {p === 'timers' && <TimersPage />}
+                {p === 'monthnotes' && <MonthNotesPage ym={ym} edit={edit && !drawing} />}
               </div>
             );
           })}

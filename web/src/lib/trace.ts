@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | lib | trace.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      A kid's drawing on paper, made into a chalk sticker, on the tablet
@@ -23,6 +23,11 @@
  -------   ----------   -------   --------------------------------------------
  1.5.0     2026-12-06   joshua    New file.
                         claude
+
+ 1.6.0    2026-12-13   joshua    🎨 A chalkboard too: light chalk on a dark
+                        claude    board (its corners the darkest patch), and
+                                  each chalk in its own colour, by hue
+                                  (chalks).
 ===============================================================================
 */
 
@@ -30,6 +35,9 @@ export type Img = { width: number; height: number; data: Uint8ClampedArray }; //
 export type Pt = [number, number];
 export type Sticker = { width: number; height: number; fill: string; lines: string };
 export type Levels = { light: number; line: number }; // the two sliders, 0 to 100
+// what the drawing is on: paper (dark marks on light) or a chalkboard (light chalk on dark); and whether
+// each mark keeps its own colour (a grown-up's chalk drawing) or is all the one chalk (a kid's sticker)
+export type Reading = { surface?: 'paper' | 'board'; colors?: boolean };
 const MAX_BYTES = 200 * 1024; // what the board keeps of one (server/kids.ts)
 const lum = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
 
@@ -40,7 +48,7 @@ const lum = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 *
 // The biggest bright patch in a small copy of the photo is the sheet; its  //
 // corners are its points furthest out each way. A photo that's all paper   //
 // (a close-up) or has no clear sheet: its own corners.                     //
-export function findCorners(img: Img): Pt[] {
+export function findCorners(img: Img, surface: Reading['surface'] = 'paper'): Pt[] {
   const { width: W, height: H } = img;
   const whole: Pt[] = [
     [0, 0],
@@ -55,7 +63,8 @@ export function findCorners(img: Img): Pt[] {
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = (Math.min(H - 1, Math.floor((y + 0.5) * k)) * W + Math.min(W - 1, Math.floor((x + 0.5) * k))) * 4;
-      L[y * w + x] = lum(img.data[i], img.data[i + 1], img.data[i + 2]);
+      const l = lum(img.data[i], img.data[i + 1], img.data[i + 2]);
+      L[y * w + x] = surface === 'board' ? 255 - l : l; // a chalkboard: the biggest dark patch
     }
   const t = otsu(L);
   // the biggest bright patch
@@ -203,9 +212,10 @@ function squareTo(c: Pt[]) {
 // and how far each pixel is from it: far enough is a mark (fill); dark     //
 // enough a line too. light: 0 only strong marks … 100 faint ones too;      //
 // line: 0 only the darkest are lines … 100 most marks are.                 //
-export function masks(img: Img, { light, line }: Levels) {
+export function masks(img: Img, { light, line }: Levels, surface: Reading['surface'] = 'paper') {
   const { width: W, height: H, data } = img;
-  const paper = paperColour(img);
+  const board = surface === 'board';
+  const paper = paperColour(img, board);
   const mark = 0.28 - 0.0022 * clamp(light);
   const dark = 0.8 - 0.006 * clamp(line);
   const fill = new Uint8Array(W * H);
@@ -223,14 +233,16 @@ export function masks(img: Img, { light, line }: Levels) {
       if (far < mark) continue;
       fill[y * W + x] = 1;
       const pl = lum(pr, pg, pb);
-      if ((pl - lum(r, g, b)) / Math.max(pl, 1) >= dark) lines[y * W + x] = 1;
+      // a line: much darker than the paper, or on a chalkboard much brighter than the board
+      const step = board ? (lum(r, g, b) - pl) / Math.max(255 - pl, 1) : (pl - lum(r, g, b)) / Math.max(pl, 1);
+      if (step >= dark) lines[y * W + x] = 1;
     }
   }
   return { fill, lines };
 }
 const clamp = (n: number) => Math.max(0, Math.min(100, Number.isFinite(n) ? n : 50));
 // the paper's colour at (u, v) in 0..1: a smooth surface (x², xy, y² …) fitted to the paper, the marks left out
-function paperColour(img: Img) {
+function paperColour(img: Img, board = false) {
   const { width: W, height: H, data } = img;
   const step = Math.max(1, Math.floor(Math.max(W, H) / 80));
   const S: { u: number; v: number; c: number[]; l: number }[] = [];
@@ -240,9 +252,10 @@ function paperColour(img: Img) {
       S.push({ u: x / W, v: y / H, c: [data[i], data[i + 1], data[i + 2]], l: lum(data[i], data[i + 1], data[i + 2]) });
     }
   const terms = (u: number, v: number) => [1, u, v, u * u, u * v, v * v];
-  // start from the brighter half (the paper, usually), then keep what's near the fit
+  // start from the brighter half (the paper, usually; the darker half on a chalkboard), then keep what's near the fit
   const sorted = S.map(s => s.l).sort((a, b) => a - b);
-  let keep = S.filter(s => s.l >= sorted[Math.floor(sorted.length / 2)]);
+  const mid = sorted[Math.floor(sorted.length / 2)];
+  let keep = S.filter(s => (board ? s.l <= mid : s.l >= mid));
   let coef = [0, 1, 2].map(ch => fit(keep, s => s.c[ch]));
   const at = (u: number, v: number) => coef.map(k => terms(u, v).reduce((t, x, j) => t + x * k[j], 0));
   for (let round = 0; round < 4; round++) {
@@ -455,18 +468,92 @@ function soften(p: Pt[]): Pt[] {
 // A straightened sheet, as a sticker 1000 across its long side: or null    //
 // when there's no drawing on it. Simplified more until it fits what the    //
 // board keeps.                                                             //
-export function toSticker(img: Img, levels: Levels): Sticker | null {
+export function toSticker(
+  img: Img,
+  levels: Levels,
+  { surface = 'paper', colors = false }: Reading = {}
+): Sticker | null {
   const { width: W, height: H } = img;
-  const m = masks(img, levels);
+  const m = masks(img, levels, surface);
   const scale = 1000 / Math.max(W, H);
   const crumb = 0.0002 * W * H;
+  // in colour: each layer split by the chalk's colour, each colour's shapes after "#rrggbb " (none: the board's chalk)
+  const inks = colors ? chalks(img, m.fill) : null;
+  const layer = (mask: Uint8Array, eps: number) => {
+    if (!inks) return trace(mask, W, H, scale, crumb, eps);
+    return inks.groups
+      .map(g => {
+        const one = mask.map((on, i) => (on && inks.of[i] === g.n ? 1 : 0));
+        const d = trace(one, W, H, scale, crumb, eps);
+        return g.hex
+          ? d
+              .split('\n')
+              .filter(Boolean)
+              .map(p => `${g.hex} ${p}`)
+              .join('\n')
+          : d;
+      })
+      .filter(Boolean)
+      .join('\n');
+  };
   let eps = 0.8;
   for (let tries = 0; ; tries++) {
-    const fill = trace(m.fill, W, H, scale, crumb, eps);
-    const lines = trace(m.lines, W, H, scale, crumb, eps);
+    const fill = layer(m.fill, eps);
+    const lines = layer(m.lines, eps);
     if (!fill && !lines) return null;
     if (fill.length + lines.length <= MAX_BYTES * 0.95 || tries > 8)
       return { width: Math.round(W * scale), height: Math.round(H * scale), fill, lines };
     eps *= 1.6;
   }
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------ //
+// | The chalk's colours | //
+// ------------------------ //
+// Each mark's colour, by its hue: a hue with enough of the drawing in it   //
+// is a chalk of its own (its pixels' average, brightened to chalk); grey   //
+// and white marks, and a hue too small to count, are the board's own       //
+// chalk (n 0, no colour). of: each pixel's chalk.                          //
+export function chalks(img: Img, mask: Uint8Array) {
+  const { data } = img;
+  const BINS = 12;
+  const of = new Uint8Array(mask.length); // 0: the board's chalk; 1..BINS: a hue
+  const sum = Array.from({ length: BINS + 1 }, () => [0, 0, 0, 0]);
+  let marks = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    marks++;
+    const [r, g, b] = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
+    const hi = Math.max(r, g, b);
+    const lo = Math.min(r, g, b);
+    if (hi < 40 || (hi - lo) / hi < 0.22) continue; // grey, white, or too dark to tell
+    const d = hi - lo;
+    const h = hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4; // 0..6
+    const n = 1 + (Math.floor((h / 6) * BINS + 0.5) % BINS);
+    of[i] = n;
+    sum[n][0] += r;
+    sum[n][1] += g;
+    sum[n][2] += b;
+    sum[n][3]++;
+  }
+  const hex = (n: number) => {
+    const [r, g, b, c] = sum[n];
+    const k = 235 / Math.max(r / c, g / c, b / c, 1); // as bright as chalk
+    return (
+      '#' +
+      [r, g, b]
+        .map(v =>
+          Math.min(255, Math.round((v / c) * k))
+            .toString(16)
+            .padStart(2, '0')
+        )
+        .join('')
+    );
+  };
+  const groups: { n: number; hex: string }[] = [{ n: 0, hex: '' }];
+  for (let n = 1; n <= BINS; n++)
+    if (sum[n][3] >= Math.max(20, marks * 0.01)) groups.push({ n, hex: hex(n) });
+    else if (sum[n][3]) for (let i = 0; i < of.length; i++) if (of[i] === n) of[i] = 0; // too little: plain chalk
+  return { of, groups };
 }

@@ -191,3 +191,76 @@
   height: 40px;
   object-fit: contain;
 }
+
+/* a person's color on the board (the family list in Change the chores) */
+.pcolor input {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+/* the chore chart: people down the side, the week across */
+.chchart {
+  overflow-x: auto;
+  margin-top: 6px;
+}
+.chchart table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--hand);
+}
+.chchart thead th {
+  font-size: 0.8em;
+  color: var(--dim, var(--chalk));
+  padding: 4px 2px;
+}
+.chchart th.today,
+.chchart td.today {
+  color: var(--yellow);
+  background: rgba(255, 255, 255, 0.05);
+}
+.chchart .chwho th {
+  text-align: left;
+  padding: 12px 6px 4px;
+  font-size: 1.1em;
+}
+.chchart .chrow {
+  text-align: left;
+  font-weight: 400;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.chchart .chrow .chpic {
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.chchart td {
+  text-align: center;
+  padding: 3px;
+}
+.chchart td.off::after {
+  content: '·';
+  opacity: 0.35;
+}
+.chcell {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 2px solid var(--faint);
+  background: transparent;
+  color: var(--green, #a9d8a0);
+  font: 700 1.3em var(--hand);
+}
+.chcell:not(:disabled) {
+  border-color: var(--chalk);
+  cursor: pointer;
+}
+.chcell.done {
+  border-color: currentColor;
+}

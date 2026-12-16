@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | mock-homeassistant.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-14
- Updated:   2026-12-12
+ Updated:   2026-12-15
 
  Purpose:
      A pretend Home Assistant, as the board sees it through the
@@ -35,6 +35,9 @@
 
  1.5.3    2026-12-12   joshua    Can pretend Home Assistant can't list its people.
                         claude
+
+ 1.6.0    2026-12-15   joshua    Entities that change state, for alerts.
+                        claude
 ===============================================================================
 */
 
@@ -56,6 +59,11 @@ type Ev = {
 };
 export function freshState() {
   return {
+    // other entities, for Home Assistant alerts (server/haalerts.ts)
+    things: { 'cover.garage_door': { name: 'Garage door', state: 'closed' } } as Record<
+      string,
+      { name: string; state: string }
+    >,
     peopleDown: false, // true: Home Assistant won't say who its people are (starting, or unreachable)
     people: [
       { id: 'u-admin', name: 'Alex', username: 'alex', group_ids: ['system-admin'], is_owner: true },
@@ -180,6 +188,11 @@ export function start(port: number) {
           state: String(t.items.filter(i => i.status === 'needs_action').length),
           attributes: { friendly_name: t.name }
         })),
+        ...Object.entries(st.things).map(([id, t]) => ({
+          entity_id: id,
+          state: t.state,
+          attributes: { friendly_name: t.name }
+        })),
         { entity_id: 'light.kitchen', state: 'on', attributes: { friendly_name: 'Kitchen' } },
         { entity_id: 'binary_sensor.hall_motion', state: 'off', attributes: { friendly_name: 'Hall motion' } },
         { entity_id: 'binary_sensor.kitchen_motion', state: 'off', attributes: { friendly_name: 'Kitchen motion' } }
@@ -281,6 +294,7 @@ export function start(port: number) {
     state: () => ReturnType<typeof freshState>;
     reset: () => void;
     motion: (entity: string) => void;
+    change: (entity: string, state: string) => void;
     dropSockets: () => void;
   }>(done =>
     server.listen(port, '127.0.0.1', () =>
@@ -298,6 +312,17 @@ export function start(port: number) {
                 id: w.id,
                 type: 'event',
                 event: { variables: { trigger: { entity_id: entity, to_state: { state: 'on' } } } }
+              });
+        },
+        // an entity changing state (Home Assistant alerts), to whoever subscribed to it
+        change: (entity: string, state: string) => {
+          st.things[entity].state = state;
+          for (const w of watching)
+            if (w.entities.includes(entity))
+              w.send({
+                id: w.id,
+                type: 'event',
+                event: { variables: { trigger: { entity_id: entity, to_state: { state } } } }
               });
         },
         // Home Assistant restarting: every kept socket closes

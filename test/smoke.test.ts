@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | smoke.test.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      End-to-end smoke test: real server + mock CalDAV + mock photo album,
@@ -108,6 +108,9 @@
                                   A stamp saved into a pack; a made-up pack
                                   refused; one no longer there reads as Your
                                   designs.
+
+ 1.6.0    2026-12-13   joshua    ✍️ Writing in a day: /api/when.
+                        claude
 ===============================================================================
 */
 
@@ -194,6 +197,32 @@ test('month view merges calendar events and holidays', async () => {
   assert.ok(titles.includes('Dentist'));
   assert.ok(titles.includes('Halloween'));
   assert.ok(m.events.filter(e => e.title === 'Piano').length >= 3, 'repeating event expands');
+});
+
+test('✍️ writing in a day: the recent timed events, a fix the family made, and where the morning starts', async () => {
+  const { today } = await (await api('/api/today')).json();
+  await post('/api/events', { title: 'Swim practice', date: today, allDay: false, time: '06:15', minutes: 45 });
+  const w = await (await api('/api/when')).json();
+  assert.deepEqual(
+    w.history.find((e: { title: string }) => e.title === 'Swim practice'),
+    { title: 'Swim practice', start: 375, minutes: 45 },
+    'a timed event this month is something to learn from'
+  );
+  assert.deepEqual([w.fixes, w.morningFrom], [{}, 8]);
+  assert.deepEqual((await (await post('/api/when/fix', { key: 'lily practice', start: 420 })).json()).fixes, {
+    'lily practice': 420
+  });
+  for (const bad of [{ key: '', start: 420 }, { key: 'x', start: 1440 }, { key: 'x', start: 7.5 }, { start: 60 }])
+    assert.equal((await post('/api/when/fix', bad)).status, 400, JSON.stringify(bad));
+  assert.deepEqual((await (await post('/api/when/fix', { key: 'lily practice', start: null })).json()).fixes, {});
+  assert.equal((await (await post('/api/when/morning', { from: 6 })).json()).morningFrom, 6);
+  assert.equal((await post('/api/when/morning', { from: 12 })).status, 400);
+  assert.equal((await (await api('/api/when')).json()).morningFrom, 6);
+  await post('/api/when/morning', { from: 8 });
+  const ev = (await (await api('/api/month?ym=' + today.slice(0, 7))).json()).events.find(
+    (e: { title: string }) => e.title === 'Swim practice'
+  );
+  assert.equal((await post('/api/events/delete', { ref: ev.ref, scope: 'all', origDate: ev.start })).status, 200);
 });
 
 test('add, color and delete an event', async () => {
@@ -479,6 +508,9 @@ test('theme is validated', async () => {
     await post('/api/theme', { p: 'x<y', o: { numC: 'red;}', lineS: 'groove', evF: 'tall', todayS: 'heart' } })
   ).json();
   assert.deepEqual(t, { p: 'classic', o: { evF: 'tall', todayS: 'heart' } });
+  // the events' size on the month (🎨 Board style → Event size, Colby Way's): only the sizes it has
+  assert.deepEqual((await (await post('/api/theme', { p: 'classic', o: { evS: 'lg' } })).json()).o, { evS: 'lg' });
+  assert.deepEqual((await (await post('/api/theme', { p: 'classic', o: { evS: 'huge' } })).json()).o, {});
   assert.deepEqual(
     await (await post('/api/theme', { p: 'pastel', o: {}, s: 'white' })).json(),
     { p: 'pastel', o: {}, s: 'white' },
@@ -687,6 +719,120 @@ test('🗓️ Split View: per screen, what goes under the week, and the console 
   });
   await post('/api/devices/weekview', { id: 'wall1', split: false });
   assert.deepEqual((await (await api('/api/devices/weekview')).json()).weekview, {});
+});
+
+test('📆 6 month outlook: per screen, only its own choices, and the console sets any screen’s', async () => {
+  assert.deepEqual(await (await api('/api/outlook')).json(), { mine: null });
+  const mine = { count: 4, size: 'lg', font: 'kalam', wrap: true };
+  assert.deepEqual(await (await post('/api/outlook', { value: mine })).json(), { mine });
+  assert.deepEqual(await (await api('/api/outlook')).json(), { mine });
+  for (const bad of [{ count: 5 }, { size: 'huge' }, { font: 'comic-sans' }, { wrap: 'yes' }, { other: 1 }, [4], 'lg'])
+    assert.equal((await post('/api/outlook', { value: bad })).status, 400, JSON.stringify(bad));
+  await post('/api/outlook', { value: null });
+  assert.deepEqual(await (await post('/api/devices/outlook', { id: 'wall1', value: { size: 'xl' } })).json(), {
+    mine: { size: 'xl' }
+  });
+  assert.deepEqual((await (await api('/api/devices/outlook')).json()).screens, { wall1: { size: 'xl' } });
+  await post('/api/devices/outlook', { id: 'wall1', value: null });
+  assert.deepEqual((await (await api('/api/devices/outlook')).json()).screens, {});
+});
+
+test('🗓️ Split View: the spaces arranged on the grid, and back to two side by side', async () => {
+  // a week nobody has arranged keeps no layout at all, so it shows what it always did
+  assert.equal('cells' in (await (await api('/api/weekview')).json()), false);
+
+  const laid = await (
+    await post('/api/weekview', {
+      split: true,
+      cells: [
+        { s: 'meals', x: 0, y: 0, w: 8, h: 4 },
+        { s: 'upnext', x: 8, y: 0, w: 4, h: 6 },
+        { s: 'chores', x: 0, y: 4, w: 8, h: 2 }
+      ]
+    })
+  ).json();
+  assert.equal(laid.cells.length, 3);
+  // the first two are kept in a and b, so an older screen still shows something sensible
+  assert.deepEqual([laid.a, laid.b], ['meals', 'upnext']);
+  assert.deepEqual(await (await api('/api/weekview')).json(), laid);
+
+  // two spaces over the same square, off the end of the grid, too narrow, the same space
+  // twice, an unknown space, too many, and none at all: every one turned away whole
+  const bad = [
+    [
+      { s: 'meals', x: 0, y: 0, w: 6, h: 6 },
+      { s: 'upnext', x: 5, y: 0, w: 6, h: 6 }
+    ],
+    [{ s: 'meals', x: 8, y: 0, w: 6, h: 6 }],
+    [{ s: 'meals', x: 0, y: 0, w: 1, h: 6 }],
+    [
+      { s: 'meals', x: 0, y: 0, w: 6, h: 6 },
+      { s: 'meals', x: 6, y: 0, w: 6, h: 6 }
+    ],
+    [{ s: 'everything', x: 0, y: 0, w: 6, h: 6 }],
+    [{ s: 'meals', x: 0, y: 0, w: 6, h: 2.5 }],
+    []
+  ];
+  for (const cells of bad) assert.equal((await post('/api/weekview', { cells })).status, 400, JSON.stringify(cells));
+  // and the arrangement that was there is untouched
+  assert.deepEqual((await (await api('/api/weekview')).json()).cells, laid.cells);
+
+  // a long list scrolls instead of being trimmed
+  assert.equal((await (await post('/api/weekview', { scroll: true })).json()).scroll, true);
+  assert.equal((await (await api('/api/weekview')).json()).cells.length, 3, 'the layout survives');
+
+  // picking a space in the two pickers goes back to the simple split, and so does cells: null
+  assert.equal('cells' in (await (await post('/api/weekview', { a: 'photos' })).json()), false);
+  await post('/api/weekview', { cells: laid.cells });
+  const plain = await (await post('/api/weekview', { cells: null })).json();
+  assert.equal('cells' in plain, false);
+  assert.deepEqual([plain.a, plain.b], ['meals', 'upnext'], 'it lands on the first two it was showing');
+
+  // the admin console sets a screen's too, and can put the simple split back
+  await post('/api/devices/weekview', {
+    id: 'wall1',
+    split: true,
+    cells: [{ s: 'jars', x: 0, y: 0, w: 12, h: 6 }]
+  });
+  const screens = (await (await api('/api/devices/weekview')).json()).weekview;
+  assert.deepEqual(screens.wall1.cells, [{ s: 'jars', x: 0, y: 0, w: 12, h: 6 }]);
+  await post('/api/devices/weekview', { id: 'wall1', cells: null, split: false, a: 'photos', b: 'draw' });
+  assert.deepEqual((await (await api('/api/devices/weekview')).json()).weekview, {});
+  await post('/api/weekview', { split: false, a: 'photos', b: 'draw', scroll: false });
+});
+
+test('what this family calls each section: the board’s own names, and the built-in ones back', async () => {
+  assert.deepEqual((await (await api('/api/extras')).json()).names, {});
+  assert.deepEqual((await (await post('/api/section-names', { meals: 'School lunch' })).json()).names, {
+    meals: 'School lunch'
+  });
+  // one card saves one name; the others are left alone
+  assert.deepEqual((await (await post('/api/section-names', { upnext: 'Will’s day' })).json()).names, {
+    meals: 'School lunch',
+    upnext: 'Will’s day'
+  });
+  assert.deepEqual((await (await api('/api/extras')).json()).names, {
+    meals: 'School lunch',
+    upnext: 'Will’s day'
+  });
+  // tidied up: one line, trimmed, and no longer than a heading holds
+  assert.equal(
+    (await (await post('/api/section-names', { chores: '  Jobs\nfor\ttoday  ' })).json()).names.chores,
+    'Jobs for today'
+  );
+  assert.equal((await (await post('/api/section-names', { jars: 'x'.repeat(40) })).json()).names.jars.length, 24);
+  // an empty name, and the built-in one typed back in, both bring the built-in name back
+  assert.equal('meals' in (await (await post('/api/section-names', { meals: '' })).json()).names, false);
+  assert.equal('upnext' in (await (await post('/api/section-names', { upnext: 'Up Next' })).json()).names, false);
+  // a section the board doesn't have is turned away, and nothing else changes
+  assert.equal((await post('/api/section-names', { nonsense: 'No' })).status, 400);
+  assert.equal((await post('/api/section-names', 'not an object')).status, 400);
+  assert.deepEqual((await (await api('/api/extras')).json()).names, {
+    chores: 'Jobs for today',
+    jars: 'x'.repeat(24)
+  });
+  await post('/api/section-names', { chores: '', jars: '' });
+  assert.deepEqual((await (await api('/api/extras')).json()).names, {});
 });
 
 test('the menu in the Notes column: up to 3 buttons, from the list', async () => {

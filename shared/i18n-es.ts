@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Shared | i18n-es.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-11-21
- Updated:   2026-12-12
+ Updated:   2026-12-15
 
  Purpose:
      The board in Spanish: each piece of English on the screens and in the
@@ -61,6 +61,22 @@
 
  1.5.3    2026-12-12   joshua    The setup screen's pointer to the Home
                         claude    Assistant app.
+
+ 1.6.0    2026-12-13   joshua    📆 The 6 month outlook (Colby Way's).
+                        claude    ✍️ Writing in the days. The outlook's
+                                  tapped day.
+
+ 1.6.0    2026-12-15   joshua    Turns, colors, this month's notes, Plan next
+                        claude    week, printing a month.
+
+ 1.6.0    2026-12-15   joshua    The chore chart; stickers that become events.
+                        claude
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts; pen lines.
+                        claude
+
+ 1.6.0    2026-12-15   joshua    ▤ Minimal.
+                        claude
 ===============================================================================
 */
 
@@ -442,6 +458,7 @@ const ES: Dict = {
   '🍂 Change with the season': '🍂 Cambiar con la estación',
   'Undo my tweaks': 'Deshacer mis ajustes',
   'Like every month': 'Como todos los meses',
+  'Same as all months': 'Igual que todos los meses',
   'Title for {0}': 'Título de {0}',
   Typed: 'Escrito',
   'I’ll hand-letter it': 'Lo escribiré a mano',
@@ -542,6 +559,62 @@ const ES: Dict = {
   Times: 'Veces',
   Once: 'Una vez',
   'Each does their own': 'Cada uno hace la suya',
+  '🔄 Take turns': '🔄 Por turnos',
+  '📋 Chart': '📋 Tabla',
+  Layout: 'Diseño',
+  '🖼️ Full board': '🖼️ La pizarra entera',
+  '▤ Minimal': '▤ Mínimo',
+  'Minimal: the month and today at a glance for a small screen, with everything the board does. Drawings, stickers, the border and photos are set aside on this screen, never changed.':
+    'Mínimo: el mes y hoy de un vistazo para una pantalla pequeña, con todo lo que hace la pizarra. Los dibujos, las pegatinas, el borde y las fotos se apartan en esta pantalla, nunca se cambian.',
+  '🖍️ Same as the board': '🖍️ Como la pizarra',
+  '▭ Plain': '▭ Sencillo',
+  'Plain’s colors': 'Colores del sencillo',
+  'Like the device': 'Como el dispositivo',
+  'On a phone': 'En un teléfono',
+  '▤ Minimal by itself': '▤ Mínimo solo',
+  'A phone opens on': 'Un teléfono abre en',
+  'The List': 'La lista',
+  List: 'Lista',
+  'List or month': 'Lista o mes',
+  '▤ Layout:': '▤ Diseño:',
+  'The full board (usual)': 'La pizarra entera (lo normal)',
+  '▤ Minimal, the board’s look': '▤ Mínimo, el aspecto de la pizarra',
+  '▤ Minimal, Plain light': '▤ Mínimo, sencillo claro',
+  '▤ Minimal, Plain dark': '▤ Mínimo, sencillo oscuro',
+  'Layout on {0}': 'Diseño en {0}',
+  'Cancel “': '¿Cancelar “',
+  '” on': '” el',
+  'Cancel it': 'Cancelarlo',
+  through: 'hasta',
+  'That one can’t be changed from the board': 'Ese no se puede cambiar desde la pizarra',
+  'Cancel this event?': '¿Cancelar este evento?',
+  '📅 Make “': '📅 Convertir “',
+  '” an event that day': '” en un evento ese día',
+  'Just the sticker': 'Solo la pegatina',
+  'Taking turns': 'Por turnos',
+  'They take turns, one each day, in the family’s order': 'Se turnan, uno cada día, en el orden de la familia',
+  'They take turns, one each week, in the family’s order': 'Se turnan, uno cada semana, en el orden de la familia',
+  'They take turns, one each month, in the family’s order': 'Se turnan, uno cada mes, en el orden de la familia',
+  'Their color on the board': 'Su color en el tablero',
+  '📝 This month': '📝 Este mes',
+  'This Month': 'Este mes',
+  '+ A note for this month': '+ Una nota para este mes',
+  'A note for this month': 'Una nota para este mes',
+  '🗓️ Plan next week': '🗓️ Planear la próxima semana',
+  'Plan next week': 'Planear la próxima semana',
+  'Last week’s events, for the same days next week. Untick anything that isn’t happening again.':
+    'Los eventos de la semana pasada, en los mismos días de la próxima. Desmarca lo que no se repite.',
+  'Looking at last week…': 'Mirando la semana pasada…',
+  'Nothing from last week to add: next week already has it all.':
+    'Nada de la semana pasada para añadir: la próxima semana ya lo tiene todo.',
+  'Adding…': 'Añadiendo…',
+  'Add 1 event': 'Añadir 1 evento',
+  'Add {#0} events': 'Añadir {0} eventos',
+  'Print a month': 'Imprimir un mes',
+  'Print the month': 'Imprimir el mes',
+  '🖨️ Print': '🖨️ Imprimir',
+  'The month before': 'El mes anterior',
+  'The month after': 'El mes siguiente',
   '+ Chore': '+ Tarea',
   'Start from an example': 'Empezar con un ejemplo',
   'No jars yet.': 'Todavía no hay frascos.',
@@ -801,12 +874,50 @@ const ES: Dict = {
   'The week shows': 'La semana muestra',
   'The week, full height': 'La semana, a toda la altura',
   'Split View': 'Vista dividida',
-  'The week across the top, and one or two things under it. The Notes column shows the weather, trash day and countdowns.':
-    'La semana arriba, y una o dos cosas debajo. La columna de Notas muestra el tiempo, el día de la basura y las cuentas regresivas.',
+  'The week across the top, and the spaces you pick under it. The Notes column shows the weather, trash day and countdowns.':
+    'La semana arriba, y los espacios que elijas debajo. La columna de Notas muestra el tiempo, el día de la basura y las cuentas regresivas.',
   'Under the week, on the left': 'Debajo de la semana, a la izquierda',
   'And on the right': 'Y a la derecha',
   'Under the week, on the right': 'Debajo de la semana, a la derecha',
   'Nothing (the left one is wider)': 'Nada (el de la izquierda queda más ancho)',
+  // 🗓️ Week: arranging the spaces under the week
+  'The spaces': 'Los espacios',
+  'Arrange them yourself': 'Colócalos tú',
+  'Move each space and make it bigger or smaller, and put up to {#0} of them under the week. You can always come back to two side by side.':
+    'Mueve cada espacio y hazlo más grande o más pequeño, y pon hasta {0} debajo de la semana. Siempre puedes volver a dos, uno al lado del otro.',
+  '⊞ Arrange the spaces': '⊞ Colocar los espacios',
+  '↩︎ Back to two spaces side by side': '↩︎ Volver a dos espacios, uno al lado del otro',
+  'Move this space': 'Mover este espacio',
+  'Make this space bigger or smaller': 'Hacer este espacio más grande o más pequeño',
+  'Put another space under the week': 'Poner otro espacio debajo de la semana',
+  Move: 'Mover',
+  'Move left': 'Mover a la izquierda',
+  'Move right': 'Mover a la derecha',
+  'Move up': 'Mover arriba',
+  'Move down': 'Mover abajo',
+  Narrower: 'Más estrecho',
+  Wider: 'Más ancho',
+  Shorter: 'Más bajo',
+  Taller: 'Más alto',
+  'There’s no room left under the week — make a space smaller first':
+    'Ya no queda sitio debajo de la semana: haz un espacio más pequeño primero',
+  'The week needs at least one space under it': 'La semana necesita al menos un espacio debajo',
+  '{#0} spaces, arranged on the screen': '{0} espacios, colocados en la pantalla',
+  'Back to two side by side': 'Volver a dos, uno al lado del otro',
+  // 🗓️ Week: a long list
+  'A long list': 'Una lista larga',
+  'A list too long for its space': 'Una lista que no cabe en su espacio',
+  'Ends with “+3 more”': 'Termina con “+3 más”',
+  'Scrolls to the rest': 'Se desplaza hasta el resto',
+  'Scrolling suits a screen someone touches. A wall nobody touches is better off trimming, so it never sits half way down a list.':
+    'El desplazamiento va bien en una pantalla que alguien toca. En una pared que nadie toca es mejor recortar, para que nunca se quede a medias en una lista.',
+  'Long lists: “+3 more”': 'Listas largas: “+3 más”',
+  'Long lists: scroll': 'Listas largas: desplazar',
+  // 🏷️ Section names
+  'Section names': 'Nombres de las secciones',
+  'What this family calls each part of the board. Leave one empty for the name it comes with.':
+    'Cómo llama esta familia a cada parte del tablero. Deja uno vacío para el nombre con el que viene.',
+  'That name is for a section the board doesn’t have': 'Ese nombre es de una sección que el tablero no tiene',
   '+ Timer': '+ Temporizador',
   'No timers running': 'No hay temporizadores',
   '— tap + Timer.': '— toca + Temporizador.',
@@ -1741,6 +1852,7 @@ const ES: Dict = {
   '{#0} minutes': '{0} minutos',
   '1 minutes': '1 minuto',
   '{#0} min': '{0} min',
+  '{#0} hr': '{0} h',
   '{0}’s chores': 'Las tareas de {0}',
   '{#0} times': '{0} veces',
   '{0} is': '{0} es',
@@ -2036,7 +2148,83 @@ const ES: Dict = {
   'Updates work on your own board.': 'Las actualizaciones funcionan en tu propio tablero.',
   'Backups are kept on your own board’s disk. The demo keeps nothing.':
     'Las copias de seguridad se guardan en el disco de tu propio tablero. La demostración no guarda nada.',
-  'Passkeys work on your own board.': 'Las claves de acceso funcionan en tu propio tablero.'
+  'Passkeys work on your own board.': 'Las claves de acceso funcionan en tu propio tablero.',
+  // 📆 6 month outlook (Colby Way's)
+  '6 month outlook': 'Próximos 6 meses',
+  '📆 6 month outlook': '📆 Próximos 6 meses',
+  'Outlook settings': 'Ajustes de los próximos meses',
+  View: 'Vista',
+  'Number of months': 'Número de meses',
+  '{#0} months': '{0} meses',
+  'Visible months': 'Meses que se ven',
+  '‹ Earlier': '‹ Antes',
+  'Later ›': 'Después ›',
+  'Showing {0} – {1}': 'De {0} a {1}',
+  'Event font': 'Letra de los eventos',
+  'Event font size': 'Tamaño de los eventos',
+  'Event size': 'Tamaño de los eventos',
+  Tiny: 'Diminuto',
+  'Wrap event names': 'Nombres largos en varias líneas',
+  'Wrap long names': 'Nombres largos en varias líneas',
+  '‹ Prev month': '‹ Mes anterior',
+  'Next month ›': 'Mes siguiente ›',
+  'Open {0} larger': 'Abrir {0} en grande',
+  'Nothing on this day.': 'No hay nada este día.',
+  '+ Add on this day': '+ Añadir en este día',
+  'Loading {#0} month outlook…': 'Cargando los próximos {0} meses…',
+  'The rest of this screen’s outlook is set in the admin console → 📺 Screens.':
+    'El resto de esta vista se ajusta en la consola de administración → 📺 Pantallas.',
+  '📆 6 month outlook:': '📆 Próximos 6 meses:',
+  'Months in the outlook on {0}': 'Meses que se ven en {0}',
+  'Size of the outlook’s events on {0}': 'Tamaño de los eventos de los próximos meses en {0}',
+  '✍️ Write in': '✍️ Escribir',
+  '✍️ Done writing': '✍️ Listo',
+  'Write in the days': 'Escribir en los días',
+  'Write here… (swim 6, piano 4-4:30)': 'Escribe aquí… (natación 6, piano 4-4:30)',
+  'Write an event on {0}': 'Escribir un evento el {0}',
+  'AM?': '¿a. m.?',
+  'PM?': '¿p. m.?',
+  'Write with your pen or type · tap the next day to keep going':
+    'Escribe con tu lápiz o con el teclado · toca el día siguiente para seguir',
+  '✓ Save': '✓ Guardar',
+  'Fixed by you: the board will remember': 'Corregido por ti: el tablero lo recordará',
+  'the time you wrote': 'la hora que escribiste',
+  'you fixed this before': 'lo corregiste antes',
+  '{0} is usually then on your calendar': '{0} suele ser a esa hora en tu calendario',
+  'a guess: {0} has been both morning and afternoon': 'una suposición: {0} ha sido de mañana y de tarde',
+  'a guess': 'una suposición',
+  'no time: all day': 'sin hora: todo el día',
+  'its usual length': 'su duración de siempre',
+  'Writing in the days': 'Escribir en los días',
+  'Tap ✍️ Write in, then a day, and write “swim 6” or “piano 4-4:30”. A time with no am or pm is read from your calendar first; when the calendar can’t tell, this picks.':
+    'Toca ✍️ Escribir, luego un día, y escribe “natación 6” o “piano 4-4:30”. Una hora sin a. m. ni p. m. se lee primero de tu calendario; cuando el calendario no lo sabe, decide esto.',
+  'A bare number is the morning from': 'Un número solo es de mañana desde',
+  '{#0} to 11': 'de {0} a 11',
+  // 🎨 Our drawings: a grown-up's chalk drawing, scanned (1.6.0)
+  'Our drawings': 'Nuestros dibujos',
+  'scan a drawing from a chalkboard or paper': 'escanea un dibujo de una pizarra o de papel',
+  '{#0} scanned from a chalkboard or paper': '{0} escaneados de una pizarra o de papel',
+  'Scan a drawing': 'Escanear un dibujo',
+  'What it’s drawn on': 'Dónde está dibujado',
+  'A chalkboard': 'Una pizarra',
+  Paper: 'Papel',
+  'Take it straight on, in good light, and fit the whole drawing in. Or choose a photo you already have.':
+    'Hazla de frente, con buena luz, y que se vea todo el dibujo. O elige una foto que ya tengas.',
+  'Take or choose a photo': 'Haz o elige una foto',
+  'Drag the four dots around the drawing (the board’s corners, or just the part you want).':
+    'Arrastra los cuatro puntos alrededor del dibujo (las esquinas de la pizarra, o solo la parte que quieras).',
+  'Fall wreath': 'Corona de otoño',
+  'Nothing yet. Tap 📷 Scan a drawing to bring in one from a chalkboard or paper, in its own colors.':
+    'Aún no hay nada. Toca 📷 Escanear un dibujo para traer uno de una pizarra o de papel, con sus colores.',
+  'That pack is the grown-ups’': 'Ese paquete es de los adultos',
+  // ↻ Every month: one part of a month's style carried over (1.6.0)
+  '↻ Keep for all months': '↻ Mantener todos los meses',
+  'Keep {0} for all months': 'Mantener {0} todos los meses',
+  '{0} only': 'Solo {0}',
+  'All months': 'Todos los meses',
+  'Changes are for': 'Los cambios son para',
+  'Changes here are just for {0}. Like one enough to keep? Tap ↻ Keep for all months beside it.':
+    'Los cambios aquí son solo para {0}. ¿Te gusta uno lo suficiente para mantenerlo? Toca ↻ Mantener todos los meses a su lado.'
 };
 
 export default ES;

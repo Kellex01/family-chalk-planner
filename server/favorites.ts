@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Server | favorites.ts
 ===============================================================================
- Version:   1.5.0
- Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-06
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
+ Updated:   2026-12-15
 
  Purpose:
      Favorites: the few things each person (and each family screen) uses
@@ -44,7 +44,19 @@
      two spaces under it: photos, room to draw, the meal plan, the pantry,
      the jars, chores, reminders or up next):
        kv 'weekview'  { 'p:...' | 's:...': { split: true, a: 'photos',
-           b: 'draw' | 'none' } }
+           b: 'draw' | 'none', cells?: [{ s, x, y, w, h }],
+           scroll?: true } }
+           'cells': the spaces arranged on shared/spaces.ts's grid, each
+               moved and resized where the family put it. Left out until
+               someone arranges the week, so a week nobody has touched
+               shows the same two spaces it always did. While it is there
+               a and b hold its first two spaces, so an older screen and
+               the console's two pickers still show something sensible;
+               sending a or b, or cells: null, goes back to the simple
+               split.
+           'scroll': the spaces scroll to the rest of a long list instead
+               of trimming it ("+3 more"). Off unless asked for, because
+               a wall nobody touches should show no half-scrolled list.
      And whether its board fills the screen (a taller calendar on a 16:9
      or 16:10 screen, instead of bands above and below), and whether it
      hides the wooden frame (a screen in a frame of its own):
@@ -58,6 +70,10 @@
      only a screen someone is signed in on has them; from Colby Way's
      board):
        kv 'nozoom'  { 'p:...' | 's:...': true }
+     And its 📆 6 month outlook (Colby Way's page): how many months, and
+     the events' size, font and wrapping:
+       kv 'outlook'  { 'p:...' | 's:...': { count?: 4 | 6, size?: 'xs' |
+           'sm' | 'normal' | 'lg' | 'xl', font?: a font id, wrap?: true } }
      And its month arrows: always there, or fading when nobody's touching
      the screen, or none (a tap on the month's name picks any month;
      nothing saved: fading on a family screen, else always):
@@ -138,6 +154,22 @@
                                   Each screen's switch for the month drawing
                                   itself in (/api/monthin), with the board's
                                   own default.
+
+ 1.6.0    2026-12-13   joshua    Each screen's 📆 6 month outlook (Colby
+                        colby     Way's page): its months, size, font and
+                        jon       wrapping (/api/outlook). 🗓️ Week's Split
+                        claude    View (Jon Schiavi's): the spaces arranged on
+                                  a grid (moved and resized), and scrolling
+                                  instead of trimming. The space list now
+                                  comes from shared/spaces.ts, so the server,
+                                  the screens and the console share one copy.
+                                  ✍️ Write in can be a quick button.
+
+ 1.6.0    2026-12-15   joshua    🗓️ Plan next week as a quick button.
+                        claude
+
+ 1.6.0    2026-12-15   joshua    minimal: ▤ Minimal's layout and look, per
+                        claude    screen.
 ===============================================================================
 */
 
@@ -145,6 +177,9 @@ import type { Express, Request } from 'express';
 import type { Kv } from './kv.ts';
 import { rightPages } from './extras.ts';
 import { isLanguage } from '../shared/languages.ts';
+import { BOARD_FONTS, CLASSIC_FONT } from '../shared/fonts.ts';
+import { SPACE_KEYS, cleanCells } from '../shared/spaces.ts';
+import type { Cell } from '../shared/spaces.ts';
 
 const MAX = 3; // pinned to the bar (Home, 3 pages and More on a phone)
 
@@ -349,6 +384,8 @@ export function setup({
     'week',
     'draw',
     'today',
+    'write',
+    'plan',
     'chores',
     'meals',
     'reminders',
@@ -546,27 +583,52 @@ export function setup({
   // The week as a band across the top and one or two spaces under it, or   //
   // the week in the whole height (nothing saved). Per screen (or person);  //
   // the admin console sets any screen's, the wall's too.                    //
-  const SPACES = ['photos', 'draw', 'meals', 'pantry', 'jars', 'chores', 'reminders', 'upnext'];
+  const SPACES: string[] = [...SPACE_KEYS];
   interface WeekView {
     split: boolean;
     a: string;
     b: string;
+    cells?: Cell[]; // arranged on the grid; left out until someone moves or resizes something
+    scroll?: boolean; // the spaces scroll instead of trimming what doesn't fit
   }
   const weekViews = () => kv.get<Record<string, WeekView>>('weekview') || {};
-  const viewOf = (v: Partial<WeekView> | undefined): WeekView => ({
-    split: !!v?.split,
-    a: v?.a && SPACES.includes(v.a) ? v.a : 'photos',
-    b: v?.b === 'none' || (v?.b && SPACES.includes(v.b)) ? v.b : 'draw'
-  });
+  const viewOf = (v: Partial<WeekView> | undefined): WeekView => {
+    const out: WeekView = {
+      split: !!v?.split,
+      a: v?.a && SPACES.includes(v.a) ? v.a : 'photos',
+      b: v?.b === 'none' || (v?.b && SPACES.includes(v.b)) ? v.b : 'draw'
+    };
+    // a layout that no longer makes sense (a bad write by hand, say) is left out rather than
+    // shown wrong: the week falls back to the two spaces, which is what it showed before
+    const cells = v?.cells ? cleanCells(v.cells) : null;
+    if (cells) out.cells = cells;
+    if (v?.scroll) out.scroll = true;
+    return out;
+  };
   const checkView = (b: Record<string, unknown>, now: WeekView): WeekView | null => {
     const next = { ...now, ...b } as WeekView;
     if (typeof next.split !== 'boolean' || !SPACES.includes(next.a)) return null;
     if (next.b !== 'none' && !SPACES.includes(next.b)) return null;
-    return { split: next.split, a: next.a, b: next.b === next.a ? 'none' : next.b }; // (not the same thing twice)
+    if (next.scroll !== undefined && typeof next.scroll !== 'boolean') return null;
+    const out: WeekView = { split: next.split, a: next.a, b: next.b === next.a ? 'none' : next.b }; // (not the same thing twice)
+    if (next.scroll) out.scroll = true;
+    // 'cells': null, and picking a space in the two pickers, both put the week back to
+    // the two spaces side by side
+    if (('cells' in b && b.cells === null) || b.a || b.b) return out;
+    if (next.cells) {
+      const cells = cleanCells(next.cells);
+      if (!cells) return null;
+      out.cells = cells;
+      // the first two spaces are kept in a and b as well, so a screen on an older
+      // release (and the admin console's two pickers) still show what's under the week
+      out.a = cells[0].s;
+      out.b = cells[1]?.s || 'none';
+    }
+    return out;
   };
   const setWeekView = (k: string, v: WeekView) => {
     const map = weekViews();
-    if (v.split || v.a !== 'photos' || v.b !== 'draw') map[k] = v;
+    if (v.split || v.a !== 'photos' || v.b !== 'draw' || v.cells || v.scroll) map[k] = v;
     else delete map[k];
     kv.set('weekview', map);
     broadcast('weekview', {});
@@ -763,6 +825,39 @@ export function setup({
       );
     },
     'Pick the minutes and when'
+  );
+  // 📆 its 6 month outlook (Colby Way's): how many months, the events' size and font, and long names wrapped
+  const OUTLOOK: Record<string, (v: unknown) => boolean> = {
+    count: v => v === 4 || v === 6,
+    size: v => ['xs', 'sm', 'normal', 'lg', 'xl'].includes(v as string),
+    font: v => [...BOARD_FONTS, CLASSIC_FONT].some(f => f.id === v),
+    wrap: v => typeof v === 'boolean'
+  };
+  screenSetting(
+    'outlook',
+    v =>
+      !!v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      Object.entries(v).every(([k, x]) => k in OUTLOOK && OUTLOOK[k](x)),
+    'Pick the months, size, font and wrapping'
+  );
+  // ▤ Minimal (an idea from Jon Schiavi): the full board or the Minimal layout ('auto': Minimal on a phone),
+  // its look (the board's own chalk, or Plain and its colors) and where a phone starts (the List or the month)
+  const MINIMAL: Record<string, (v: unknown) => boolean> = {
+    layout: v => ['full', 'minimal', 'auto'].includes(v as string),
+    look: v => v === 'board' || v === 'plain',
+    colors: v => ['light', 'dark', 'system'].includes(v as string),
+    start: v => v === 'list' || v === 'month'
+  };
+  screenSetting(
+    'minimal',
+    v =>
+      !!v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      Object.entries(v).every(([k, x]) => k in MINIMAL && MINIMAL[k](x)),
+    'Pick the layout, look, colors and where a phone starts'
   );
   // the school lunch menus it shows (server/lunch/lunch.ts); null: the board's own choice
   screenSetting(

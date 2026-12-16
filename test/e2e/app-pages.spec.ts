@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | app-pages.spec.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-12-05
+ Updated:   2026-12-13
 
  Purpose:
      The new screens (React): the meal plan, reminders, timers, the
@@ -85,6 +85,13 @@
 
  1.5.0    2026-12-05   joshua    Settings lists 🍎 School lunch and
                         claude    🏠 Home Assistant.
+
+ 1.6.0    2026-12-13   joshua    Settings lists 🏷️ Section names and ✍️
+                        claude    Writing in the days.
+                                  ↻ Every month carries one part of a month's
+                                  style over.
+                                  📆 The outlook on a small tablet and a phone,
+                                  each month in its own style.
 ===============================================================================
 */
 
@@ -476,6 +483,8 @@ test('⚙️ Settings on a computer: a card over the board, its parts down the s
     '🗑️ Trash',
     '🗒️ Notes column',
     '🗓️ Week',
+    '🏷️ Section names',
+    '✍️ Writing in the days',
     '🖥️ This screen'
   ]);
   await expect(card.getByRole('tabpanel')).toContainText('Showing “Family”');
@@ -520,6 +529,8 @@ test('a family screen: everything but the calendar and trash day (Month title an
     '🌙 Overnight hours',
     '🗒️ Notes column',
     '🗓️ Week',
+    '🏷️ Section names',
+    '✍️ Writing in the days',
     '🖥️ This screen'
   ]);
   await card.locator('#setTab-birthdays').click();
@@ -794,7 +805,7 @@ test('the board (new screen, tablet): the month’s title, its border and the bo
     .poll(async () => (await (await board.admin.api(`/api/meta?ym=${ym}`)).json()).border?.items.length)
     .toBeGreaterThan(0);
   await t.locator('#styleBtn').click();
-  await t.locator('#styleSheet').getByRole('radio', { name: 'Every month' }).click();
+  await t.locator('#styleSheet').getByRole('radio', { name: 'All months' }).click();
   await t
     .locator('#styleSheet')
     .getByRole('button', { name: /Pastel/ })
@@ -960,7 +971,7 @@ test('board style: a style and colors just for this month', async ({ as, board }
   await t.locator('#styleBtn').click();
   await t
     .locator('#styleSheet')
-    .getByRole('radio', { name: `Just ${name}` })
+    .getByRole('radio', { name: `${name} only` })
     .click();
   // a style of its own (December in Holiday, the rest as they were)
   await t.locator('#styleSheet .presets button', { hasText: 'Holiday' }).click();
@@ -981,6 +992,95 @@ test('board style: a style and colors just for this month', async ({ as, board }
   await board.admin.post('/api/meta', { ym, look: null });
 });
 
+test('board style: ↻ Every month carries one part over to every month, the rest stays this month’s', async ({
+  as,
+  board
+}) => {
+  const { ym, name } = thisMonth();
+  const before = await (await board.admin.api('/api/theme')).json();
+  const t = await as('tablet', { path: '/edit' });
+  await t.locator('#styleBtn').click();
+  const sheet = t.locator('#styleSheet');
+  await expect(sheet.getByRole('radio', { name: `${name} only` })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('tab', { name: 'Events' }).click();
+  // two parts just for this month: the holidays' and the all-day events' colors
+  const row = (label: string) =>
+    sheet.locator('.threl').filter({ has: t.locator('b').getByText(label, { exact: true }) });
+  // (colors neither row has yet)
+  await row('Holidays').locator('.colors button').nth(10).click();
+  const hol = await row('Holidays').locator('.colors button').nth(10).getAttribute('data-color');
+  await row('All-day events').locator('.colors button').nth(11).click();
+  // the holidays' color for every month: its button goes, the all-day events' stays
+  await row('Holidays').getByRole('button', { name: 'Keep Holidays for all months' }).click();
+  await expect(row('Holidays').locator('.every')).toHaveCount(0);
+  await expect(row('All-day events').locator('.every')).toHaveCount(1);
+  // on All months there's nothing to keep: everything there is every month's already
+  await sheet.getByRole('radio', { name: 'All months' }).click();
+  await expect(sheet.locator('.every')).toHaveCount(0);
+  await sheet.getByRole('radio', { name: `${name} only` }).click();
+  await expect(row('All-day events').locator('.every')).toHaveCount(1);
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect
+    .poll(async () => (await (await board.admin.api('/api/theme')).json()).o?.holC?.toLowerCase())
+    .toBe(hol!.toLowerCase());
+  // the all-day events', still just this month's (saved just after)
+  await expect
+    .poll(async () => (await (await board.admin.api(`/api/meta?ym=${ym}`)).json()).look?.alldayC)
+    .toBeTruthy();
+  const look = (await (await board.admin.api(`/api/meta?ym=${ym}`)).json()).look;
+  expect(look.holC).toBeUndefined();
+  await board.admin.post('/api/meta', { ym, look: null });
+  await board.admin.post('/api/theme', before);
+});
+
+test('📆 6 month outlook on small screens: nothing under the buttons, narrow days as marks, a tapped day in full; a phone, one month across; each month in its own style', async ({
+  as,
+  board
+}) => {
+  const { ym } = thisMonth();
+  const tab = await as('family', { path: '/outlook', context: { viewport: { width: 744, height: 1133 } } });
+  // the buttons have their own strip: the first month's name is below them
+  const buttons = (await tab.locator('.outlook-actions').boundingBox())!;
+  const head = (await tab.locator('.mini-head').first().boundingBox())!;
+  expect(head.y).toBeGreaterThanOrEqual(buttons.y + buttons.height - 1);
+  // tap a day: its events in full and + Add on that day
+  const day10 = tab.locator('.outlook-grid .mini-cal').first().locator('.mini-day:not(.other)').nth(9);
+  await day10.click();
+  const sheet = tab.locator('#outlookDaySheet');
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: '+ Add on this day' }).click();
+  await expect(tab.locator('#evDate')).toHaveValue(ym + '-10');
+  await tab.locator('#evTitle').fill('Tiny tablet');
+  await tab.locator('#evSave').click();
+  // too narrow for names: a mark for it, the name in the day's sheet
+  const ev = tab.locator('.mini-ev', { hasText: 'Tiny tablet' });
+  await expect(ev.locator('.mini-mark')).toBeVisible();
+  await expect(ev.locator('.mini-txt')).toBeHidden();
+  await day10.click();
+  await expect(sheet.getByRole('button', { name: /Tiny tablet/ })).toBeVisible();
+  // closing: it shrinks back into the day, then it's gone
+  await tab.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  // a month opened larger grows out of its place and goes back into it
+  await tab.locator('.mini-head').nth(1).click();
+  await expect(tab.locator('#outlookZoomSheet')).toBeVisible();
+  await tab.keyboard.press('Escape');
+  await expect(tab.locator('#outlookZoomSheet')).toHaveCount(0);
+  // a phone: one month across, tall enough for the names
+  const phone = await as('phone', { path: '/outlook' });
+  await expect(phone.locator('.mini-ev', { hasText: 'Tiny tablet' }).locator('.mini-txt')).toBeVisible();
+  const [a, b] = await Promise.all([0, 1].map(i => phone.locator('.mini-cal').nth(i).boundingBox()));
+  expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
+  // a month with its own style in 🎨 Board style shows in it here too, as soon as it's picked
+  const first = tab.locator('.outlook-grid .mini-cal').first();
+  await expect(first).not.toHaveAttribute('style', /gradient/);
+  await board.admin.post('/api/meta', { ym, look: { s: 'linen' } });
+  await expect(first).toHaveAttribute('style', /gradient/);
+  await expect(tab.locator('.outlook-grid .mini-cal').nth(1)).not.toHaveAttribute('style', /gradient/);
+  await board.admin.post('/api/meta', { ym, look: null });
+  expect(tab.errors.concat(phone.errors)).toEqual([]);
+});
+
 test('📷 Albums: every album with its cover; tap one to play it, tap again to stop', async ({ as }) => {
   const page = await as('tablet', { path: '/albums' });
   const tiles = page.locator('.albumTile');
@@ -994,4 +1094,51 @@ test('📷 Albums: every album with its cover; tap one to play it, tap again to 
   await page.locator('#slides').click();
   await expect(page.locator('#slides.on')).toHaveCount(0);
   expect(page.errors).toEqual([]);
+});
+
+test('📆 6 month outlook: six months, add an event, 4 months kept on the board; the wall set from the console', async ({
+  as,
+  board
+}) => {
+  const { date } = thisMonth();
+  const fam = await as('family', { path: '/outlook' });
+  await expect(fam.locator('.mini-cal')).toHaveCount(6);
+  await fam.getByRole('button', { name: '+ Add' }).click();
+  await fam.locator('#evTitle').fill('Swim meet');
+  await fam.locator('#evDate').fill(date);
+  await fam.locator('#evSave').click();
+  const ev = fam.locator('.mini-ev', { hasText: 'Swim meet' });
+  await expect(ev).toBeVisible();
+  await expect(ev).toHaveAttribute('translate', 'no'); // the family's own words are never translated
+  // 4 months: kept on the board for this screen, so it's still 4 after a reload
+  await fam.getByRole('button', { name: 'Outlook settings' }).click();
+  await fam.getByRole('radio', { name: '4 months' }).click();
+  await expect(fam.locator('.outlook-grid .mini-cal')).toHaveCount(4);
+  await fam.reload();
+  await expect(fam.locator('.outlook-grid .mini-cal')).toHaveCount(4);
+  // the wall can't change its own: only earlier / later, and where the rest is set
+  const wall = await as('wall', { path: '/outlook' });
+  await expect(wall.locator('.mini-cal')).toHaveCount(6);
+  await expect(wall.getByRole('button', { name: '+ Add' })).toHaveCount(0);
+  await wall.getByRole('button', { name: 'Outlook settings' }).click();
+  await expect(wall.getByText('set in the admin console')).toBeVisible();
+  await expect(wall.getByRole('radio', { name: '4 months' })).toHaveCount(0);
+  // the console sets the wall's, and the wall follows, live
+  const devs = (await (await board.admin.api('/api/devices')).json()).devices as {
+    id: string;
+    role: string;
+    name: string;
+  }[];
+  const { id, name } = devs.find(d => d.role === 'view')!;
+  const admin = await as('admin', { path: '/admin' });
+  const months = admin.getByLabel('Months in the outlook on ' + name);
+  if (!(await months.isVisible())) await admin.getByText('📺 Screens', { exact: false }).first().click();
+  await months.selectOption('4');
+  await admin.getByLabel('Size of the outlook’s events on ' + name).selectOption('xl');
+  await expect(wall.locator('.outlook-grid .mini-cal')).toHaveCount(4);
+  await expect
+    .poll(async () => (await (await board.admin.api('/api/devices/outlook')).json()).screens[id])
+    .toEqual({ count: 4, size: 'xl' });
+  await board.admin.post('/api/devices/outlook', { id, value: null });
+  expect(fam.errors.concat(wall.errors, admin.errors)).toEqual([]);
 });

@@ -1,0 +1,262 @@
+/*
+===============================================================================
+ Family Chalk Planner | Screens | Board | minimal.css
+===============================================================================
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Claude
+ Created:   2026-12-15
+ Updated:   2026-12-15
+
+ Purpose:
+     ▤ Minimal (an idea from Jon Schiavi), in the board's own chalk: the
+     month, then today, tomorrow, chores and meals under it (standing up)
+     or beside it (sideways); a phone's List. Then Plain, the optional
+     look: system letters and flat colors, light or dark. Comes only to a
+     screen that shows Minimal (with MinimalPanel.tsx).
+===============================================================================
+ CHANGELOG
+===============================================================================
+ Version   Date         Author    Description
+ -------   ----------   -------   --------------------------------------------
+ 1.6.0    2026-12-15   joshua    New file.
+                        claude
+===============================================================================
+*/
+
+/* ---- the layout ---- */
+.slate.mini {
+  gap: 12px;
+  padding: 8px 12px 10px;
+}
+.slate.mport {
+  flex-direction: column;
+}
+.slate.mport .cal {
+  flex: none;
+  height: var(--monthH);
+}
+.slate.mini .titlerow {
+  height: 52px;
+}
+/* the month's name, smaller: the days get the room */
+.slate.mini .titlerow > h1,
+.slate.mini .titlerow > :not(button) {
+  zoom: 0.62;
+}
+.slate.mini .weekdays div {
+  font-size: clamp(10px, 1.7vw, 15px);
+  letter-spacing: 0;
+  overflow: hidden;
+}
+/* no zooming: the board is already the screen's own size */
+html[data-minimal] .zoom {
+  display: none;
+}
+/* art isn't drawn here: what it hid shows again */
+.slate.mini .underart {
+  visibility: visible;
+}
+/* decorating is for the full board (nothing set aside is changed) */
+html[data-minimal] #drawBtn,
+html[data-minimal] #picturesBtn,
+html[data-minimal] #titleBtn,
+html[data-minimal] #borderBtn,
+html[data-minimal] #photosBtn,
+html[data-minimal] #notesBtn {
+  display: none;
+}
+
+/* ---- today, tomorrow, chores and meals ---- */
+.minipanel {
+  display: flex;
+  gap: 18px;
+  min-height: 0;
+  overflow: auto;
+  font-size: 19px;
+}
+.mport .minipanel {
+  flex: 1;
+}
+.mland .minipanel {
+  width: 320px;
+  flex: none;
+  flex-direction: column;
+  padding-left: 14px;
+  border-left: 1.5px solid var(--gold);
+}
+.minipanel .mcol {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.minipanel h3,
+.agenda h3 {
+  margin: 0 0 4px;
+  font: 400 28px var(--script, var(--hand));
+  color: var(--pink, #f6b3cb);
+}
+.minipanel h3 small {
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+.minipanel ul,
+.agenda ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.minipanel,
+.agenda,
+.minipanel li,
+.agenda li,
+.minipanel .dim,
+.agenda .dim {
+  color: var(--chalk);
+}
+.minipanel li,
+.agenda li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-bottom: 1px dashed rgba(var(--ink, 237, 234, 224), 0.25);
+  cursor: pointer;
+}
+.minipanel .mt,
+.agenda .mt {
+  width: 56px;
+  flex: none;
+  opacity: 0.75;
+}
+.mdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.mtt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.minipanel .dim,
+.agenda .dim {
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+.mcheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mcheck .box {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+}
+.mcheck.done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.mmeal {
+  display: flex;
+  gap: 14px;
+  min-height: 36px;
+  align-items: center;
+  border-bottom: 1px dashed rgba(var(--ink, 237, 234, 224), 0.25);
+}
+
+/* ---- a phone: the List, and List | Month ---- */
+html[data-minimal='phone'] .slate.mini {
+  font-size: 18px;
+}
+.mswitch {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  align-self: flex-end;
+}
+.mswitch .seg {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: 2px solid rgba(237, 234, 224, 0.35);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.mswitch .seg.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.agenda {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---- Plain: system letters, flat colors ---- */
+html[data-plain] .slate,
+html[data-plain] .slate * {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif !important;
+  text-shadow: none !important;
+}
+html[data-plain] .slate {
+  background-image: none !important;
+}
+html[data-plain] .slate h1 .mn::before {
+  display: none;
+}
+html[data-plain] .slate h1,
+html[data-plain] .slate h3 {
+  font-weight: 700;
+}
+html[data-plain='light'] #board {
+  background: #e9e9e4 !important;
+}
+html[data-plain='light'] .slate {
+  background: #fafaf7 !important;
+  --chalk: #1d1d1f;
+  --gold: #c9c9c4;
+  --pink: #b0306a;
+  --ink: 29, 29, 31;
+  color: #1d1d1f;
+}
+html[data-plain='dark'] #board {
+  background: #111 !important;
+}
+html[data-plain='dark'] .slate {
+  background: #1c1c1e !important;
+  --chalk: #f2f2f2;
+  --gold: #48484a;
+  --pink: #ff8fbf;
+  --ink: 242, 242, 242;
+  color: #f2f2f2;
+}
+html[data-plain] .minipanel,
+html[data-plain] .agenda {
+  color: var(--chalk);
+}

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Draw | KidsPack.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      🖍️ Kids' drawings in ⭐ Pictures: the stickers kept for the board,
@@ -19,6 +19,9 @@
  Version   Date         Author    Description
  -------   ----------   -------   --------------------------------------------
  1.5.0     2026-12-06   joshua    New file.
+                        claude
+
+ 1.6.0    2026-12-13   joshua    Shows 🎨 Our drawings too (pack).
                         claude
 ===============================================================================
 */
@@ -52,19 +55,23 @@ export function Waiting() {
   ) : null;
 }
 
+// pack: the kids' stickers, or the grown-ups' own drawings (🎨 Our drawings: always on the board, nobody's in particular)
 export function KidsPack({
   grownUp,
   pick,
-  onMake
+  onMake,
+  pack = 'kids'
 }: {
   grownUp: boolean;
   pick: (s: Stamp) => void;
   onMake: () => void;
+  pack?: 'kids' | 'family';
 }) {
   const kids = useKids();
   const [err, setErr] = useState('');
   const [menu, setMenu] = useState<string | null>(null);
-  const all = kids.data?.drawings || [];
+  const family = pack === 'family';
+  const all = (kids.data?.drawings || []).filter(d => (d.pack || 'kids') === pack);
   const act = (p: Promise<unknown>) =>
     p.then(
       () => (setMenu(null), kids.reload()),
@@ -102,7 +109,7 @@ export function KidsPack({
           >
             Rename
           </button>
-          {d.status === 'kept' ? (
+          {family ? null : d.status === 'kept' ? (
             <button type="button" role="menuitem" onClick={() => status(d, 'kid')}>
               Just for them
             </button>
@@ -133,11 +140,11 @@ export function KidsPack({
   const kept = all.filter(d => d.status === 'kept');
   const theirs = all.filter(d => d.status === 'kid');
   return (
-    <div className="kidspack" id="kidsPack">
+    <div className="kidspack" id={family ? 'familyPack' : 'kidsPack'}>
       {err && <div className="err">{err}</div>}
       {kids.data && !kids.data.ok && <div className="empty">The stickers can’t be read right now.</div>}
-      <button type="button" className="seg" id="smOpen" onClick={onMake}>
-        📷 From a drawing
+      <button type="button" className="seg" id={family ? 'smScan' : 'smOpen'} onClick={onMake}>
+        {family ? '📷 Scan a drawing' : '📷 From a drawing'}
       </button>
       {grownUp && waiting.length > 0 && (
         <section className="kwait" id="kidsWaiting">
@@ -161,7 +168,11 @@ export function KidsPack({
       )}
       <div className="cgrid big pgrid">{kept.map(tile)}</div>
       {kids.data && !kept.length && (
-        <div className="empty">No stickers yet. Tap 📷 From a drawing to make one from a drawing on paper.</div>
+        <div className="empty">
+          {family
+            ? 'Nothing yet. Tap 📷 Scan a drawing to bring in one from a chalkboard or paper, in its own colors.'
+            : 'No stickers yet. Tap 📷 From a drawing to make one from a drawing on paper.'}
+        </div>
       )}
       {grownUp && theirs.length > 0 && (
         <section id="kidsTheirs">

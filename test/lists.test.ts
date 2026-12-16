@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | lists.test.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      The lists (chores, meals, jars) in their own tables: copied over from
@@ -32,6 +32,12 @@
 
                                   A routine step shared by two kids (drafted
                                   by CodeRabbit).
+
+ 1.6.0    2026-12-15   joshua    Chores that rotate; people's colors on their
+                        claude    events.
+
+ 1.6.0    2026-12-15   joshua    The chore chart's days.
+                        claude
 ===============================================================================
 */
 
@@ -270,6 +276,64 @@ test('a shared chore undone on another kid’s tablet takes the piece from whoev
   await tablet.post('/api/chores/check', { id: 's1', undo: true });
   assert.deepEqual(await counts(), { jt: 0, jn: 0 }, 'undone on Nora’s tablet: Theo’s piece comes out, not hers');
   await ed.post('/api/chores/item/delete', { id: 's1' });
+});
+
+test('chores that rotate: whose turn it is this period, only they can tick it; colors kept; events take them', async () => {
+  await ed.post('/api/chores/people', {
+    people: [
+      { id: 'k1', name: 'Theo', kid: true, color: '#ABCDEF' },
+      { id: 'k2', name: 'Nora', kid: true, color: 'red' }
+    ]
+  });
+  let v = await (
+    await ed.post('/api/chores/item', {
+      chore: { id: 'r1', title: 'Dishes', who: ['k1', 'k2'], every: 'week', rotate: true, each: true }
+    })
+  ).json();
+  assert.deepEqual(
+    v.people.map(p => p.color),
+    ['#abcdef', undefined],
+    'a picked color is kept; anything else is dropped'
+  );
+  let r1 = v.chores.find(c => c.id === 'r1');
+  assert.equal(r1.each, undefined, 'turns, not each their own');
+  assert.equal(r1.rotate, true);
+  assert.deepEqual(r1.everyone, ['k1', 'k2']);
+  assert.equal(r1.who.length, 1, 'just whose turn it is');
+  const turn = r1.who[0];
+  // the kid whose turn it isn't can't tick it off
+  const r = await fetch(base + '/api/pair/start', { method: 'POST', headers: { 'X-Chalk': '1' } });
+  const pairCookie = (r.headers.get('set-cookie') || '').split(';')[0];
+  const { code } = await r.json();
+  const other = turn === 'k1' ? 'k2' : 'k1';
+  await ed.post('/api/devices/approve', { code, name: 'Turns', role: 'kid:' + other });
+  const st = await fetch(base + '/api/pair/status', { headers: { cookie: pairCookie } });
+  const tablet = client(base, st.headers.getSetCookie()[0].split(';')[0]);
+  assert.equal((await tablet.post('/api/chores/check', { id: 'r1' })).status, 403);
+  v = await (await ed.post('/api/chores/check', { id: 'r1' })).json();
+  r1 = v.chores.find(c => c.id === 'r1');
+  assert.equal(r1.done, 1);
+  // a person removed: a rotation of one is just theirs
+  v = await (await ed.post('/api/chores/people', { people: [{ id: 'k1', name: 'Theo', kid: true }] })).json();
+  r1 = v.chores.find(c => c.id === 'r1');
+  assert.deepEqual([r1.who, r1.rotate], [['k1'], undefined]);
+  // an event with Theo in it takes his color on the month
+  await ed.post('/api/chores/people', { people: [{ id: 'k1', name: 'Theo', kid: true, color: '#abcdef' }] });
+  const date = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  assert.equal((await ed.post('/api/events', { title: 'Theo swim', date, allDay: true })).status, 200);
+  const month = await (await ed.api('/api/month?ym=' + date.slice(0, 7))).json();
+  assert.equal(month.events.find(e => e.title === 'Theo swim')?.calColor, '#abcdef');
+  await ed.post('/api/chores/item/delete', { id: 'r1' });
+});
+
+test('the chore chart: the days this week a daily chore was done, for whose it is', async () => {
+  await ed.post('/api/chores/people', { people: [{ id: 'k1', name: 'Theo', kid: true }] });
+  await ed.post('/api/chores/item', { chore: { id: 'bed', title: 'Make bed', who: ['k1'], every: 'day' } });
+  let v = await (await ed.post('/api/chores/check', { id: 'bed' })).json();
+  assert.deepEqual(v.chart['k1:bed'], [v.periods.day], 'done today');
+  v = await (await ed.post('/api/chores/check', { id: 'bed', undo: true })).json();
+  assert.equal(v.chart['k1:bed'], undefined, 'undone: off the chart');
+  await ed.post('/api/chores/item/delete', { id: 'bed' });
 });
 
 test('a shared routine step finishes only the people who have completed their own steps', async () => {

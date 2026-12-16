@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | Calendar | routes.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      What the screens ask the calendar for: a month (with holidays and the
@@ -18,6 +18,10 @@
        kv 'evcolors'    { key: '#RRGGBB' }
        kv 'evsizes'     { key: 'l' | 'xl' }
        kv 'countdowns'  { key: { title, date, icon? } }
+     And for reading a time written in a day (shared/when.ts): the fixes
+     the family made, and where its morning starts:
+       kv 'whenfixes'   { 'lily practice': 420 }  (minutes from midnight)
+       kv 'whenmorning' 5 to 9  (8 when not picked)
 
  Routes:
      GET    /api/calendar/status
@@ -27,6 +31,9 @@
      POST   /api/evsize
      POST   /api/countdowns
      GET    /api/countdowns
+     GET    /api/when
+     POST   /api/when/fix
+     POST   /api/when/morning
      POST   /api/events
      POST   /api/events/update
      POST   /api/events/delete
@@ -68,6 +75,17 @@
 
                                   Today's events: each calendar's own, even
                                   with the same name.
+
+ 1.6.0    2026-12-13   joshua    ✍️ Writing in a day: /api/when (the recent
+                        claude    timed events, the family's fixes and where
+                                  its morning starts), and saving a fix or the
+                                  morning.
+
+ 1.6.0    2026-12-15   joshua    An event with someone's name in it takes
+                        claude    their color on the month and in Up next.
+
+ 1.6.0    2026-12-15   joshua    Keys a screen sends are checked against the
+                        claude    board's own (CodeQL).
 ===============================================================================
 */
 
@@ -77,6 +95,8 @@ import type { Clock } from '../dates.ts';
 import type { HolidayEvent } from '../holidays.ts';
 import type { CalendarSource } from './source.ts';
 import type { EventChange, EventRef } from './ical.ts';
+import { colorOf } from '../../shared/chores.ts';
+import type { Person } from '../../shared/chores.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // -------------------- //
@@ -162,6 +182,24 @@ export interface CalendarRouteDeps {
   showHolidays: boolean; // HOLIDAYS isn't 'none'
   status: () => Record<string, unknown>; // for ⚙️: which calendar, connected, problems
   outage?: () => Promise<string | null>; // Apple's or Google's status page, when the calendar is failing
+  people?: () => Person[]; // the family (chores): an event with someone's name in it takes their color
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ---------------------- //
+// | Whose color it is | //
+// ---------------------- //
+// The color of the first person named in a title, as a whole word ("Sam   //
+// practice", "practice with Sam"; never "Samantha"), else none            //
+export function personColor(title: string, people: Person[]): string | undefined {
+  let best: { at: number; id: string } | null = null;
+  for (const p of people) {
+    const esc = p.name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!esc) continue;
+    const m = new RegExp(`(^|[^\\p{L}\\p{N}])${esc}(?=$|[^\\p{L}\\p{N}])`, 'iu').exec(title);
+    if (m && (!best || m.index < best.at)) best = { at: m.index, id: p.id };
+  }
+  return best ? colorOf(people, best.id) : undefined;
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
@@ -193,7 +231,8 @@ export function registerCalendarRoutes({
   holidays,
   showHolidays,
   status,
-  outage = async () => null
+  outage = async () => null,
+  people = () => []
 }: CalendarRouteDeps) {
   // the month doesn't wait on a status page: what's known now (the answer is kept for the next time)
   const outageNow = () =>
@@ -231,7 +270,11 @@ export function registerCalendarRoutes({
       const cd = countdowns();
       const col = colors();
       const sz = sizes();
+      const family = people();
       const events = (await source.eventsForMonth(ym)).map(e => {
+        // someone named in it: their color, over the calendar's (as calColor: it's never saved back as its own)
+        const pc = personColor(e.title, family);
+        if (pc) e = { ...e, calColor: pc };
         if (!e.ref) return e;
         const c = forEvent(col, e.ref);
         const z = forEvent(sz, e.ref);
@@ -289,6 +332,7 @@ export function registerCalendarRoutes({
       const nowMin = onlyToday ? -1 : now.h * 60 + now.mi;
       const until = onlyToday ? today : addDays(today, 14);
       const col = colors();
+      const family = people();
       const all: {
         date: string;
         title: string;
@@ -306,7 +350,7 @@ export function registerCalendarRoutes({
             title: e.title,
             time: e.allDay ? null : e.time,
             sort: e.allDay ? -1 : e.sort,
-            color: (e.ref && forEvent(col, e.ref)) || e.calColor || null,
+            color: (e.ref && forEvent(col, e.ref)) || personColor(e.title, family) || e.calColor || null,
             ...(onlyToday && e.cal ? { cal: e.cal } : {})
           });
         }
@@ -481,6 +525,59 @@ export function registerCalendarRoutes({
       /* the calendar is down: no big day */
     }
     res.json({ day: null });
+  });
+
+  // ----------------------------------- //
+  // | ✍️ Writing in a day: its times | //
+  // ----------------------------------- //
+  // What a screen needs to read "swim 6" the way this family means it       //
+  // (shared/when.ts): the timed events of this month and the two before     //
+  // (title, start in minutes, length), the fixes the family made ("practice //
+  // Lily" is 7 in the morning), and where the morning starts (8 unless      //
+  // picked). The calendar down: no history, the rest still works.           //
+  const fixes = () => (kvGet('whenfixes') as Record<string, number> | null) || {};
+  const morningFrom = () => (kvGet('whenmorning') as number | null) ?? 8;
+  app.get('/api/when', async (_req, res) => {
+    const ym = clock.today().slice(0, 7);
+    const yms = [-2, -1, 0].map(n => {
+      const [y, m] = ym.split('-').map(Number);
+      const t = y * 12 + m - 1 + n;
+      return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+    });
+    const history: { title: string; start: number; minutes: number }[] = [];
+    for (const one of yms)
+      try {
+        for (const e of await source.eventsForMonth(one))
+          if (!e.allDay && e.hm && e.start === e.end) {
+            const [h, m] = e.hm.split(':').map(Number);
+            history.push({ title: e.title, start: h * 60 + m, minutes: e.minutes || 60 });
+          }
+      } catch {
+        /* that month can't be read: read without it */
+      }
+    res.json({ history, fixes: fixes(), morningFrom: morningFrom() });
+  });
+  // a fix: { key, start } (minutes from midnight), or start null to forget it; the newest 200 are kept
+  app.post('/api/when/fix', (req, res) => {
+    const { key, start } = req.body || {};
+    if (typeof key !== 'string' || !key.trim() || key.length > 80) return res.status(400).json({ error: 'What it is' });
+    if (!(start === null || (Number.isInteger(start) && start >= 0 && start < 1440)))
+      return res.status(400).json({ error: 'A time of day' });
+    // (a Map: the key is what the family wrote, so never a property of a plain object)
+    const map = new Map(Object.entries(fixes()));
+    map.delete(key);
+    if (start !== null) map.set(key, start);
+    kvSet('whenfixes', Object.fromEntries([...map].slice(-200)));
+    broadcast('when', {});
+    res.json({ fixes: fixes() });
+  });
+  // where the morning starts: a bare 5 to 11 from this hour on is the morning (5 to 9; 8 unless picked)
+  app.post('/api/when/morning', (req, res) => {
+    const v = (req.body || {}).from;
+    if (![5, 6, 7, 8, 9].includes(v)) return res.status(400).json({ error: 'Pick 5, 6, 7, 8 or 9' });
+    kvSet('whenmorning', v);
+    broadcast('when', {});
+    res.json({ morningFrom: v });
   });
 
   // ------------------- //

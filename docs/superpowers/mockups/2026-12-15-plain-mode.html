@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Plain look (an option for Minimal) — mockup</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px;
+        background: #e9e6df;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: #222;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      .note {
+        margin: 0 0 22px;
+        color: #555;
+        font-size: 14px;
+        max-width: 1500px;
+      }
+      .row {
+        display: flex;
+        gap: 28px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .cap {
+        font-size: 13px;
+        color: #444;
+        margin: 8px 0 0;
+        max-width: 420px;
+        line-height: 1.4;
+      }
+      .cap b {
+        color: #111;
+      }
+
+      /* ---------- the plain look: two themes ---------- */
+      .dark {
+        --bg: #15171a;
+        --card: #1d2024;
+        --line: #2c3036;
+        --text: #e8eaed;
+        --dim: #9aa0a6;
+        --today: #8ab4f8;
+        --hol: #f28b82;
+        --chip: #2a2e34;
+      }
+      .light {
+        --bg: #ffffff;
+        --card: #f6f7f9;
+        --line: #e3e5e8;
+        --text: #1f2328;
+        --dim: #6b7280;
+        --today: #1a73e8;
+        --hol: #d93025;
+        --chip: #eef0f3;
+      }
+      .scr {
+        background: var(--bg);
+        color: var(--text);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        position: relative;
+      }
+      .p-nora {
+        --p: #e8710a;
+      }
+      .p-theo {
+        --p: #1e8e3e;
+      }
+      .p-mom {
+        --p: #a142f4;
+      }
+      .p-dad {
+        --p: #12b5cb;
+      }
+      .p-all {
+        --p: #80868b;
+      }
+
+      /* ---------- small wall display, 1024 x 600 ---------- */
+      .wall {
+        width: 1024px;
+        height: 600px;
+        display: grid;
+        grid-template-columns: 1fr 250px;
+      }
+      .wall .main {
+        padding: 14px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .wall .top {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .wall .top h2 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .wall .top .wx {
+        margin-left: auto;
+        color: var(--dim);
+        font-size: 15px;
+      }
+      .wk {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        color: var(--dim);
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0 0 4px 6px;
+      }
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: 1fr;
+        border-top: 1px solid var(--line);
+        border-left: 1px solid var(--line);
+      }
+      .d {
+        border-right: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        padding: 4px 5px;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 12px;
+      }
+      .d .n {
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-block;
+        min-width: 22px;
+        height: 22px;
+        line-height: 22px;
+        text-align: center;
+        border-radius: 11px;
+        margin-bottom: 2px;
+      }
+      .d.out .n {
+        color: var(--dim);
+        opacity: 0.5;
+      }
+      .d.today .n {
+        background: var(--today);
+        color: var(--bg);
+      }
+      .ev {
+        display: flex;
+        gap: 4px;
+        align-items: baseline;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.35;
+      }
+      .ev::before {
+        content: '';
+        flex: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--p);
+        transform: translateY(-1px);
+      }
+      .ev .t {
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .ev.all {
+        background: color-mix(in srgb, var(--p) 22%, transparent);
+        border-radius: 4px;
+        padding: 0 4px;
+      }
+      .ev.all::before {
+        display: none;
+      }
+      .ev.hol {
+        color: var(--hol);
+      }
+      .ev.hol::before {
+        background: var(--hol);
+      }
+      .more {
+        color: var(--dim);
+        font-size: 11px;
+      }
+      .side {
+        background: var(--card);
+        border-left: 1px solid var(--line);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .side h3 {
+        margin: 0 0 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--dim);
+      }
+      .clock {
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .sub {
+        color: var(--dim);
+        font-size: 14px;
+        margin-top: 2px;
+      }
+      .li {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        font-size: 14px;
+        padding: 3px 0;
+      }
+      .li .t {
+        color: var(--dim);
+        width: 58px;
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--p);
+        flex: none;
+        transform: translateY(-1px);
+      }
+      .chk {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        padding: 2px 0;
+      }
+      .box {
+        width: 16px;
+        height: 16px;
+        border: 1.5px solid var(--dim);
+        border-radius: 4px;
+        flex: none;
+      }
+      .box.on {
+        background: var(--today);
+        border-color: var(--today);
+      }
+      .chk.done span:last-child {
+        color: var(--dim);
+        text-decoration: line-through;
+      }
+
+      /* ---------- phone, 390 x 844 ---------- */
+      .phone {
+        width: 390px;
+        height: 844px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 36px;
+        border: 10px solid #111;
+      }
+      .phone .status {
+        height: 40px;
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 24px 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .phone header {
+        padding: 6px 16px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .phone header h2 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        flex: 1;
+      }
+      .seg {
+        display: inline-flex;
+        background: var(--chip);
+        border-radius: 9px;
+        padding: 2px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .seg span {
+        padding: 5px 11px;
+        border-radius: 7px;
+        color: var(--dim);
+      }
+      .seg span.on {
+        background: var(--bg);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      }
+      .wxl {
+        padding: 0 16px 8px;
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .list {
+        flex: 1;
+        overflow: hidden;
+        padding: 0 16px;
+      }
+      .day {
+        padding: 10px 0 6px;
+        border-top: 1px solid var(--line);
+      }
+      .day:first-child {
+        border-top: none;
+      }
+      .dh {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .dh b {
+        font-size: 15px;
+      }
+      .dh span {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .dh .pill {
+        margin-left: auto;
+        font-size: 12px;
+        background: var(--chip);
+        color: var(--dim);
+        padding: 2px 8px;
+        border-radius: 10px;
+      }
+      .dh.today b {
+        color: var(--today);
+      }
+      .item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 7px 10px;
+        margin: 4px 0;
+        background: var(--card);
+        border-radius: 10px;
+        font-size: 15px;
+        border-left: 4px solid var(--p);
+      }
+      .item .t {
+        color: var(--dim);
+        font-size: 13px;
+        width: 62px;
+        flex: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .item small {
+        color: var(--dim);
+        margin-left: auto;
+        font-size: 12px;
+      }
+      .item.hol {
+        border-left-color: var(--hol);
+        color: var(--hol);
+      }
+      .fab {
+        position: absolute;
+        right: 18px;
+        bottom: 96px;
+        width: 56px;
+        height: 56px;
+        border-radius: 18px;
+        background: var(--today);
+        color: #fff;
+        font-size: 30px;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 6px 16px rgba(26, 115, 232, 0.4);
+      }
+      .write {
+        position: absolute;
+        right: 84px;
+        bottom: 102px;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--chip);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tabs {
+        height: 74px;
+        border-top: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        font-size: 11px;
+        color: var(--dim);
+        padding-top: 8px;
+      }
+      .tabs div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .tabs div i {
+        font-style: normal;
+        font-size: 20px;
+        filter: grayscale(1);
+        opacity: 0.7;
+      }
+      .tabs div.on {
+        color: var(--today);
+        font-weight: 600;
+      }
+      .tabs div.on i {
+        filter: none;
+        opacity: 1;
+      }
+
+      /* phone month */
+      .pm {
+        padding: 0 10px;
+      }
+      .pm .wk {
+        padding: 0 0 4px;
+        text-align: center;
+      }
+      .pg {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        row-gap: 4px;
+      }
+      .pd {
+        height: 46px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .pd .n {
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        text-align: center;
+        border-radius: 15px;
+      }
+      .pd.out {
+        color: var(--dim);
+        opacity: 0.45;
+      }
+      .pd.today .n {
+        background: var(--today);
+        color: #fff;
+        font-weight: 700;
+      }
+      .pd.sel .n {
+        outline: 2px solid var(--today);
+      }
+      .dots {
+        display: flex;
+        gap: 2px;
+        height: 6px;
+      }
+      .dots i {
+        width: 5px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--p);
+      }
+      .sel-list {
+        flex: 1;
+        overflow: hidden;
+        padding: 6px 16px 0;
+        border-top: 1px solid var(--line);
+        margin-top: 8px;
+      }
+
+      /* ---------- small tablet, portrait 744 x 1133 (an iPad mini, a Fire HD 8) ---------- */
+      .tab {
+        width: 744px;
+        height: 1133px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 28px;
+        border: 12px solid #111;
+      }
+      .tab .status {
+        height: 30px;
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 22px 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .tab header {
+        padding: 6px 18px 8px;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .tab header h2 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .tab header .wx {
+        color: var(--dim);
+        font-size: 15px;
+        margin-left: auto;
+      }
+      .tab .monthwrap {
+        height: 560px;
+        display: flex;
+        flex-direction: column;
+        padding: 0 14px;
+      }
+      .tab .grid .d {
+        font-size: 12.5px;
+      }
+      .tab .below {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 14px;
+        padding: 12px 14px 0;
+        overflow: hidden;
+      }
+      .tab .below h3 {
+        margin: 0 0 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--dim);
+      }
+      .tab .fab {
+        bottom: 96px;
+      }
+      .tab .write {
+        bottom: 102px;
+      }
+
+      /* settings card */
+      .set {
+        width: 390px;
+        background: #fff;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        font-size: 14px;
+      }
+      .set h4 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+      .set .opt {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 6px 0 12px;
+      }
+      .set .opt span {
+        padding: 6px 12px;
+        border-radius: 16px;
+        border: 1px solid #ccc;
+      }
+      .set .opt span.on {
+        background: #1a73e8;
+        color: #fff;
+        border-color: #1a73e8;
+      }
+      .set .hint {
+        color: #666;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Plain mode (an idea from Jon Schiavi)</h1>
+    <p class="note">
+      Everything the board does, in a plain, utilitarian look for smaller screens. Chosen per screen (⚙️ Settings → 🖥️
+      This screen), so the wall can stay a chalkboard. Decorations (drawings, stickers, the border, photos) are hidden
+      here but kept: the chalk board still has them. Shown in Plain dark and Plain light.
+    </p>
+
+    <div class="row">
+      <div>
+        <div class="scr wall dark" id="wall">
+          <div class="main">
+            <div class="top">
+              <h2>December 2026</h2>
+              <span class="wx">☀︎ 41° · rain tonight</span>
+            </div>
+            <div class="wk">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span
+              ><span>Sat</span>
+            </div>
+            <div class="grid" id="wgrid"></div>
+          </div>
+          <div class="side">
+            <div>
+              <div class="clock">4:12</div>
+              <div class="sub">Monday, December 14</div>
+            </div>
+            <div>
+              <h3>Today</h3>
+              <div class="li p-theo"><span class="t">3:30</span><span class="dot"></span>Swim practice</div>
+              <div class="li p-nora"><span class="t">4:00</span><span class="dot"></span>Piano</div>
+              <div class="li p-all"><span class="t">6:00</span><span class="dot"></span>Tacos</div>
+            </div>
+            <div>
+              <h3>Chores · 3 of 5</h3>
+              <div class="chk done"><span class="box on"></span><span>Feed the cat · Theo</span></div>
+              <div class="chk done"><span class="box on"></span><span>Dishwasher · Nora</span></div>
+              <div class="chk"><span class="box"></span><span>Take out trash · Dad</span></div>
+              <div class="chk"><span class="box"></span><span>Homework · Theo</span></div>
+            </div>
+            <div>
+              <h3>Meals</h3>
+              <div class="li"><span class="t">Tue</span>Pasta night</div>
+              <div class="li"><span class="t">Wed</span>Leftovers</div>
+            </div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>A small wall display (1024 × 600), Plain dark.</b> The month in clean lines: a dot in each person's color,
+          times in grey, all-day events as soft bars, today circled. Down the side: the clock, today, chores to check
+          off, the meal plan.
+        </p>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 30px">
+      <div>
+        <div class="scr tab light">
+          <div class="status"><span>4:12</span><span>●●● ▮</span></div>
+          <header>
+            <h2>December 2026</h2>
+            <span class="wx">☀︎ 41° · rain tonight</span>
+          </header>
+          <div class="monthwrap">
+            <div class="wk">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span
+              ><span>Sat</span>
+            </div>
+            <div class="grid" id="tgrid"></div>
+          </div>
+          <div class="below">
+            <div>
+              <div class="dh today"><b>Today</b><span>Mon, Dec 14</span></div>
+              <div class="item p-theo"><span class="t">3:30 PM</span>Swim practice<small>Theo</small></div>
+              <div class="item p-nora"><span class="t">4:00 PM</span>Piano<small>Nora</small></div>
+              <div class="item p-all"><span class="t">6:00 PM</span>Tacos 🌮</div>
+              <div class="dh" style="margin-top: 10px">
+                <b>Tomorrow</b><span>Tue, Dec 15</span><span class="pill">🗑 Trash</span>
+              </div>
+              <div class="item p-mom"><span class="t">9:00 AM</span>Dentist<small>Mom</small></div>
+            </div>
+            <div>
+              <h3>Chores · 3 of 5</h3>
+              <div class="chk done"><span class="box on"></span><span>Feed the cat · Theo</span></div>
+              <div class="chk done"><span class="box on"></span><span>Dishwasher · Nora</span></div>
+              <div class="chk"><span class="box"></span><span>Take out trash · Dad</span></div>
+              <div class="chk"><span class="box"></span><span>Homework · Theo</span></div>
+              <h3 style="margin-top: 12px">Meals</h3>
+              <div class="li"><span class="t">Tue</span>Pasta night</div>
+              <div class="li"><span class="t">Wed</span>Leftovers</div>
+            </div>
+          </div>
+          <div class="write">✍️ Write in</div>
+          <div class="fab">+</div>
+          <div class="tabs">
+            <div class="on"><i>📅</i>Calendar</div>
+            <div><i>✅</i>Chores</div>
+            <div><i>🍽️</i>Meals</div>
+            <div><i>🫙</i>Jars</div>
+            <div><i>☰</i>More</div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>A small tablet standing up (744 × 1133), Plain light: Jon's screen.</b> The whole month on top, today and
+          tomorrow underneath with the chores to check off and the meal plan. Turned sideways it's the layout of the
+          dark one above. + and ✍️ Write in stay at hand.
+        </p>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 30px">
+      <div>
+        <div class="scr phone light">
+          <div class="status"><span>4:12</span><span>●●● ▮</span></div>
+          <header>
+            <h2>Upcoming</h2>
+            <span class="seg"><span class="on">List</span><span>Month</span></span>
+          </header>
+          <div class="wxl">☀︎ 41° · rain tonight</div>
+          <div class="list">
+            <div class="day">
+              <div class="dh today"><b>Today</b><span>Mon, Dec 14</span><span class="pill">Chores 3/5</span></div>
+              <div class="item p-theo"><span class="t">3:30 PM</span>Swim practice<small>Theo</small></div>
+              <div class="item p-nora"><span class="t">4:00 PM</span>Piano<small>Nora</small></div>
+              <div class="item p-all"><span class="t">6:00 PM</span>Tacos 🌮</div>
+            </div>
+            <div class="day">
+              <div class="dh"><b>Tomorrow</b><span>Tue, Dec 15</span><span class="pill">🗑 Trash</span></div>
+              <div class="item p-mom"><span class="t">9:00 AM</span>Dentist<small>Mom</small></div>
+              <div class="item p-theo"><span class="t">3:30 PM</span>Swim practice<small>Theo</small></div>
+            </div>
+            <div class="day">
+              <div class="dh"><b>Wednesday</b><span>Dec 16</span></div>
+              <div class="item p-nora"><span class="t">All day</span>Library books due<small>Nora</small></div>
+              <div class="item p-dad"><span class="t">7:00 PM</span>School concert</div>
+            </div>
+            <div class="day">
+              <div class="dh"><b>Friday</b><span>Dec 18</span></div>
+              <div class="item hol"><span class="t">All day</span>Last day before break</div>
+            </div>
+          </div>
+          <div class="write">✍️ Write in</div>
+          <div class="fab">+</div>
+          <div class="tabs">
+            <div class="on"><i>📅</i>Calendar</div>
+            <div><i>✅</i>Chores</div>
+            <div><i>🍽️</i>Meals</div>
+            <div><i>🫙</i>Jars</div>
+            <div><i>☰</i>More</div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>A phone, Plain light: the list.</b> Today and the days ahead, as a list that reads at a glance. Each day
+          says if it's trash day or how the chores are going. + adds an event; ✍️ Write in works here too.
+        </p>
+      </div>
+
+      <div>
+        <div class="scr phone light">
+          <div class="status"><span>4:12</span><span>●●● ▮</span></div>
+          <header>
+            <h2>December</h2>
+            <span class="seg"><span>List</span><span class="on">Month</span></span>
+          </header>
+          <div class="pm">
+            <div class="wk">
+              <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            </div>
+            <div class="pg" id="pgrid"></div>
+          </div>
+          <div class="sel-list">
+            <div class="dh"><b>Tue, Dec 15</b><span class="pill" style="margin-left: auto">🗑 Trash</span></div>
+            <div class="item p-mom"><span class="t">9:00 AM</span>Dentist<small>Mom</small></div>
+            <div class="item p-theo"><span class="t">3:30 PM</span>Swim practice<small>Theo</small></div>
+          </div>
+          <div class="fab">+</div>
+          <div class="tabs">
+            <div class="on"><i>📅</i>Calendar</div>
+            <div><i>✅</i>Chores</div>
+            <div><i>🍽️</i>Meals</div>
+            <div><i>🫙</i>Jars</div>
+            <div><i>☰</i>More</div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>The phone's month.</b> Dots for the people with something that day; tap a day and its events show
+          underneath. The full month is always one tap away from the list.
+        </p>
+      </div>
+
+      <div>
+        <div class="set">
+          <h4>🖥️ This screen → Look</h4>
+          <div class="opt"><span>🖍️ Chalkboard</span><span class="on">▭ Plain</span></div>
+          <div class="hint" style="margin-bottom: 10px">
+            Plain: clean letters and lines, everything still works. Drawings, stickers, the border and photos are hidden
+            on this screen only.
+          </div>
+          <b>Plain colors</b>
+          <div class="opt"><span class="on">Light</span><span>Dark</span><span>Follow the phone</span></div>
+          <b>On a phone</b>
+          <div class="opt"><span class="on">Start on the list</span><span>Start on the month</span></div>
+          <b>Turn on by itself</b>
+          <div class="opt"><span class="on">On a phone</span><span>Never</span></div>
+          <div class="hint">A tablet, big or small, and the wall stay chalkboards unless you pick Plain for them.</div>
+        </div>
+        <p class="cap">
+          <b>Where it's chosen.</b> Per screen, like Low-power: Jon picks Plain once on his small tablet. Phones can
+          turn it on by themselves.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      // a December 2026 month (starts Tuesday), with sample events
+      const EV = {
+        1: [['p-nora', '', 'Library books', 1]],
+        3: [['p-theo', '3:30', 'Swim']],
+        4: [['p-mom', '7p', 'Book club']],
+        7: [['p-dad', '8a', 'Car service']],
+        8: [
+          ['p-theo', '3:30', 'Swim'],
+          ['p-nora', '4:00', 'Piano']
+        ],
+        10: [['p-theo', '3:30', 'Swim']],
+        11: [['p-all', '', 'Grandma visits', 1]],
+        12: [
+          ['p-all', '', 'Grandma visits', 1],
+          ['p-nora', '1p', 'Bday party']
+        ],
+        14: [
+          ['p-theo', '3:30', 'Swim'],
+          ['p-nora', '4:00', 'Piano'],
+          ['p-all', '6:00', 'Tacos']
+        ],
+        15: [
+          ['p-mom', '9a', 'Dentist'],
+          ['p-theo', '3:30', 'Swim']
+        ],
+        16: [
+          ['p-nora', '', 'Library due', 1],
+          ['p-dad', '7p', 'Concert']
+        ],
+        18: [['hol', '', 'Last day of school', 1]],
+        21: [['p-theo', '3:30', 'Swim']],
+        24: [['hol', '', 'Christmas Eve', 1]],
+        25: [['hol', '', 'Christmas', 1]],
+        29: [
+          ['p-mom', '10a', 'Haircut'],
+          ['p-theo', '3:30', 'Swim'],
+          ['p-nora', '4:00', 'Piano'],
+          ['p-dad', '6p', 'Hockey']
+        ],
+        31: [['hol', '', 'New Year’s Eve', 1]]
+      };
+      const cells = [];
+      for (let i = 0; i < 2; i++) cells.push({ n: 29 + i, out: 1 });
+      for (let d = 1; d <= 31; d++) cells.push({ n: d });
+      for (let d = 1; cells.length < 35; d++) cells.push({ n: d, out: 1 });
+      const w = document.getElementById('wgrid');
+      const tg = document.getElementById('tgrid');
+      const p = document.getElementById('pgrid');
+      for (const c of cells) {
+        const evs = (!c.out && EV[c.n]) || [];
+        const today = !c.out && c.n === 14;
+        const shown = evs.slice(0, 3);
+        w.insertAdjacentHTML(
+          'beforeend',
+          `<div class="d${c.out ? ' out' : ''}${today ? ' today' : ''}"><span class="n">${c.n}</span>` +
+            shown
+              .map(([who, t, name, all]) =>
+                who === 'hol'
+                  ? `<div class="ev hol p-all">${name}</div>`
+                  : `<div class="ev ${who}${all ? ' all' : ''}">${t ? `<span class="t">${t}</span>` : ''}${name}</div>`
+              )
+              .join('') +
+            (evs.length > 3 ? `<div class="more">+${evs.length - 3} more</div>` : '') +
+            '</div>'
+        );
+        tg.insertAdjacentHTML('beforeend', w.lastElementChild.outerHTML);
+        p.insertAdjacentHTML(
+          'beforeend',
+          `<div class="pd${c.out ? ' out' : ''}${today ? ' today' : ''}${!c.out && c.n === 15 ? ' sel' : ''}"><span class="n">${c.n}</span>` +
+            `<span class="dots">${evs
+              .slice(0, 4)
+              .map(
+                ([who]) =>
+                  `<i class="${who === 'hol' ? 'p-all' : who}" ${who === 'hol' ? 'style="background:var(--hol)"' : ''}></i>`
+              )
+              .join('')}</span></div>`
+        );
+      }
+    </script>
+  </body>
+</html>

@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | main.ts (the start)
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-06
+ Updated:   2026-12-15
 
  Purpose:
      Family Chalk Planner: a chalkboard-style family wall calendar. This
@@ -104,6 +104,12 @@
                                   once).
 
                                   Kids' stickers (kids.ts).
+
+ 1.6.0    2026-12-15   joshua    The family's colors for the calendar's
+                        claude    events.
+
+ 1.6.0    2026-12-15   joshua    Home Assistant alerts.
+                        claude
 ===============================================================================
 */
 
@@ -146,6 +152,7 @@ import * as pantry from './pantry.ts';
 import * as media from './media.ts';
 import { makeHomeAssistant } from './homeassistant.ts';
 import * as haTodos from './ha-todos.ts';
+import * as haAlerts from './haalerts.ts';
 import * as webclip from './webclip.ts';
 import * as photos from './photos/photos.ts';
 import * as pages from './pages.ts';
@@ -407,6 +414,7 @@ registerCalendarRoutes({
   kvGet,
   kvSet,
   outage,
+  people: () => choresOf.people(), // (set up further down: only asked once a month is shown)
   status: () => {
     const c = cfg.calendar;
     if (c.provider === 'google') {
@@ -471,7 +479,7 @@ lunch.setup({
 // 🏠 the Home Assistant page's settings
 hapage.setup({ app, kv, broadcast });
 const jarsOf = jars.setup({ app, db, broadcast });
-chores.setup({
+const choresOf = chores.setup({
   app,
   reward: jarsOf.reward,
   broadcast,
@@ -483,6 +491,7 @@ chores.setup({
 });
 // the Home Assistant app: its to-do lists on the Chores page
 haTodos.setup({ app, ha, lists: cfg.haTodoLists, broadcast });
+haAlerts.setup({ app, ha, rules: cfg.haAlerts, broadcast });
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ----------------- //

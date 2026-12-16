@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Shared types | chores.ts
 ===============================================================================
- Version:   1.4.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
- Updated:   2026-11-28
+ Updated:   2026-12-15
 
  Purpose:
      Chores as the server stores them and the screens show them. Shared by
@@ -21,6 +21,12 @@
 
  1.4.0     2026-11-28   joshua    Routines (morning, bedtime) with a time and
                         claude    a picture for each step; streaks.
+
+ 1.6.0    2026-12-15   joshua    Each person's color; whose turn a chore that
+                        claude    rotates is.
+
+ 1.6.0    2026-12-15   joshua    The chore chart's days in the chores view.
+                        claude
 ===============================================================================
 */
 
@@ -36,6 +42,7 @@ export interface Person {
   id: string;
   name: string;
   kid?: boolean;
+  color?: string; // '#rrggbb': their color on the board (their events, their chores); unset: one from PERSON_COLORS
 }
 
 export interface Chore {
@@ -45,9 +52,27 @@ export interface Chore {
   every: Every;
   times: number; // how many times per day / week / month (1-7)
   each?: boolean; // with several people: everyone does their own
+  rotate?: boolean; // with several people: they take turns, one each day / week / month, in this order
   routine?: Routine; // a daily chore: a step of this routine, in order
   at?: string; // 'HH:MM': when (routine steps are in this order)
   icon?: string; // a picture from ⭐ Pictures (its name), for kids who can't read yet
+}
+
+// what a person's color is when none was picked: chalk colors, in the order people are listed
+export const PERSON_COLORS = ['#e8a35c', '#a9d8a0', '#9cc9e6', '#b49ce0', '#f6b3cb', '#f2d479', '#f7a1a1', '#c9b47a'];
+export const colorOf = (people: Person[], id: string) => {
+  const i = people.findIndex(p => p.id === id);
+  return i < 0 ? undefined : people[i].color || PERSON_COLORS[i % PERSON_COLORS.length];
+};
+
+// whose turn a chore that rotates is, in a period: the people in order, one period each, counted from 1970
+// (so every screen agrees, and it moves on by itself)
+export function whoseTurn(c: Chore, period: string): string {
+  const n =
+    c.every === 'month'
+      ? Number(period.slice(0, 4)) * 12 + Number(period.slice(5, 7)) - 1
+      : Math.round(Date.parse(period + 'T00:00:00Z') / 864e5 / (c.every === 'week' ? 7 : 1));
+  return c.who[((n % c.who.length) + c.who.length) % c.who.length];
 }
 
 export interface ChoreList {
@@ -69,7 +94,10 @@ export type Periods = Record<Every, string>;
 // ------------------------ //
 // What GET /api/chores sends: each chore with how far along it is this      //
 // period                                                                    //
-export type ChoreProgress = Chore & ({ done: number; by: string | null } | { doneEach: Record<string, number> });
+// (a chore that rotates: who is just whose turn it is now, everyone all of them)
+export type ChoreProgress = Chore & { everyone?: string[] } & (
+    { done: number; by: string | null } | { doneEach: Record<string, number> }
+  );
 
 export interface ChoresView {
   people: Person[];
@@ -77,6 +105,7 @@ export interface ChoresView {
   chores: ChoreProgress[];
   mine: string | null; // on a kid's tablet: whose it is
   streaks: Record<string, number>; // 'person:routine' -> days in a row it was finished (from today or yesterday)
+  chart?: Record<string, string[]>; // 'person:chore' -> the days this week a daily chore was done
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Minimal layout — mockup</title>
+    <style>
+      @font-face {
+        font-family: 'Kalam';
+        font-weight: 400;
+        src: url('../../../node_modules/@fontsource/kalam/files/kalam-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Kalam';
+        font-weight: 700;
+        src: url('../../../node_modules/@fontsource/kalam/files/kalam-latin-700-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Dancing Script';
+        font-weight: 700;
+        src: url('../../../node_modules/@fontsource/dancing-script/files/dancing-script-latin-700-normal.woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px;
+        background: #e9e6df;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: #222;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      .note {
+        margin: 0 0 22px;
+        color: #555;
+        font-size: 14px;
+        max-width: 1500px;
+        line-height: 1.45;
+      }
+      .row {
+        display: flex;
+        gap: 28px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .cap {
+        font-size: 13px;
+        color: #444;
+        margin: 8px 0 0;
+        max-width: 520px;
+        line-height: 1.4;
+      }
+      .cap b {
+        color: #111;
+      }
+
+      /* ---------- the board's own chalk ---------- */
+      .chalk {
+        --chalk: #edeae0;
+        --dim: rgba(237, 234, 224, 0.62);
+        --faint: rgba(237, 234, 224, 0.28);
+        --line: rgba(201, 180, 122, 0.42);
+        --pink: #f6b3cb;
+        --yellow: #f2d479;
+        --blue: #9cc9e6;
+        --green: #a9d8a0;
+        --orange: #e8a35c;
+        --purple: #b49ce0;
+        --red: #f7a1a1;
+        color: var(--chalk);
+        font-family: 'Kalam', cursive;
+        background:
+          radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.06), transparent 55%),
+          radial-gradient(ellipse at 75% 80%, rgba(255, 255, 255, 0.045), transparent 50%),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
+          #1b1d1b;
+      }
+      .chalk .txt {
+        text-shadow: 0 0 1px rgba(237, 234, 224, 0.35);
+      }
+      .p-nora {
+        --p: var(--orange);
+      }
+      .p-theo {
+        --p: var(--green);
+      }
+      .p-mom {
+        --p: var(--purple);
+      }
+      .p-dad {
+        --p: var(--blue);
+      }
+      .p-all {
+        --p: var(--chalk);
+      }
+      .frame {
+        border: 12px solid #4a3320;
+        border-radius: 22px;
+        box-shadow:
+          inset 0 0 0 2px #2e2014,
+          0 10px 30px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* ---------- small tablet, standing up ---------- */
+      .tab {
+        width: 744px;
+        height: 1133px;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 14px 20px 4px;
+      }
+      header h2 {
+        margin: 0;
+        font:
+          700 44px/1 'Dancing Script',
+          cursive;
+        color: var(--pink);
+      }
+      header .wx {
+        margin-left: auto;
+        color: var(--dim);
+        font-size: 17px;
+      }
+      .wk {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        color: var(--yellow);
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        padding: 4px 0 2px 6px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: 1fr;
+        border-top: 1.5px solid var(--line);
+        border-left: 1.5px solid var(--line);
+        flex: 1;
+      }
+      .d {
+        border-right: 1.5px solid var(--line);
+        border-bottom: 1.5px solid var(--line);
+        padding: 2px 5px;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 13.5px;
+        line-height: 1.25;
+      }
+      .d .n {
+        font-weight: 700;
+        font-size: 15px;
+        display: inline-block;
+        min-width: 26px;
+        text-align: center;
+        color: var(--yellow);
+      }
+      .d.out {
+        opacity: 0.35;
+      }
+      .d.today .n {
+        border: 2px solid var(--pink);
+        border-radius: 50% 45% 52% 48%;
+        color: var(--pink);
+      }
+      .ev {
+        display: flex;
+        gap: 4px;
+        align-items: baseline;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--p);
+      }
+      .ev .t {
+        opacity: 0.75;
+      }
+      .ev.all {
+        border-bottom: 2px solid var(--p);
+        padding-bottom: 0;
+      }
+      .ev.hol {
+        color: var(--red);
+      }
+      .more {
+        color: var(--dim);
+        font-size: 12px;
+      }
+      .month {
+        height: 560px;
+        display: flex;
+        flex-direction: column;
+        padding: 0 14px;
+      }
+      .below {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 22px;
+        padding: 14px 20px 0;
+        overflow: hidden;
+      }
+      .below h3,
+      .side h3 {
+        margin: 0 0 4px;
+        font:
+          700 26px/1.1 'Dancing Script',
+          cursive;
+        color: var(--pink);
+      }
+      .li {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        font-size: 18px;
+        padding: 2px 0;
+        border-bottom: 1px dashed var(--faint);
+      }
+      .li .t {
+        color: var(--dim);
+        width: 70px;
+        flex: none;
+      }
+      .li .who {
+        margin-left: auto;
+        color: var(--p);
+        font-size: 15px;
+      }
+      .li .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--p);
+        flex: none;
+        transform: translateY(-2px);
+      }
+      .tag {
+        font-size: 14px;
+        color: var(--green);
+        border: 1.5px solid var(--green);
+        border-radius: 12px;
+        padding: 0 8px;
+        margin-left: 8px;
+      }
+      .chk {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 18px;
+        padding: 2px 0;
+      }
+      .box {
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--chalk);
+        border-radius: 4px 5px 3px 6px;
+        flex: none;
+        position: relative;
+      }
+      .chk.done .box::after {
+        content: '✓';
+        position: absolute;
+        left: 2px;
+        top: -9px;
+        font-size: 22px;
+        color: var(--green);
+      }
+      .chk.done span:last-child {
+        color: var(--dim);
+        text-decoration: line-through;
+        text-decoration-color: var(--faint);
+      }
+      .acts {
+        position: absolute;
+        right: 18px;
+        bottom: 88px;
+        display: flex;
+        gap: 10px;
+      }
+      .pill {
+        font:
+          700 18px 'Kalam',
+          cursive;
+        color: var(--chalk);
+        background: rgba(0, 0, 0, 0.45);
+        border: 2px solid var(--line);
+        border-radius: 22px;
+        padding: 6px 16px;
+      }
+      .pill.go {
+        color: #1b1d1b;
+        background: var(--yellow);
+        border-color: var(--yellow);
+      }
+      .cork {
+        height: 70px;
+        background:
+          radial-gradient(circle at 20% 40%, #b8875a 0 1px, transparent 2px) 0 0/9px 9px,
+          #a87b50;
+        border-top: 3px solid #4a3320;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        font:
+          700 15px 'Kalam',
+          cursive;
+        color: #2b1d10;
+      }
+      .cork span {
+        background: rgba(255, 250, 240, 0.85);
+        border-radius: 18px;
+        padding: 4px 14px;
+        box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+      }
+      .cork span.on {
+        outline: 3px solid var(--pink);
+      }
+
+      /* ---------- small tablet, sideways ---------- */
+      .wide {
+        width: 1133px;
+        height: 744px;
+        display: grid;
+        grid-template-columns: 1fr 300px;
+      }
+      .wide .main {
+        display: flex;
+        flex-direction: column;
+        padding: 0 0 12px 14px;
+        min-width: 0;
+      }
+      .wide .main header {
+        padding: 12px 6px 4px;
+      }
+      .side {
+        border-left: 1.5px solid var(--line);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .clock {
+        font:
+          700 52px/1 'Kalam',
+          cursive;
+      }
+      .sub {
+        color: var(--dim);
+        font-size: 17px;
+      }
+
+      /* ---------- the full board, for comparison (a sketch) ---------- */
+      .full {
+        width: 560px;
+        height: 380px;
+        padding: 10px;
+        display: grid;
+        grid-template-columns: 1fr 140px;
+        gap: 10px;
+      }
+      .full .m {
+        display: flex;
+        flex-direction: column;
+      }
+      .full h2 {
+        margin: 0 0 4px;
+        text-align: center;
+        font: 700 40px/1 'Dancing Script';
+        color: var(--pink);
+        text-shadow: 0 0 8px rgba(246, 179, 203, 0.4);
+      }
+      .full .grid .d {
+        font-size: 9px;
+      }
+      .full .grid .d .n {
+        font-size: 10px;
+      }
+      .doodle {
+        position: absolute;
+        font-size: 30px;
+        opacity: 0.85;
+      }
+      .notes {
+        border: 1.5px solid var(--line);
+        border-radius: 8px;
+        padding: 6px;
+        font-size: 12px;
+      }
+      .notes h4 {
+        margin: 0;
+        font: 700 18px 'Dancing Script';
+        color: var(--yellow);
+      }
+      .photo {
+        height: 92px;
+        border-radius: 4px;
+        background: linear-gradient(135deg, #7aa3c4, #d9b48f);
+        margin-bottom: 8px;
+        border: 4px solid #f3efe6;
+        transform: rotate(-3deg);
+      }
+
+      /* settings card, in the board's own chalk look */
+      .set {
+        width: 440px;
+        padding: 18px 20px;
+        border-radius: 16px;
+        font-size: 17px;
+      }
+      .set h4 {
+        margin: 0 0 8px;
+        font: 700 30px 'Dancing Script';
+        color: var(--pink);
+      }
+      .set b {
+        color: var(--yellow);
+        font-weight: 700;
+      }
+      .set .opt {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 6px 0 12px;
+      }
+      .set .opt span {
+        padding: 4px 14px;
+        border-radius: 18px;
+        border: 2px solid var(--line);
+      }
+      .set .opt span.on {
+        border-color: var(--yellow);
+        color: var(--yellow);
+        background: rgba(242, 212, 121, 0.12);
+      }
+      .set .hint {
+        color: var(--dim);
+        font-size: 15px;
+        line-height: 1.35;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Minimal: the chalkboard, simplified (an idea from Jon Schiavi)</h1>
+    <p class="note">
+      Minimal is a <b>layout</b>, not a different look: the same slate, chalk letters and chalk colors, with the
+      decorations set aside and everything arranged to be read and used at a glance on a small tablet. It's an option
+      per screen (⚙️ Settings → 🖥️ This screen); every screen stays the full board unless you pick it. A
+      <b>Plain</b> look (system letters, flat colors) is kept as an option for anyone who wants it; the default is the
+      same look as the main board.
+    </p>
+
+    <div class="row">
+      <div>
+        <div class="frame">
+          <div class="tab chalk" style="position: relative">
+            <header>
+              <h2>December</h2>
+              <span class="wx txt">☀︎ 41° · rain tonight</span>
+            </header>
+            <div class="month">
+              <div class="wk">
+                <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span
+                ><span>SAT</span>
+              </div>
+              <div class="grid" id="g1"></div>
+            </div>
+            <div class="below txt">
+              <div>
+                <h3>Today</h3>
+                <div class="li p-theo">
+                  <span class="t">3:30</span><span class="dot"></span>Swim practice<span class="who">Theo</span>
+                </div>
+                <div class="li p-nora">
+                  <span class="t">4:00</span><span class="dot"></span>Piano<span class="who">Nora</span>
+                </div>
+                <div class="li p-all"><span class="t">6:00</span><span class="dot"></span>Tacos 🌮</div>
+                <h3 style="margin-top: 12px">Tomorrow <span class="tag">🗑 Trash</span></h3>
+                <div class="li p-mom">
+                  <span class="t">9:00</span><span class="dot"></span>Dentist<span class="who">Mom</span>
+                </div>
+                <div class="li p-theo">
+                  <span class="t">3:30</span><span class="dot"></span>Swim practice<span class="who">Theo</span>
+                </div>
+              </div>
+              <div>
+                <h3>Chores · 3 of 5</h3>
+                <div class="chk done"><span class="box"></span><span>Feed the cat · Theo</span></div>
+                <div class="chk done"><span class="box"></span><span>Dishwasher · Nora</span></div>
+                <div class="chk"><span class="box"></span><span>Take out trash · Dad</span></div>
+                <div class="chk"><span class="box"></span><span>Homework · Theo</span></div>
+                <h3 style="margin-top: 12px">Meals</h3>
+                <div class="li"><span class="t">Tue</span>Pasta night</div>
+                <div class="li"><span class="t">Wed</span>Leftovers</div>
+              </div>
+            </div>
+            <div class="acts"><span class="pill">✍️ Write in</span><span class="pill go">+ Add event</span></div>
+            <div class="cork">
+              <span>☰ Menu</span><span class="on">📅 Calendar</span><span>✅ Chores</span><span>🍽️ Meals</span>
+            </div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>Jon's small tablet standing up (744 × 1133), Minimal, same look as the board.</b> The whole month on top in
+          chalk, each person's events in their chalk color, today circled in pink. Underneath: today and tomorrow, the
+          chores to tick off, the meal plan. The cork at the bottom and the buttons are the board's own.
+        </p>
+      </div>
+
+      <div>
+        <div class="set chalk frame" style="border-width: 8px">
+          <h4>This screen</h4>
+          <b>Layout</b>
+          <div class="opt"><span>🖼️ Full board</span><span class="on">▤ Minimal</span></div>
+          <div class="hint" style="margin-bottom: 10px">
+            Minimal: the month, today, chores and meals, arranged for a small screen. Drawings, stickers, the border and
+            photos are set aside on this screen only; nothing is deleted.
+          </div>
+          <b>Look</b>
+          <div class="opt"><span class="on">🖍️ Same as the board</span><span>▭ Plain</span></div>
+          <div class="hint" style="margin-bottom: 10px">
+            Same as the board follows the main board's style, fonts and colors (🎨 Board style). Plain uses simple
+            letters and flat colors.
+          </div>
+          <b>On a phone</b>
+          <div class="opt"><span class="on">Minimal by itself</span><span>Never</span></div>
+          <div class="hint">Every tablet and the wall stay the full board unless you pick Minimal for them.</div>
+        </div>
+        <p class="cap">
+          <b>Where it's chosen.</b> Two separate choices: the layout (Full board or Minimal) and the look (Same as the
+          board, the default, or Plain). Minimal follows 🎨 Board style, so a font or color picked there shows here too.
+        </p>
+
+        <div style="margin-top: 26px">
+          <div class="frame" style="border-width: 8px">
+            <div class="full chalk" style="position: relative">
+              <div class="m">
+                <h2>December</h2>
+                <div class="wk" style="font-size: 8px">
+                  <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span
+                  ><span>SAT</span>
+                </div>
+                <div class="grid" id="g3"></div>
+              </div>
+              <div>
+                <div class="photo"></div>
+                <div class="notes">
+                  <h4>Notes</h4>
+                  Grandma's flight 2:15 · Bring cookies Friday
+                </div>
+              </div>
+              <span class="doodle" style="left: 14px; top: 6px">🎄</span
+              ><span class="doodle" style="left: 350px; top: 4px">❄️</span
+              ><span class="doodle" style="left: 300px; top: 330px">⛄</span>
+            </div>
+          </div>
+          <p class="cap">
+            <b>The full board, for comparison</b> (a sketch): the title lettering, drawings, stickers, photos and the
+            Notes column. That's what the wall and the family tablet keep.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 30px">
+      <div>
+        <div class="frame">
+          <div class="wide chalk">
+            <div class="main">
+              <header>
+                <h2>December</h2>
+                <span class="wx txt">☀︎ 41° · rain tonight</span>
+              </header>
+              <div class="wk">
+                <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span
+                ><span>SAT</span>
+              </div>
+              <div class="grid" id="g2"></div>
+            </div>
+            <div class="side txt">
+              <div>
+                <div class="clock">4:12</div>
+                <div class="sub">Monday, December 14</div>
+              </div>
+              <div>
+                <h3>Today</h3>
+                <div class="li p-theo"><span class="t">3:30</span><span class="dot"></span>Swim practice</div>
+                <div class="li p-nora"><span class="t">4:00</span><span class="dot"></span>Piano</div>
+                <div class="li p-all"><span class="t">6:00</span><span class="dot"></span>Tacos</div>
+              </div>
+              <div>
+                <h3>Chores · 3 of 5</h3>
+                <div class="chk done"><span class="box"></span><span>Feed the cat</span></div>
+                <div class="chk done"><span class="box"></span><span>Dishwasher</span></div>
+                <div class="chk"><span class="box"></span><span>Take out trash</span></div>
+              </div>
+              <div>
+                <h3>Meals</h3>
+                <div class="li"><span class="t">Tue</span>Pasta night</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="cap">
+          <b>The same tablet sideways (1133 × 744).</b> The month with a Today column at the right: the clock, today's
+          events, chores, the meal plan.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const EV = {
+        1: [['p-nora', '', 'Library books', 1]],
+        3: [['p-theo', '3:30', 'Swim']],
+        4: [['p-mom', '7p', 'Book club']],
+        7: [['p-dad', '8a', 'Car service']],
+        8: [
+          ['p-theo', '3:30', 'Swim'],
+          ['p-nora', '4:00', 'Piano']
+        ],
+        10: [['p-theo', '3:30', 'Swim']],
+        11: [['p-all', '', 'Grandma visits', 1]],
+        12: [
+          ['p-all', '', 'Grandma visits', 1],
+          ['p-nora', '1p', 'Bday party']
+        ],
+        14: [
+          ['p-theo', '3:30', 'Swim'],
+          ['p-nora', '4:00', 'Piano'],
+          ['p-all', '6:00', 'Tacos']
+        ],
+        15: [
+          ['p-mom', '9a', 'Dentist'],
+          ['p-theo', '3:30', 'Swim']
+        ],
+        16: [
+          ['p-nora', '', 'Library due', 1],
+          ['p-dad', '7p', 'Concert']
+        ],
+        18: [['hol', '', 'Last day of school', 1]],
+        21: [['p-theo', '3:30', 'Swim']],
+        24: [['hol', '', 'Christmas Eve', 1]],
+        25: [['hol', '', 'Christmas', 1]],
+        29: [
+          ['p-mom', '10a', 'Haircut'],
+          ['p-theo', '3:30', 'Swim'],
+          ['p-nora', '4:00', 'Piano'],
+          ['p-dad', '6p', 'Hockey']
+        ],
+        31: [['hol', '', 'New Year’s Eve', 1]]
+      };
+      const cells = [];
+      for (let i = 0; i < 2; i++) cells.push({ n: 29 + i, out: 1 });
+      for (let d = 1; d <= 31; d++) cells.push({ n: d });
+      for (let d = 1; cells.length < 35; d++) cells.push({ n: d, out: 1 });
+      for (const [id, max] of [
+        ['g1', 3],
+        ['g2', 3],
+        ['g3', 2]
+      ]) {
+        const g = document.getElementById(id);
+        for (const c of cells) {
+          const evs = (!c.out && EV[c.n]) || [];
+          g.insertAdjacentHTML(
+            'beforeend',
+            `<div class="d txt${c.out ? ' out' : ''}${!c.out && c.n === 14 ? ' today' : ''}"><span class="n">${c.n}</span>` +
+              evs
+                .slice(0, max)
+                .map(([who, t, name, all]) =>
+                  who === 'hol'
+                    ? `<div class="ev hol">${name}</div>`
+                    : `<div class="ev ${who}${all ? ' all' : ''}">${t ? `<span class="t">${t}</span>` : ''}${name}</div>`
+                )
+                .join('') +
+              (evs.length > max ? `<div class="more">+${evs.length - max} more</div>` : '') +
+              '</div>'
+          );
+        }
+      }
+    </script>
+  </body>
+</html>

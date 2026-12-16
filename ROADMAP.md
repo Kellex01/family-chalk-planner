@@ -38,14 +38,13 @@ Small fixes, then the posts asking people to try the board.
 - **Then ask for testers:** posts on r/selfhosted and r/homeassistant and in the Home Assistant forum (drafts
   are ready), and ask to be listed in awesome-selfhosted and on Immich's community projects page.
 
-## 1.6.0 — Home Assistant alerts and rotating chores
-- **Home Assistant alerts on the board:** a doorbell snapshot, the garage left open, the laundry finished, and
-  who's home. Through the Home Assistant app, which already reads Home Assistant (calendars, to-do lists,
-  motion sensors). Open: whether an alert interrupts the board or waits in a corner; and whether Docker
-  installs can use it too, with a Home Assistant token.
-- **Chores that rotate:** the dishes go to a different kid each week, by themselves.
-- **More from the Home Assistant OS test:** update from the previous release with events, chores and drawings
-  on the board, and check nothing is lost; and a Home Assistant user who isn't an admin.
+## 1.6.0 — Planner touches, Home Assistant alerts and rotating chores
+Done: alerts in the Notes column (they wait, never interrupt), chores that rotate, the chore chart, writing in the
+month, the 6 month outlook, and an update test from a full 1.5 database. Still open:
+- **More Home Assistant alerts:** a doorbell's snapshot (a camera picture through the app), and whether Docker
+  installs can use alerts too, with a Home Assistant token.
+- **More from the Home Assistant OS test:** update the app itself from the previous release on a real HAOS with
+  events, chores and drawings on the board; and a Home Assistant user who isn't an admin, there.
 
 ## Later
 Ideas, not yet planned:

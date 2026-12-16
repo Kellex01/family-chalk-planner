@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | extras.ts
 ===============================================================================
- Version:   1.4.3
- Author:    Joshua D. Miller, Colby Way, Claude
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-06
- Updated:   2026-12-01
+ Updated:   2026-12-15
 
  Purpose:
      The top of the Notes column: weather (Open-Meteo, no account needed)
@@ -20,11 +20,23 @@
            week?: up to 3 of RIGHT_PAGES (the week; unset: the month's),
            off?: ['month' | 'week'] (the column left off there) }
 
+     And what this family calls each section ("School lunch" in place of
+     "Meal Plan"). The board's, not each screen's: a section is the same
+     thing on the board, in the Notes column, under the week and in the
+     lists that pick them. A section nobody renamed keeps its built-in
+     name, which still follows the board's language.
+       kv 'sectionnames'  { 'meals': 'School lunch', ... }
+           (the keys are shared/spaces.ts's SECTIONS; a name is at most
+           NAME_MAX characters, one line, and never translated)
+
  Routes:
      GET    /api/extras
      POST   /api/trash
      POST   /api/notes
      POST   /api/right-pages
+     POST   /api/section-names
+     GET    /api/monthnotes
+     POST   /api/monthnotes
 
  Used by:
      server/main.ts
@@ -57,11 +69,23 @@
                                   fails (1 minute, doubling up to 10): every
                                   screen asking again kept a busy Open-Meteo
                                   turning the home away.
+
+ 1.6.0    2026-12-04   jon       What this family calls each section, kept for
+                        joshua    the whole board (kv 'sectionnames'), on
+                        claude    /api/extras and saved by /api/section-names.
+
+ 1.6.0    2026-12-15   joshua    📝 This month's notes (/api/monthnotes), a
+                        claude    page for the Notes column.
+
+ 1.6.0    2026-12-15   joshua    Keys a screen sends are checked against the
+                        claude    board's own (CodeQL).
 ===============================================================================
 */
 
 import type { Express } from 'express';
 import { addDays, isDate } from './dates.ts';
+import { cleanNames, SECTIONS } from '../shared/spaces.ts';
+import type { SectionNames } from '../shared/spaces.ts';
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
 // ----------------------------------- //
@@ -85,7 +109,8 @@ export const RIGHT_PAGES = [
   'today',
   'photos',
   'timers',
-  'pantry'
+  'pantry',
+  'monthnotes'
 ];
 type NotesView = 'month' | 'week';
 interface NotesCfg {
@@ -373,13 +398,45 @@ export function setup({
     return { title: 'Trash', days: t.i, label: label(t, 'cans'), sub: `♻️ Recycling ${when(rc)}`, cfg };
   }
 
+  // ------------------------------------ //
+  // | What this family calls a section | //
+  // ------------------------------------ //
+  // "School lunch" in place of "Meal Plan". One name per section, the       //
+  // board's and not each screen's, because a section is the same thing      //
+  // wherever it shows: on the board, in the Notes column, under the week    //
+  // and in the lists that pick them. A section nobody renamed keeps its     //
+  // built-in name, which still follows the board's language.                //
+  const sectionNames = (): SectionNames => (kvGet('sectionnames') as SectionNames | null) || {};
+  function saveSectionNames(body: unknown) {
+    const given = cleanNames(body);
+    if (!given) return null;
+    // only the sections sent are changed, so one card can save one name; an empty
+    // name (or the built-in one typed back in) drops it and the built-in returns
+    const next = { ...sectionNames() };
+    for (const k of Object.keys(SECTIONS)) {
+      if (!Object.hasOwn(body as object, k)) continue;
+      if (given[k]) next[k] = given[k];
+      else delete next[k];
+    }
+    kvSet('sectionnames', next);
+    broadcast('extras', {});
+    return next;
+  }
+
   // ---------------------- //
   // | Everything at once | //
   // ---------------------- //
   app.get('/api/extras', async (_req, res) => {
     const wx = await forecast(); // (the board still works without weather)
     const cfg = trashCfg();
-    res.json({ weather: wx, trash: trash(), trashDay: cfg.day, bins: cfg, notes: notesCfg() });
+    res.json({
+      weather: wx,
+      trash: trash(),
+      trashDay: cfg.day,
+      bins: cfg,
+      notes: notesCfg(),
+      names: sectionNames()
+    });
   });
   app.post('/api/trash', (req, res) => {
     const cfg = cleanTrash(req.body || {});
@@ -387,8 +444,46 @@ export function setup({
     broadcast('extras', {});
     res.json(trash() || { cfg });
   });
+  // ----------------------- //
+  // | This month's notes | //
+  // ----------------------- //
+  // A planner's "this month" box: short lines that belong to a month ("Book //
+  // Nora's checkup", "Field trip money due") and stay with it once it's     //
+  // over. kv 'monthnotes' { 'YYYY-MM': string[] }: the newest 24 months,    //
+  // up to 12 lines of 80 characters each.                                   //
+  const monthNotes = () => (kvGet('monthnotes') as Record<string, string[]> | null) || {};
+  app.get('/api/monthnotes', (req, res) => {
+    const ym = String(req.query.ym || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return res.status(400).json({ error: 'bad month' });
+    res.json({ ym, lines: monthNotes()[ym] || [] });
+  });
+  app.post('/api/monthnotes', (req, res) => {
+    const { ym, lines } = (req.body || {}) as { ym?: unknown; lines?: unknown };
+    if (typeof ym !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(ym) || !Array.isArray(lines))
+      return res.status(400).json({ error: 'bad note' });
+    const clean = lines
+      .map(l =>
+        String(l ?? '')
+          .replace(/[\r\n<>]/g, ' ')
+          .trim()
+          .slice(0, 80)
+      )
+      .filter(Boolean)
+      .slice(0, 12);
+    const all = { ...monthNotes(), [ym]: clean };
+    if (!clean.length) delete all[ym];
+    const keep = Object.keys(all).sort().slice(-24);
+    kvSet('monthnotes', Object.fromEntries(keep.map(k => [k, all[k]])));
+    broadcast('monthnotes', { ym });
+    res.json({ ym, lines: clean });
+  });
   app.post('/api/notes', (req, res) => res.json(saveNotes(req.body || {})));
   app.post('/api/right-pages', (req, res) => res.json(saveNotes(req.body || {})));
+  app.post('/api/section-names', (req, res) => {
+    const names = saveSectionNames(req.body || {});
+    if (!names) return res.status(400).json({ error: 'That name is for a section the board doesn’t have' });
+    res.json({ names });
+  });
 }
 
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

@@ -2,18 +2,18 @@
 ===============================================================================
  Family Chalk Planner | Screens | Pages | Settings.tsx
 ===============================================================================
- Version:   1.5.0
- Author:    Joshua D. Miller, Colby Way, Claude
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Colby Way, Jon Schiavi, Claude
  Created:   2026-11-07
- Updated:   2026-12-06
+ Updated:   2026-12-15
 
  Purpose:
      ⚙️ Settings on the board. Admins also get the calendar (Google
      sign-in and which calendars) and trash day; the rest of the board's
      settings are in the admin console. Everyone signed in: holidays,
-     birthdays, the photos and the overnight slideshow, and the Notes
-     column. Every screen with a menu (a family screen too): 🗓️ Week and
-     🖥️ This screen.
+     birthdays, the photos and the overnight slideshow, the Notes
+     column and 🏷️ Section names. Every screen with a menu (a family
+     screen too): 🗓️ Week and 🖥️ This screen.
 
      A card over the board, its parts down the side, on a wall or family
      screen and a computer (openSettings, shown by the Shell's
@@ -94,13 +94,27 @@
 
                                   This screen: ✍️ the month draws itself in
                                   (on, off, or the board's usual).
+
+ 1.6.0    2026-12-13   jon       🗓️ Week: the spaces under the week arranged
+                        joshua    on a grid (dragged, or moved and resized
+                        claude    with buttons), and what a list too long for
+                                  its space does. 🏷️ Section names: what this
+                                  family calls each part of the board.
+                                  ✍️ Writing in the days: where a bare number's
+                                  morning starts.
+                                  Section names shows its boxes once the
+                                  names have come (typing sooner emptied the
+                                  others).
+
+ 1.6.0    2026-12-15   joshua    This screen: ▤ Minimal's layout and look.
+                        claude
 ===============================================================================
 */
 
 import { NOTES_PAGES, boardCol, setMyCol, useMyCols } from '../lib/notesCol.ts';
 import type { BoardNotes, Col, NotesView } from '../lib/notesCol.ts';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { post } from '../lib/api.ts';
 import { useLive } from '../lib/live.ts';
 import { navigate } from '../lib/nav.ts';
@@ -116,8 +130,23 @@ import { CloseX } from '../ui/Sheet.tsx';
 import { useShell } from '../ui/Shell.tsx';
 import { DOCK_BTNS, DOCK_MAX, MENU_STYLES, QUICK_MAX, setMenuPref, useMenuPref } from '../lib/menuStyle.ts';
 import { setSleeps, useSleeps } from '../lib/countdowns.ts';
-import { SPACES, setWeekFrom, setWeekView, useWeekFrom, useWeekView } from '../lib/weekFrom.ts';
-import type { WeekView } from '../lib/weekFrom.ts';
+import {
+  CELLS_MAX,
+  CELL_MIN_H,
+  CELL_MIN_W,
+  COLS,
+  ROWS,
+  SPACE_KEYS,
+  setWeekFrom,
+  setWeekView,
+  useWeekFrom,
+  useWeekView,
+  weekCells
+} from '../lib/weekFrom.ts';
+import type { Cell, WeekView } from '../lib/weekFrom.ts';
+import { NAME_MAX, sectionLabels, setSectionNames, useSectionNames } from '../lib/sectionNames.tsx';
+import type { SectionNames } from '../lib/sectionNames.tsx';
+import { SECTIONS as ALL_SECTIONS, cleanCells, sectionName } from '../../../shared/spaces.ts';
 import { setHideZoom, useHideZoom } from '../lib/zoomControls.ts';
 import { arrowsDefault, setArrows, useMyArrows } from '../lib/arrows.ts';
 import { setMonthIn, useMonthIn } from '../lib/monthDrawsIn.ts';
@@ -125,6 +154,7 @@ import { IDLE_AFTER, setIdleOff, useIdleOff, type IdleOff } from '../lib/idleOff
 import { BACK_AFTER, setBackAfter, useBackAfter } from '../lib/swipePages.ts';
 import { OFF_MODES, setOffHours, useOffHours } from '../lib/offHours.ts';
 import { setBoardFit, useBoardFit } from '../lib/boardFit.ts';
+import { setMinimal, useMinimalPref } from '../lib/minimal.ts';
 import { LANGUAGES, setLanguage, useLanguage } from '../lib/lang.ts';
 import { languageName } from '../../../shared/languages.ts';
 import type { Lang } from '../lib/lang.ts';
@@ -147,7 +177,19 @@ import './settings.css';
 // the board's parts, 🗓️ Week and 🖥️ This screen every screen with a menu   //
 // (a family screen too).                                                    //
 export type SectionId =
-  'calendar' | 'holidays' | 'birthdays' | 'lunch' | 'ha' | 'photos' | 'hours' | 'trash' | 'notes' | 'week' | 'screen';
+  | 'calendar'
+  | 'holidays'
+  | 'birthdays'
+  | 'lunch'
+  | 'ha'
+  | 'photos'
+  | 'hours'
+  | 'trash'
+  | 'notes'
+  | 'week'
+  | 'names'
+  | 'writing'
+  | 'screen';
 interface Section {
   id: SectionId;
   icon: string;
@@ -170,6 +212,8 @@ export const SECTIONS: Section[] = [
   { id: 'trash', icon: '🗑️', title: 'Trash', show: isAdmin, El: () => <Trash /> },
   { id: 'notes', icon: '🗒️', title: 'Notes column', show: editor, El: () => <RightColumn /> },
   { id: 'week', icon: '🗓️', title: 'Week', show: screen, El: () => <WeekPart /> },
+  { id: 'names', icon: '🏷️', title: 'Section names', show: editor, El: () => <SectionNamesPart /> },
+  { id: 'writing', icon: '✍️', title: 'Writing in the days', show: editor, El: () => <WritingPart /> },
   { id: 'screen', icon: '🖥️', title: 'This screen', show: screen, El: () => <ThisScreen /> }
 ];
 // an admin signed in on the board, but not in the admin console: the calendar and trash day wait for that
@@ -1394,6 +1438,7 @@ function ThisScreen() {
   const signedIn = !!shell.who?.user;
   const fit = useBoardFit();
   const lang = useLanguage();
+  const mini = useMinimalPref();
   return (
     <Card title="This screen" id="thisScreen">
       {shell.kind === 'cork' && (
@@ -1484,6 +1529,65 @@ function ThisScreen() {
           onChange={v => void setLanguage(v === 'board' ? null : (v as Lang))}
         />
       )}
+      {/* ▤ Minimal, an idea from Jon Schiavi (lib/minimal.ts) */}
+      <h4>Layout</h4>
+      <Segs
+        label="Layout"
+        value={mini.layout === 'minimal' ? 'minimal' : 'full'}
+        options={[
+          ['full', '🖼️ Full board'],
+          ['minimal', '▤ Minimal']
+        ]}
+        onChange={v => void setMinimal({ layout: v === 'minimal' ? 'minimal' : 'auto' }, mini)}
+      />
+      <p className="dim small">
+        Minimal: the month and today at a glance for a small screen, with everything the board does. Drawings, stickers,
+        the border and photos are set aside on this screen, never changed.
+      </p>
+      {mini.layout === 'minimal' ? (
+        <>
+          <Segs
+            label="Look"
+            value={mini.look}
+            options={[
+              ['board', '🖍️ Same as the board'],
+              ['plain', '▭ Plain']
+            ]}
+            onChange={v => void setMinimal({ look: v }, mini)}
+          />
+          {mini.look === 'plain' && (
+            <Segs
+              label="Plain’s colors"
+              value={mini.colors}
+              options={[
+                ['system', 'Like the device'],
+                ['light', 'Light'],
+                ['dark', 'Dark']
+              ]}
+              onChange={v => void setMinimal({ colors: v }, mini)}
+            />
+          )}
+        </>
+      ) : (
+        <Segs
+          label="On a phone"
+          value={mini.layout === 'auto' ? 'auto' : 'never'}
+          options={[
+            ['auto', '▤ Minimal by itself'],
+            ['never', 'Never']
+          ]}
+          onChange={v => void setMinimal({ layout: v === 'auto' ? 'auto' : 'full' }, mini)}
+        />
+      )}
+      <Segs
+        label="A phone opens on"
+        value={mini.start}
+        options={[
+          ['list', 'The List'],
+          ['month', 'The month']
+        ]}
+        onChange={v => void setMinimal({ start: v }, mini)}
+      />
       <h4>The board on this screen</h4>
       <label className="check">
         <input
@@ -1632,13 +1736,16 @@ function ThisScreen() {
 // | The week | //
 // ------------ //
 // 🗓️ Week on this screen: from the board's first day, or from today; the  //
-// whole height, or Split View and what goes under the week.                 //
+// whole height, or Split View, what goes under the week, how the spaces    //
+// are arranged, and what a list too long for its space does.               //
 function WeekPart() {
   const weekFrom = useWeekFrom();
   const view = useWeekView();
+  const names = useSectionNames();
+  const spaces = sectionLabels(SPACE_KEYS, names);
   const first = DAY_NAMES[useLive<{ weekStart?: number }>('api/today', ['calendar']).data?.weekStart || 0];
   const [err, setErr] = useState('');
-  const change = (c: Partial<WeekView>) => {
+  const change = (c: Partial<WeekView> | { cells: null }) => {
     setErr('');
     setWeekView(c).catch(e => setErr((e as Error).message));
   };
@@ -1667,18 +1774,47 @@ function WeekPart() {
       {view.split && (
         <>
           <p className="dim small">
-            The week across the top, and one or two things under it. The Notes column shows the weather, trash day and
+            The week across the top, and the spaces you pick under it. The Notes column shows the weather, trash day and
             countdowns.
           </p>
-          <h4>Under the week, on the left</h4>
-          <Segs label="Under the week, on the left" value={view.a} options={SPACES} onChange={a => change({ a })} />
-          <h4>And on the right</h4>
+          {view.cells ? (
+            <>
+              <h4>The spaces</h4>
+              <WeekLayout cells={view.cells} names={names} onChange={cells => change({ cells })} onErr={setErr} />
+              <Btn onClick={() => change({ cells: null })}>↩︎ Back to two spaces side by side</Btn>
+            </>
+          ) : (
+            <>
+              <h4>Under the week, on the left</h4>
+              <Segs label="Under the week, on the left" value={view.a} options={spaces} onChange={a => change({ a })} />
+              <h4>And on the right</h4>
+              <Segs
+                label="Under the week, on the right"
+                value={view.b}
+                options={[['none', 'Nothing (the left one is wider)'], ...spaces.filter(([v]) => v !== view.a)]}
+                onChange={b => change({ b })}
+              />
+              <h4>Arrange them yourself</h4>
+              <p className="dim small">
+                {`Move each space and make it bigger or smaller, and put up to ${CELLS_MAX} of them under the week. You can always come back to two side by side.`}
+              </p>
+              <Btn onClick={() => change({ cells: weekCells(view) })}>⊞ Arrange the spaces</Btn>
+            </>
+          )}
+          <h4>A long list</h4>
           <Segs
-            label="Under the week, on the right"
-            value={view.b}
-            options={[['none', 'Nothing (the left one is wider)'], ...SPACES.filter(([v]) => v !== view.a)]}
-            onChange={b => change({ b })}
+            label="A list too long for its space"
+            value={view.scroll ? 'scroll' : 'trim'}
+            options={[
+              ['trim', 'Ends with “+3 more”'],
+              ['scroll', 'Scrolls to the rest']
+            ]}
+            onChange={v => change({ scroll: v === 'scroll' })}
           />
+          <p className="dim small">
+            Scrolling suits a screen someone touches. A wall nobody touches is better off trimming, so it never sits
+            half way down a list.
+          </p>
         </>
       )}
       <div className="err">{err}</div>
@@ -1686,4 +1822,262 @@ function WeekPart() {
   );
 }
 
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// --------------------------------------- //
+// | Arranging the spaces under the week | //
+// --------------------------------------- //
+// A small picture of what's under the week, COLS across and ROWS down.     //
+// Drag a space to move it, drag its corner to resize it; the buttons under //
+// do the same for anyone who can't drag or is using a keyboard. Anything   //
+// that would land outside the week, sit on top of another space or get too //
+// small to read is refused, so there is no arrangement the board can't     //
+// draw.                                                                    //
+function WeekLayout({
+  cells,
+  names,
+  onChange,
+  onErr
+}: {
+  cells: Cell[];
+  names: SectionNames;
+  onChange: (cells: Cell[]) => void;
+  onErr: (e: string) => void;
+}) {
+  const [sel, setSel] = useState<string>(cells[0]?.s || '');
+  const [live, setLive] = useState<Cell[] | null>(null); // while a finger is down
+  const box = useRef<HTMLDivElement>(null);
+  const shown = live || cells;
+  const at = shown.findIndex(c => c.s === sel);
+  const cur = shown[at];
+  // a name the family typed is their words, so it is never translated
+  const Name = ({ k, which = 'label' }: { k: string; which?: 'label' | 'heading' }) => {
+    const { text, own } = sectionName(names, k, which);
+    return own ? <span translate="no">{text}</span> : <>{text}</>;
+  };
+
+  // one changed space, if the board can draw the result
+  const tryCells = (i: number, next: Partial<Cell>) =>
+    cleanCells(shown.map((c, j) => (j === i ? { ...c, ...next } : c)));
+  const apply = (i: number, next: Partial<Cell>) => {
+    const ok = tryCells(i, next);
+    if (!ok) return;
+    onErr('');
+    onChange(ok);
+  };
+  // A week nobody has arranged fills the grid, so nothing can grow until something
+  // shrinks. Offer that as unavailable rather than letting a press do nothing.
+  const Nudge = ({ label, next, children }: { label: string; next: Partial<Cell>; children: ReactNode }) => (
+    <Btn aria-label={label} disabled={!tryCells(at, next)} onClick={() => apply(at, next)}>
+      {children}
+    </Btn>
+  );
+
+  // dragging: whole columns and rows, worked out from the picture's own size
+  const drag = useRef<{ i: number; x: number; y: number; from: Cell; size: boolean } | null>(null);
+  const down = (i: number, size: boolean) => (e: ReactPointerEvent) => {
+    if (!e.isPrimary) return;
+    e.stopPropagation(); // the corner's drag resizes; it doesn't also move
+    setSel(shown[i].s);
+    drag.current = { i, x: e.clientX, y: e.clientY, from: shown[i], size };
+    box.current?.setPointerCapture(e.pointerId);
+  };
+  const move = (e: ReactPointerEvent) => {
+    const d = drag.current;
+    const el = box.current;
+    if (!d || !el) return;
+    const dx = Math.round((e.clientX - d.x) / (el.clientWidth / COLS));
+    const dy = Math.round((e.clientY - d.y) / (el.clientHeight / ROWS));
+    const next = d.size ? { w: d.from.w + dx, h: d.from.h + dy } : { x: d.from.x + dx, y: d.from.y + dy };
+    const ok = tryCells(d.i, next);
+    if (ok) setLive(ok);
+  };
+  const up = () => {
+    const was = drag.current;
+    drag.current = null;
+    if (was && live) {
+      onErr('');
+      onChange(live);
+    }
+    setLive(null);
+  };
+
+  const spare = SPACE_KEYS.filter(v => !shown.some(c => c.s === v));
+  const add = (s: string) => {
+    // the first square big enough for it, left to right then top to bottom
+    for (let y = 0; y + CELL_MIN_H <= ROWS; y++)
+      for (let x = 0; x + CELL_MIN_W <= COLS; x++) {
+        const ok = cleanCells([...shown, { s, x, y, w: CELL_MIN_W, h: CELL_MIN_H }]);
+        if (ok) {
+          onErr('');
+          setSel(s);
+          return onChange(ok);
+        }
+      }
+    onErr('There’s no room left under the week — make a space smaller first');
+  };
+  const drop = (s: string) => {
+    const left = shown.filter(c => c.s !== s);
+    if (!left.length) return onErr('The week needs at least one space under it');
+    onErr('');
+    setSel(left[0].s);
+    onChange(left);
+  };
+
+  return (
+    <div className="wklayout">
+      <div
+        className="wkgrid"
+        ref={box}
+        style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)` }}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+      >
+        {shown.map((c, i) => (
+          <button
+            key={c.s}
+            type="button"
+            className={'wkcell' + (c.s === sel ? ' on' : '')}
+            style={{ gridColumn: `${c.x + 1} / span ${c.w}`, gridRow: `${c.y + 1} / span ${c.h}` }}
+            aria-pressed={c.s === sel}
+            onPointerDown={down(i, false)}
+            onClick={() => setSel(c.s)}
+          >
+            <Name k={c.s} />
+            <span className="wkgrip" aria-hidden="true" onPointerDown={down(i, true)} />
+          </button>
+        ))}
+      </div>
+      {cur && (
+        <div className="wkctl">
+          <h5>
+            <Name k={cur.s} />
+          </h5>
+          <div className="wkrow" role="group" aria-label="Move this space">
+            <span className="dim small">Move</span>
+            <Nudge label="Move left" next={{ x: cur.x - 1 }}>
+              ←
+            </Nudge>
+            <Nudge label="Move right" next={{ x: cur.x + 1 }}>
+              →
+            </Nudge>
+            <Nudge label="Move up" next={{ y: cur.y - 1 }}>
+              ↑
+            </Nudge>
+            <Nudge label="Move down" next={{ y: cur.y + 1 }}>
+              ↓
+            </Nudge>
+          </div>
+          <div className="wkrow" role="group" aria-label="Make this space bigger or smaller">
+            <span className="dim small">Size</span>
+            <Nudge label="Narrower" next={{ w: cur.w - 1 }}>
+              ⇤
+            </Nudge>
+            <Nudge label="Wider" next={{ w: cur.w + 1 }}>
+              ⇥
+            </Nudge>
+            <Nudge label="Shorter" next={{ h: cur.h - 1 }}>
+              ⇧
+            </Nudge>
+            <Nudge label="Taller" next={{ h: cur.h + 1 }}>
+              ⇩
+            </Nudge>
+            {shown.length > 1 && (
+              <Btn kind="warn" onClick={() => drop(cur.s)}>
+                Take out
+              </Btn>
+            )}
+          </div>
+        </div>
+      )}
+      {!!spare.length && shown.length < CELLS_MAX && (
+        <div className="wkrow wkadd" role="group" aria-label="Put another space under the week">
+          <span className="dim small">Add</span>
+          {spare.map(v => (
+            <Btn key={v} onClick={() => add(v)}>
+              <Name k={v} />
+            </Btn>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ------------------------------------- //
+// | What this family calls a section | //
+// ------------------------------------- //
+// "School lunch" in place of "Meal Plan". One name per section for the      //
+// whole board, so it reads the same on the wall, in the Notes column and    //
+// under the week. An empty box puts the built-in name back — and that name  //
+// still follows the board's language, which a name a family typed never     //
+// does.                                                                     //
+// ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //
+// ----------------------- //
+// | Writing in the days | //
+// ----------------------- //
+// When a bare number written in a day (“swim 6”) is the morning.            //
+function WritingPart() {
+  const when = useLive<{ morningFrom: number }>('api/when', ['when']);
+  const { run, line } = useSaved();
+  const from = when.data?.morningFrom ?? 8;
+  return (
+    <Card title="Writing in the days" id="writingPart">
+      <p className="dim small">
+        Tap ✍️ Write in, then a day, and write “swim 6” or “piano 4-4:30”. A time with no am or pm is read from your
+        calendar first; when the calendar can’t tell, this picks.
+      </p>
+      <Pick
+        label="A bare number is the morning from"
+        value={from}
+        onChange={e => void run(post('api/when/morning', { from: Number(e.target.value) })).then(() => when.reload())}
+      >
+        {[5, 6, 7, 8, 9].map(h => (
+          <option key={h} value={h}>
+            {`${h} to 11`}
+          </option>
+        ))}
+      </Pick>
+      {line}
+    </Card>
+  );
+}
+
+function SectionNamesPart() {
+  // (the boxes wait for the names: typing in one before they came would save the others as empty)
+  const loaded = useLive<{ names?: SectionNames }>('api/extras', ['extras']).data;
+  const saved = loaded?.names || {};
+  const [draft, setDraft] = useState<SectionNames | null>(null);
+  const { run, line } = useSaved();
+  const names = draft || saved;
+  const set = (k: string, v: string) => setDraft({ ...names, [k]: v });
+  const save = () => {
+    const body: SectionNames = {};
+    for (const k of Object.keys(ALL_SECTIONS)) body[k] = (names[k] || '').trim();
+    void run(setSectionNames(body)).then(() => setDraft(null));
+  };
+  return (
+    <Card title="Section names" id="namesPart">
+      <p className="dim small">
+        What this family calls each part of the board. Leave one empty for the name it comes with.
+      </p>
+      {loaded &&
+        Object.entries(ALL_SECTIONS).map(([k, s]) => (
+          <Field
+            key={k}
+            label={s.label}
+            value={names[k] || ''}
+            placeholder={s.label}
+            maxLength={NAME_MAX}
+            onChange={e => set(k, e.target.value)}
+          />
+        ))}
+      <Btn kind="go" disabled={!loaded} onClick={save}>
+        Save
+      </Btn>
+      {line}
+    </Card>
+  );
+}
 // ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::: //

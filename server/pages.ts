@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Server | pages.ts
 ===============================================================================
- Version:   1.5.3
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-06
- Updated:   2026-12-12
+ Updated:   2026-12-13
 
  Purpose:
      The pages themselves: the board page (wall, tablet and phone chores),
@@ -88,6 +88,10 @@
 
  1.5.3    2026-12-12   joshua    A page opened through Home Assistant from the wrong address says why, instead of loading blank.
                         claude
+
+ 1.6.0    2026-12-13   colby     📆 The 6 month outlook (Colby Way's) at
+                        joshua    /outlook.
+                        claude
 ===============================================================================
 */
 
@@ -158,6 +162,7 @@ type Kind =
   | 'wall'
   | 'edit'
   | 'week'
+  | 'outlook'
   | 'chores'
   | 'myday'
   | 'note'
@@ -182,6 +187,7 @@ const app = (name: string, path: string) => ({
 // the screens (React). The board as it was before them stays at classic/ for a while, just in case.
 export const APP_PAGES = [
   'week',
+  'outlook',
   'myday',
   'note',
   'meals',
@@ -197,6 +203,7 @@ export const APP_PAGES = [
 ];
 const manifests = (title: string): Record<Kind, Record<string, string>> => ({
   week: app('Week', 'week'),
+  outlook: app('6 month outlook', 'outlook'),
   meals: app('Meal plan', 'meals'),
   lunch: app('School lunch', 'lunch'),
   'home-assistant': app('Home Assistant', 'home-assistant'),

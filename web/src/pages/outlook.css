@@ -1,0 +1,483 @@
+/*
+===============================================================================
+ Family Chalk Planner | Screens | Pages | outlook.css
+===============================================================================
+ 6 month outlook: full-bleed 3x2 grid of compact calendars, maximizing space.
+===============================================================================
+*/
+
+.page.outlook-page {
+  position: relative;
+  max-width: none;
+  margin: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px
+    max(10px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Reclaim wasted bottom space from default .page shell rules */
+html.shell-cork .page.outlook-page {
+  padding-bottom: calc(var(--corkh, 50px) + 6px);
+}
+html.shell-tabs .page.outlook-page {
+  padding-bottom: calc(var(--navh, 70px) + 6px);
+}
+html.shell-drawer .page.outlook-page {
+  padding-bottom: 8px;
+}
+
+/* the buttons get their own strip, so no month's name is ever under them */
+.outlook-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+.outlook-range-top {
+  font-family: var(--script);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--chalk);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.outlook-actions {
+  margin-left: auto;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.outlook-icon-btn {
+  opacity: 0.78;
+}
+.outlook-icon-btn:hover {
+  opacity: 1;
+}
+
+.outlook-menu {
+  opacity: 0.78;
+}
+
+.outlook-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.outlook-grid.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.mini-cal {
+  display: flex;
+  flex-direction: column;
+  /* the same frame for every month, so a month with its own background lines up with the rest */
+  padding: 2px 4px 4px;
+  border-radius: 8px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mini-head {
+  flex: none;
+  font-size: calc(15px * var(--ol-head, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0 4px 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.mini-head:hover {
+  text-decoration: underline;
+}
+.mini-head small {
+  font-size: 0.72em;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.mini-wks {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: calc(9.5px * var(--ol-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+  padding-bottom: 2px;
+}
+
+.mini-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--mini-line);
+  border-left: 1px solid var(--mini-line);
+}
+
+.mini-day {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 3px;
+  border-right: 1px solid var(--mini-line);
+  border-bottom: 1px solid var(--mini-line);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  cursor: pointer;
+  container-type: size;
+}
+.mini-day:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mini-num {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: calc(9.5px * var(--ol-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+  pointer-events: none;
+}
+
+.mini-day.other .mini-num {
+  opacity: 0.35;
+}
+
+.mini-day.today .mini-num {
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.mini-evs {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mini-ev {
+  font-size: calc(9.5px * var(--ol-scale, 1));
+  line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 2px;
+}
+.mini-ev.wrap {
+  white-space: normal;
+  word-break: break-word;
+  text-overflow: clip;
+  flex: none;
+}
+.mini-mark {
+  display: none;
+}
+.mini-ev.editable {
+  cursor: pointer;
+}
+.mini-ev.editable:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mini-ev.beside {
+  padding-right: calc(16px * var(--ol-scale, 1));
+}
+
+.mini-ev.multi {
+  padding: 0 2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* a day too narrow for names: each event as its emoji or a dot in its color, under the date; tapping the day
+   shows them in full */
+@container (max-width: 76px) {
+  .mini-evs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 1px 3px;
+    margin-top: calc(11px * var(--ol-scale, 1));
+  }
+  .mini-ev,
+  .mini-ev.wrap,
+  .mini-ev.beside,
+  .mini-ev.multi {
+    padding: 0;
+    background: none;
+    pointer-events: none;
+    font-size: calc(10px * var(--ol-scale, 1));
+    line-height: 1.1;
+  }
+  .mini-mark {
+    display: inline;
+    font-size: calc(13px * var(--ol-scale, 1));
+  }
+  .mini-txt {
+    display: none;
+  }
+}
+/* narrow but tall (a phone): the names fit wrapped, small, one under another */
+@container (max-width: 76px) and (min-height: 64px) {
+  .mini-evs {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .mini-mark {
+    display: none;
+  }
+  .mini-txt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A day's events */
+.outlook-day-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.outlook-day-list button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 18px;
+  text-align: left;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.outlook-day-list button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.outlook-day-list i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* Zoomed single-month popup */
+.sheet#outlookZoomSheet {
+  width: min(94vw, 980px);
+  max-width: min(94vw, 980px);
+}
+.outlook-zoom-wrap {
+  height: min(76vh, 660px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.outlook-zoom-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.outlook-zoom-wrap .mini-cal {
+  flex: 1;
+}
+.outlook-zoom-wrap .mini-wks {
+  font-size: 12px;
+  padding-bottom: 4px;
+}
+.outlook-zoom-wrap .mini-day {
+  padding: 4px 6px;
+  gap: 2px;
+}
+.outlook-zoom-wrap .mini-num {
+  font-size: 13px;
+  top: 3px;
+  right: 5px;
+}
+.outlook-zoom-wrap .mini-ev {
+  font-size: calc(13px * var(--ol-scale, 1));
+  line-height: 1.2;
+}
+.outlook-zoom-wrap .mini-ev.beside {
+  padding-right: 22px;
+}
+
+.outlook-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  font-size: 14px;
+}
+
+.outlook-start-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.outlook-range {
+  font-size: 13px;
+  opacity: 0.78;
+  margin-top: 4px;
+}
+
+@media (max-width: 820px) {
+  .outlook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .outlook-grid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* a phone: one month across, scrolling down through them */
+@media (max-width: 599px) {
+  .page.outlook-page {
+    overflow-y: auto;
+  }
+  .outlook-grid,
+  .outlook-grid.four {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(340px, 58vh);
+    gap: 16px;
+  }
+  .mini-head {
+    font-size: 22px;
+  }
+  .outlook-range-top {
+    font-size: 18px;
+  }
+  .mini-wks {
+    font-size: 12px;
+  }
+  .mini-num {
+    font-size: 12px;
+  }
+}
+
+/* 🖨️ the month, printed: white paper, the month as large as the page allows, its notes under it */
+.page.print-page {
+  max-width: none;
+  margin: 0;
+  min-height: 100dvh;
+  padding: 12px 18px 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #222;
+}
+.print-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.print-page h1 {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 44px;
+  font-weight: 700;
+  color: #222;
+}
+.print-page .mini-cal {
+  flex: 1;
+  min-height: 70vh;
+  padding: 0;
+}
+.print-page .mini-head {
+  display: none;
+}
+.print-page .mini-day {
+  cursor: default;
+}
+.print-notes h2 {
+  margin: 10px 0 2px;
+  font-size: 26px;
+  color: #222;
+}
+.print-notes ul {
+  margin: 0;
+  padding-left: 22px;
+  columns: 2;
+  font-size: 15px;
+}
+@page {
+  size: landscape;
+  margin: 10mm;
+}
+@media print {
+  /* only the month: not the menu, the tabs or the cork */
+  body * {
+    visibility: hidden;
+  }
+  .print-page,
+  .print-page * {
+    visibility: visible;
+  }
+  .print-page {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+  }
+  .print-bar {
+    display: none;
+  }
+  .print-page .mini-cal {
+    min-height: 0;
+  }
+  .print-page * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

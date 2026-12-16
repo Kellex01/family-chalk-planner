@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board | Draw | StickerMaker.tsx
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      📷 A sticker from a drawing: a photo of a kid's drawing on paper (the
@@ -25,6 +25,10 @@
                                   The live camera is ready once its first
                                   picture is in, so 📷 Take the picture always
                                   takes one.
+
+ 1.6.0    2026-12-13   joshua    📷 Scan a drawing: a chalkboard or paper, a
+                        claude    photo already taken, in its own colours, for
+                                  🎨 Our drawings.
 ===============================================================================
 */
 
@@ -42,7 +46,9 @@ export type Drawing = {
   status: 'kept' | 'waiting' | 'kid';
   width: number;
   height: number;
+  pack?: 'kids' | 'family'; // family: a grown-up's drawing (🎨 Our drawings), in its own colours
 };
+type Surface = 'paper' | 'board';
 const HTTPS_GUIDE =
   'https://github.com/joshua-d-miller/family-chalk-planner/blob/main/docs/install.md#5-https-and-a-nice-name-recommended';
 const PHOTO_MAX = 1600; // the photo, at most this on its long side, for finding the paper
@@ -56,14 +62,18 @@ type Step = 'shoot' | 'corners' | 'tune';
 export function StickerMaker({
   kid,
   bg,
+  pack = 'kids',
   onDone,
   onClose
 }: {
   kid: string | null;
   bg: number; // the board's brightness (0 dark … 1 light): the preview's background
+  pack?: 'kids' | 'family'; // family: a grown-up's drawing, from a chalkboard or paper, in its own colours
   onDone: (d: Drawing) => void;
   onClose: () => void;
 }) {
+  const family = pack === 'family';
+  const [surface, setSurface] = useState<Surface>(family ? 'board' : 'paper');
   const [step, setStep] = useState<Step>('shoot');
   const [photo, setPhoto] = useState<Img | null>(null);
   const [corners, setCorners] = useState<Pt[]>([]);
@@ -72,21 +82,56 @@ export function StickerMaker({
   const sheet = useMemo(() => (step === 'tune' && photo ? straighten(photo, corners) : null), [step, photo, corners]);
   const got = (img: Img) => {
     setPhoto(img);
-    setCorners(findCorners(img));
+    setCorners(findCorners(img, surface));
     setStep('corners');
     setErr('');
   };
   return (
-    <Sheet title="📷 A sticker from a drawing" onClose={onClose} id="stickerSheet" focus={false} tall>
-      {step === 'shoot' && <Shoot onPhoto={got} setErr={setErr} />}
+    <Sheet
+      title={family ? '📷 Scan a drawing' : '📷 A sticker from a drawing'}
+      onClose={onClose}
+      id="stickerSheet"
+      focus={false}
+      tall
+    >
+      {step === 'shoot' && family && (
+        <div className="segs smSurface" role="radiogroup" aria-label="What it’s drawn on">
+          {(
+            [
+              ['board', '🟩 A chalkboard'],
+              ['paper', '📄 Paper']
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={surface === k}
+              className={'seg' + (surface === k ? ' on' : '')}
+              onClick={() => setSurface(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {step === 'shoot' && <Shoot onPhoto={got} setErr={setErr} family={family} />}
       {step === 'corners' && photo && (
-        <Corners photo={photo} corners={corners} setCorners={setCorners} onNext={() => setStep('tune')} />
+        <Corners
+          photo={photo}
+          corners={corners}
+          setCorners={setCorners}
+          onNext={() => setStep('tune')}
+          what={surface === 'board' ? 'drawing' : 'paper'}
+        />
       )}
       {step === 'tune' && sheet && (
         <Tune
           sheet={sheet}
           kid={kid}
           bg={bg}
+          family={family}
+          surface={surface}
           onBack={() => setStep('corners')}
           onKept={d => {
             setPhoto(null);
@@ -105,7 +150,15 @@ export function StickerMaker({
 // -------------- //
 // Over HTTPS, the back camera in the board (nothing goes to the photo      //
 // roll); otherwise, or if that fails, the tablet's own camera app.          //
-function Shoot({ onPhoto, setErr }: { onPhoto: (i: Img) => void; setErr: (s: string) => void }) {
+function Shoot({
+  onPhoto,
+  setErr,
+  family
+}: {
+  onPhoto: (i: Img) => void;
+  setErr: (s: string) => void;
+  family: boolean; // a grown-up's: a photo already taken can be chosen too (a drawing on a wall comes and goes)
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const live = typeof window !== 'undefined' && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
   const [ready, setReady] = useState(false);
@@ -150,7 +203,11 @@ function Shoot({ onPhoto, setErr }: { onPhoto: (i: Img) => void; setErr: (s: str
   };
   return (
     <div className="smShoot">
-      <p className="sublbl">Lay the drawing flat, in good light, and fit the whole sheet in.</p>
+      <p className="sublbl">
+        {family
+          ? 'Take it straight on, in good light, and fit the whole drawing in. Or choose a photo you already have.'
+          : 'Lay the drawing flat, in good light, and fit the whole sheet in.'}
+      </p>
       {live && (
         <div className="smLive" hidden={!ready}>
           {/* ready once its first picture is in, so 📷 Take the picture always takes one */}
@@ -161,11 +218,15 @@ function Shoot({ onPhoto, setErr }: { onPhoto: (i: Img) => void; setErr: (s: str
         </div>
       )}
       <label className="seg smFile">
-        {live && ready ? 'Or choose a photo' : '📷 Take a picture of the drawing'}
+        {live && ready
+          ? 'Or choose a photo'
+          : family
+            ? '📷 Take or choose a photo'
+            : '📷 Take a picture of the drawing'}
         <input
           type="file"
           accept="image/*"
-          capture="environment"
+          capture={family ? undefined : 'environment'}
           id="smFile"
           onChange={e => {
             file(e.target.files?.[0]);
@@ -207,12 +268,14 @@ function Corners({
   photo,
   corners,
   setCorners,
-  onNext
+  onNext,
+  what
 }: {
   photo: Img;
   corners: Pt[];
   setCorners: (c: Pt[]) => void;
   onNext: () => void;
+  what: 'paper' | 'drawing';
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<number | null>(null);
@@ -236,7 +299,11 @@ function Corners({
   const pts = corners.map(([x, y]) => `${x},${y}`).join(' ');
   return (
     <div className="smCorners">
-      <p className="sublbl">Drag the four dots onto the paper’s corners.</p>
+      <p className="sublbl">
+        {what === 'paper'
+          ? 'Drag the four dots onto the paper’s corners.'
+          : 'Drag the four dots around the drawing (the board’s corners, or just the part you want).'}
+      </p>
       <div
         className="smPhoto"
         onPointerDown={e => {
@@ -282,12 +349,16 @@ function Tune({
   sheet,
   kid,
   bg,
+  family,
+  surface,
   onBack,
   onKept
 }: {
   sheet: Img;
   kid: string | null;
   bg: number;
+  family: boolean;
+  surface: Surface;
   onBack: () => void;
   onKept: (d: Drawing) => void;
 }) {
@@ -301,22 +372,29 @@ function Tune({
   const [err, setErr] = useState('');
   // traced afresh a moment after a slider stops
   useEffect(() => {
-    const t = setTimeout(() => setSt(toSticker(sheet, { light, line })), 120);
+    const t = setTimeout(() => setSt(toSticker(sheet, { light, line }, { surface, colors: family })), 120);
     return () => clearTimeout(t);
-  }, [sheet, light, line]);
+  }, [sheet, light, line, surface, family]);
   useEffect(() => {
-    if (kid) return;
+    if (kid || family) return;
     get<{ people: { id: string; name: string; kid?: boolean }[] }>('api/chores').then(
       r => setKids(r.people.filter(p => p.kid)),
       () => setKids([])
     );
-  }, [kid]);
+  }, [kid, family]);
   const keep = async () => {
     if (!st || !name.trim()) return;
     setBusy(true);
     setErr('');
     try {
-      onKept(await post<Drawing>('api/kids/drawings', { ...st, name: name.trim(), kid_id: whose || undefined }));
+      onKept(
+        await post<Drawing>(
+          'api/kids/drawings',
+          family
+            ? { ...st, name: name.trim(), pack: 'family' }
+            : { ...st, name: name.trim(), kid_id: whose || undefined }
+        )
+      );
     } catch (e) {
       setErr((e as Error).message);
       setBusy(false);
@@ -335,8 +413,8 @@ function Tune({
         ) : (
           <svg viewBox={`0 0 ${st.width} ${st.height}`} id="smSvg">
             <g fill={dark ? '#EDEAE0' : '#5a5a55'} fillRule="evenodd">
-              <g opacity={0.55}>{st.fill.split('\n').map((d, i) => d && <path key={i} d={d} />)}</g>
-              {st.lines.split('\n').map((d, i) => d && <path key={i} d={d} />)}
+              <g opacity={0.55}>{st.fill.split('\n').map(chalkPath)}</g>
+              {st.lines.split('\n').map(chalkPath)}
             </g>
           </svg>
         )}
@@ -373,7 +451,7 @@ function Tune({
           id="smName"
           value={name}
           maxLength={40}
-          placeholder="Nora’s dragon"
+          placeholder={family ? 'Fall wreath' : 'Nora’s dragon'}
           onChange={e => setName(e.target.value)}
         />
       </label>
@@ -401,4 +479,11 @@ function Tune({
       </div>
     </div>
   );
+}
+
+// a shape for the preview: in its own colour ("#e88aa8 M…"), or the group's chalk
+function chalkPath(d: string, i: number) {
+  if (!d) return null;
+  const c = /^#[0-9a-f]{6}(?= )/.exec(d)?.[0];
+  return <path key={i} fill={c} d={c ? d.slice(8) : d} />;
 }

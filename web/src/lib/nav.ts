@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Screens | Helpers | nav.ts
 ===============================================================================
- Version:   1.5.0
- Author:    Joshua D. Miller, Claude
- Updated:   2026-12-06
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Colby Way, Claude
+ Updated:   2026-12-13
 
  Purpose:
      Moving between the pages without loading a new one: the address
@@ -23,6 +23,10 @@
 
  1.5.0     2026-12-06   joshua    /stickers (🖍️ My stickers) opens in place.
                         claude
+
+ 1.6.0    2026-12-13   colby     📆 The 6 month outlook (Colby Way's).
+                        joshua
+                        claude
 ===============================================================================
 */
 
@@ -33,6 +37,7 @@ export const APP_IDS = new Set([
   'board',
   'edit',
   'week',
+  'outlook',
   'chores',
   'stickers',
   'meals',

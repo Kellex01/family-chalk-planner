@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Server | theme.ts
 ===============================================================================
- Version:   1.3.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
- Updated:   2026-11-28
+ Updated:   2026-12-13
 
  Purpose:
      Board style ("theme"): a preset name plus the family's tweaks to it,
@@ -49,6 +49,10 @@
 
  1.3.0    2026-11-28   joshua    The chalk look: chalk, grid, grain, wear.
                         claude
+
+ 1.6.0    2026-12-13   colby     An event size for the month (Colby Way's):
+                        joshua    tiny, small, normal or large.
+                        claude
 ===============================================================================
 */
 
@@ -72,6 +76,7 @@ export const TWEAKS: Record<string, 'color' | 'font' | string[]> = {
   wkC: 'color',
   evF: 'font',
   evC: 'color',
+  evS: ['xs', 'sm', 'normal', 'lg'],
   alldayC: 'color',
   holC: 'color',
   headF: 'font',

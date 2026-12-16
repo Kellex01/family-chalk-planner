@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Screens | Board editors | StyleEditor.tsx
 ===============================================================================
- Version:   1.3.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Colby Way, Claude
  Created:   2026-11-07
- Updated:   2026-11-28
+ Updated:   2026-12-13
 
  Purpose:
      🎨 Board style: the background, a preset, and her own tweaks to it
@@ -60,6 +60,13 @@
 
  1.3.0    2026-11-28   joshua    🎨 Board style → Chalk: the chalk, the grid,
                         claude    the grain, how used it looks.
+
+ 1.6.0    2026-12-13   colby     Event size (Colby Way's).
+                        joshua
+                        claude
+                                  "December only | All months" at the top; on
+                                  December only, ↻ Keep for all months beside
+                                  each part changed: that part carries over.
 ===============================================================================
 */
 
@@ -337,6 +344,20 @@ const ROWS: { label: string; parts: Part[] }[] = [
       ['evC', 'color']
     ]
   },
+  {
+    label: 'Event size',
+    parts: [
+      [
+        'evS',
+        [
+          ['xs', 'Tiny'],
+          ['sm', 'Small'],
+          ['normal', 'Normal'],
+          ['lg', 'Large']
+        ]
+      ]
+    ]
+  },
   { label: 'All-day events', parts: [['alldayC', 'color']] },
   { label: 'Holidays', parts: [['holC', 'color']] },
   { label: 'Headings', parts: [['headF', 'font']] },
@@ -448,6 +469,7 @@ const TAB_OF: Record<string, Tab> = {
   Today: 'days',
   'Weekday names': 'days',
   Events: 'events',
+  'Event size': 'events',
   'All-day events': 'events',
   Holidays: 'events',
   Headings: 'notes',
@@ -568,6 +590,37 @@ export function StyleEditor({
     const bg = { ...(lk.s ? { s: lk.s } : {}), ...(lk.img ? { img: lk.img } : {}) }; // its background stays
     setLk(id === d.p ? bg : { ...bg, p: id });
   };
+  // ↻ Keep for all months: what this month has of its own for one part (a font, a color…) becomes every month's,
+  // so it carries over to the months after, while the rest stays just this month's
+  const toEvery = (keys: string[]) => {
+    const preset = themeVals({ p: d.p, o: {} });
+    const o = { ...(d.o || {}) };
+    const m = { ...lk };
+    for (const k of keys)
+      if (k in m) {
+        if (preset[k] === m[k]) delete o[k];
+        else o[k] = m[k];
+        delete m[k];
+      }
+    setD({ ...d, o });
+    setLk(m);
+  };
+  const bgToEvery = () => {
+    const n: Theme = { ...d, s: lk.s };
+    delete n.img;
+    if (lk.s === 'slate') delete n.s;
+    if (lk.img) n.img = lk.img;
+    const m = { ...lk };
+    delete m.s;
+    delete m.img;
+    setD(n);
+    setLk(m);
+  };
+  const everyBtn = (label: string, go: () => void) => (
+    <button type="button" className="every" aria-label={`Keep ${label} for all months`} onClick={go}>
+      ↻ Keep for all months
+    </button>
+  );
   const pick = (id: string) => {
     if (scope === 'month') return pickMonth(id);
     const name = PRESETS.find(x => x.id === id)?.name;
@@ -607,10 +660,10 @@ export function StyleEditor({
             value={scope}
             onChange={setScope}
             options={[
-              ['month', `Just ${monthName}`],
-              ['all', 'Every month']
+              ['month', `${monthName} only`],
+              ['all', 'All months']
             ]}
-            label="What to change"
+            label="Changes are for"
           />
           <Tabs
             label="Parts of the board"
@@ -622,12 +675,12 @@ export function StyleEditor({
         </>
       }
     >
-      {tab === 'style' && scope === 'month' && (
+      {scope === 'month' && (
         <div className="sublbl">
-          A style, fonts and colors just for {monthName}; every other month keeps the board style.
+          {`Changes here are just for ${monthName}. Like one enough to keep? Tap ↻ Keep for all months beside it.`}
         </div>
       )}
-      {/* the background: this month's own (Just {month}), or the board's (Every month) */}
+      {/* the background: this month's own (December only), or the board's (All months) */}
       {tab === 'style' && (
         <>
           <div className="sublbl">
@@ -636,6 +689,7 @@ export function StyleEditor({
                 ? `Background just for ${monthName}`
                 : `Background for ${monthName} (now the same as every month: pick one to change it)`
               : 'Background for every month'}
+            {scope === 'month' && lk.s && everyBtn('Background', bgToEvery)}
           </div>
           <div className="surfaces">
             {SURFACES.map(sf => {
@@ -729,6 +783,9 @@ export function StyleEditor({
       {ROWS.filter(r => TAB_OF[r.label] === tab).map(r => (
         <div className="threl" key={r.label}>
           <b>{r.label}</b>
+          {scope === 'month' &&
+            r.parts.some(([k]) => k in lk) &&
+            everyBtn(r.label, () => toEvery(r.parts.map(([k]) => k)))}
           {r.parts.map(([k, kind]) =>
             kind === 'font' ? (
               <FontPicker
@@ -762,7 +819,7 @@ export function StyleEditor({
           </Btn>
         ) : (
           <Btn className="left" id="lookClear" onClick={() => setLk({})}>
-            Like every month
+            Same as all months
           </Btn>
         )}
         <Btn onClick={close}>Cancel</Btn>

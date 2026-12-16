@@ -2,10 +2,10 @@
 ===============================================================================
  Family Chalk Planner | Tests | e2e/stickers.spec.ts
 ===============================================================================
- Version:   1.5.0
+ Version:   1.6.0
  Author:    Joshua D. Miller, Claude
  Created:   2026-12-06
- Updated:   2026-12-06
+ Updated:   2026-12-13
 
  Purpose:
      Kids' stickers on real screens: a photo of a drawing (drawn here in
@@ -20,6 +20,9 @@
  -------   ----------   -------   --------------------------------------------
  1.5.0     2026-12-06   joshua    New file.
                         claude
+
+ 1.6.0    2026-12-13   joshua    🎨 A chalk drawing scanned from a chalkboard,
+                        claude    in its colours.
 ===============================================================================
 */
 
@@ -431,4 +434,76 @@ test('a grown-up sees on ⭐ Pictures itself that a kid’s sticker is waiting',
   await expect(f.locator('#picturesBtn')).toBeVisible();
   await expect(f.locator('.kcount')).toHaveCount(0); // the family screen doesn't decide
   expect(t.errors).toEqual([]);
+});
+
+// 🎨 a grown-up's chalk drawing: a dark chalkboard on a light wall, a pink heart outlined in white chalk
+async function chalkboardPhoto(page: Page) {
+  const url = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 900;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#e9e4da';
+    g.fillRect(0, 0, 1200, 900);
+    g.fillStyle = '#2f3a34';
+    g.fillRect(140, 100, 920, 700);
+    g.fillStyle = '#ec96b8';
+    g.beginPath();
+    g.arc(600, 450, 160, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#ecebe4';
+    g.lineWidth = 12;
+    g.stroke();
+    return c.toDataURL('image/png');
+  });
+  return Buffer.from(url.split(',')[1], 'base64');
+}
+
+test('🎨 a chalk drawing scanned from a chalkboard keeps its colors, in its own pack', async ({ as, board }) => {
+  const { ym } = thisMonth();
+  await board.admin.post('/api/art/clear', { ym });
+  const t = await as('tablet', { path: '/edit', context: { viewport: { width: 1280, height: 800 } } });
+  await t.locator('#drawBtn').click();
+  await t.locator('#picturesBtn, #stampsBtn').first().click();
+  const lib = t.locator('#libSheet');
+  await expect(lib.locator('.clipq')).toBeVisible();
+  await t.waitForTimeout(400); // (the sheet opening)
+  await lib.locator('#pack-family').click();
+  await expect(lib.locator('#familyPack .empty')).toBeVisible();
+  await lib.locator('#smScan').click();
+  const sm = t.locator('#stickerSheet');
+  // a chalkboard is picked already; a photo already taken can be chosen (no camera forced)
+  await expect(sm.getByRole('radio', { name: '🟩 A chalkboard' })).toHaveAttribute('aria-checked', 'true');
+  await expect(sm.locator('#smFile')).not.toHaveAttribute('capture', /.*/);
+  await sm
+    .locator('#smFile')
+    .setInputFiles({ name: 'chalkboard.png', mimeType: 'image/png', buffer: await chalkboardPhoto(t) });
+  await sm.locator('#smNext').click();
+  // the heart in pink, its outline in the board's chalk; no "Whose is it?"
+  await expect(sm.locator('#smSvg path[fill^="#"]').first()).toBeVisible({ timeout: 10000 });
+  const pink = await sm.locator('#smSvg path[fill^="#"]').first().getAttribute('fill');
+  expect(parseInt(pink!.slice(1, 3), 16)).toBeGreaterThan(parseInt(pink!.slice(3, 5), 16));
+  await expect(sm.locator('#smWhose')).toHaveCount(0);
+  await sm.locator('#smName').fill('Pink heart');
+  await sm.getByRole('button', { name: 'Keep it' }).click();
+  await expect(sm).toBeHidden();
+  // in Our drawings, not the kids'; placed like any picture
+  const tile = lib.locator('#familyPack .ktile', { hasText: 'Pink heart' });
+  await expect(tile).toBeVisible();
+  const id = await tile.getAttribute('data-id');
+  await tile.locator('.ctile').click();
+  const box = (await t.locator('.slate').boundingBox())!;
+  await t.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.5);
+  await expect(t.locator(`.slate img[src*="/api/kids/${id}"]`)).toHaveCount(1);
+  // the wall shows it, in its colors
+  const w = await as('wall');
+  const img = w.locator(`.slate img[src*="/api/kids/${id}"]`);
+  await expect(img).toHaveCount(1);
+  const svg = await img.evaluate(async e => (await fetch((e as HTMLImageElement).src)).text());
+  expect(svg).toMatch(/fill="#[0-9a-f]{6}"/);
+  expect(w.errors).toEqual([]);
+  const all = await (await board.admin.api('/api/kids/drawings')).json();
+  expect(all.drawings.find((d: { name: string }) => d.name === 'Pink heart').pack).toBe('family');
+  expect(t.errors).toEqual([]);
+  await board.admin.post('/api/art/clear', { ym });
 });

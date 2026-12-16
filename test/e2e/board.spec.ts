@@ -2,9 +2,9 @@
 ===============================================================================
  Family Chalk Planner | Tests | Browser | board.spec.ts
 ===============================================================================
- Version:   1.3.0
- Author:    Joshua D. Miller, Claude
- Updated:   2026-11-28
+ Version:   1.6.0
+ Author:    Joshua D. Miller, Jon Schiavi, Claude
+ Updated:   2026-12-13
 
  Purpose:
      The board itself: this month on the tablet, moving between months,
@@ -56,6 +56,11 @@
  1.3.0    2026-11-26   joshua    The month arrows fading on a family screen;
                         claude    the month picker; what a screen does
                                   overnight.
+
+ 1.6.0    2026-12-13   jon       🏷️ Section names, arranging the week's spaces
+                        joshua    and lists that scroll (Jon Schiavi's). The
+                        claude    names' boxes wait for the names, even slow
+                                  ones.
 ===============================================================================
 */
 
@@ -645,6 +650,138 @@ test('🗓️ Split View: the week as a band and what the screen picks under it;
     })
   );
   await board.admin.post('/api/jars', { jars: [] });
+  expect(page.errors).toEqual([]);
+});
+
+test('🏷️ Section names: what this family calls a section, on the board and in the lists', async ({ as, board }) => {
+  await board.admin.post('/api/meals', { items: [{ t: 'Tacos', day: 'mon' }] });
+  const page = await as('family', { path: '/week', context: { viewport: { width: 1280, height: 800 } } });
+  await page.locator('#editBtn').click();
+  await page.locator('#weekSetBtn').click();
+  const card = page.locator('#settingsCard');
+  await card.getByRole('radio', { name: 'Split View' }).click();
+  await card
+    .getByRole('radiogroup', { name: 'Under the week, on the left' })
+    .getByRole('radio', { name: /Meal plan/ })
+    .click();
+  // the built-in heading, until someone says otherwise
+  await expect(page.locator('.space-meals h3')).toHaveText('Meal Plan');
+  // 🏷️ Section names
+  await card.locator('#setTab-names').click();
+  await card.getByLabel('🍽️ Meal plan').fill('School lunch');
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.locator('.saved .ok')).toHaveText('Saved ✓');
+  // the board writes the family's name, and never translates it
+  await expect(page.locator('.space-meals h3')).toHaveText('School lunch');
+  await expect(page.locator('.space-meals h3 [translate="no"]')).toHaveCount(1);
+  // and the lists that pick a space show it too
+  await card.locator('#setTab-week').click();
+  await expect(
+    card.getByRole('radiogroup', { name: 'Under the week, on the left' }).getByRole('radio', { name: 'School lunch' })
+  ).toHaveCount(1);
+  // an empty box puts the built-in name back; the boxes wait for the names, even when they come slowly
+  // (a box cleared before they came would save the old name, and one typed in would empty the rest)
+  await page.route('**/api/extras', async r => {
+    await new Promise(done => setTimeout(done, 1500));
+    await r.continue();
+  });
+  await card.locator('#setTab-names').click();
+  await card.getByLabel('🍽️ Meal plan').fill('');
+  await page.unroute('**/api/extras');
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.space-meals h3')).toHaveText('Meal Plan');
+  await card.locator('.shead .closex').click();
+  await page.evaluate(() =>
+    fetch('api/weekview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Chalk': '1' },
+      body: JSON.stringify({ split: false, a: 'photos', b: 'draw' })
+    })
+  );
+  await board.admin.post('/api/meals', { items: [] });
+  expect(page.errors).toEqual([]);
+});
+
+test('🗓️ Split View: the spaces moved and resized, and a long list that scrolls', async ({ as, board }) => {
+  await board.admin.post('/api/meals', {
+    items: Array.from({ length: 20 }, (_, i) => ({ t: 'Dinner number ' + (i + 1) }))
+  });
+  const page = await as('family', { path: '/week', context: { viewport: { width: 1280, height: 800 } } });
+  await page.locator('#editBtn').click();
+  await page.locator('#weekSetBtn').click();
+  const card = page.locator('#settingsCard');
+  await card.getByRole('radio', { name: 'Split View' }).click();
+  await card
+    .getByRole('radiogroup', { name: 'Under the week, on the left' })
+    .getByRole('radio', { name: /Meal plan/ })
+    .click();
+  // a week nobody has arranged: the two spaces side by side, the left a little wider
+  await expect(page.locator('.slate .under .space')).toHaveCount(2);
+  await expect(page.locator('.slate .spaces.laid')).toHaveCount(0);
+  const wide = (await page.locator('.space-meals').boundingBox())!;
+
+  // arranging it: the same two spaces, now each on the grid
+  await card.getByRole('button', { name: /Arrange the spaces/ }).click();
+  await expect(page.locator('.slate .spaces.laid')).toHaveCount(1);
+  await expect(page.locator('.slate .under .space')).toHaveCount(2);
+  await expect(card.locator('.wkgrid .wkcell')).toHaveCount(2);
+
+  // a week nobody has arranged fills the grid, so nothing can grow until something
+  // shrinks: the editor says so rather than letting the press do nothing
+  await card.locator('.wkcell').first().click();
+  await expect(card.getByRole('button', { name: 'Wider' })).toBeDisabled();
+
+  // so make room: shrink the space beside it and slide it over
+  await card.locator('.wkcell').nth(1).click();
+  for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Narrower' }).click();
+  for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Move right' }).click();
+
+  // now the meal plan can take that room, and the board follows
+  await card.locator('.wkcell').first().click();
+  await card.getByRole('button', { name: 'Wider' }).click();
+  await card.getByRole('button', { name: 'Wider' }).click();
+  await expect.poll(async () => (await page.locator('.space-meals').boundingBox())!.width).toBeGreaterThan(wide.width);
+
+  // a third space goes under the week, and comes back out again
+  await card
+    .getByRole('group', { name: /another space under the week/ })
+    .getByRole('button', { name: /Chores/ })
+    .click();
+  await expect(page.locator('.slate .under .space')).toHaveCount(3);
+  await expect(page.locator('.space-chores')).toBeVisible();
+  await card.getByRole('button', { name: 'Take out' }).click();
+  await expect(page.locator('.slate .under .space')).toHaveCount(2);
+
+  // a long list is trimmed to fit, as the board always has
+  const meals = page.locator('.space-meals');
+  await expect(meals.locator('.more')).toHaveText(/\+\d+ more/);
+  expect(await meals.evaluate((el: HTMLElement) => getComputedStyle(el).overflowY)).toBe('hidden');
+  // ...or it keeps every line and scrolls to the rest
+  await card
+    .getByRole('radiogroup', { name: 'A list too long for its space' })
+    .getByRole('radio', { name: /Scrolls/ })
+    .click();
+  await expect(page.locator('.slate .spaces.scrolls')).toHaveCount(1);
+  expect(await meals.evaluate((el: HTMLElement) => getComputedStyle(el).overflowY)).toBe('auto');
+  await expect(meals.locator('.more')).toBeHidden();
+  await expect.poll(() => meals.evaluate((el: HTMLElement) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+  // and it really does scroll
+  await meals.evaluate((el: HTMLElement) => el.scrollTo({ top: 60 }));
+  await expect.poll(() => meals.evaluate((el: HTMLElement) => el.scrollTop)).toBeGreaterThan(0);
+
+  // back to two side by side leaves the week as it was before anyone arranged it
+  await card.getByRole('button', { name: /Back to two spaces side by side/ }).click();
+  await expect(page.locator('.slate .spaces.laid')).toHaveCount(0);
+  await expect(page.locator('.slate .under .space')).toHaveCount(2);
+  await card.locator('.shead .closex').click();
+  await page.evaluate(() =>
+    fetch('api/weekview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Chalk': '1' },
+      body: JSON.stringify({ split: false, a: 'photos', b: 'draw', scroll: false })
+    })
+  );
+  await board.admin.post('/api/meals', { items: [] });
   expect(page.errors).toEqual([]);
 });
 
