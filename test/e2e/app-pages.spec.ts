@@ -1107,7 +1107,8 @@ test('📆 6 month outlook: six months, add an event, 4 months kept on the board
   await fam.locator('#evTitle').fill('Swim meet');
   await fam.locator('#evDate').fill(date);
   await fam.locator('#evSave').click();
-  const ev = fam.locator('.mini-ev', { hasText: 'Swim meet' });
+  // the first: a day at the month's end is also on the next month's page, among its leading days
+  const ev = fam.locator('.mini-ev', { hasText: 'Swim meet' }).first();
   await expect(ev).toBeVisible();
   await expect(ev).toHaveAttribute('translate', 'no'); // the family's own words are never translated
   // 4 months: kept on the board for this screen, so it's still 4 after a reload
